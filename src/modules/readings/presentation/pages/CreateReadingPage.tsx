@@ -29,6 +29,7 @@ import { PopoverModal } from '@/shared/presentation/components/PopoverModal';
 import { ConnectionProvider } from '@/modules/connections/service-connections/presentation/context/ConnectionContext';
 import { ChangeMeterPage } from '@/modules/connections/service-connections/presentation/pages/ChangeMeterPage';
 import { ClientLabelInfo } from '../components/ClientLabelInfo';
+import { resolveHistoryConnectionInfo } from '../../application/usecases/ResolveHistoryConnectionInfoUseCase';
 
 export interface CreateReadingPageProps {
   initialCadastralKey?: string;
@@ -416,12 +417,11 @@ export const CreateReadingPage: React.FC<CreateReadingPageProps> = ({
             <ReadingHistoryTable
               history={readingHistory}
               isLoading={isLoadingHistory}
-              connectionInfo={{
-                cadastralKey: readingHistory[0].connectionId,
-                meterNumber: readingHistory[0].meterNumber,
-                clientId: readingHistory[0].cardId,
-                clientName: readingHistory[0].clientName
-              }}
+              connectionInfo={resolveHistoryConnectionInfo({
+                history: readingHistory,
+                readingInfo: readingInfoForRequest,
+                fallbackCadastralKey: cadastralKeyInput
+              })}
               onUpdateMeterNumber={handleOpenUpdateMeterNumberModal}
             />
           </div>

@@ -351,10 +351,10 @@ export const UpdateReadingWithImagesPage: React.FC<UpdateReadingPageProps> = ({
               <ReadingDetailTabContent
                 cadastralKey={initialCadastralKey || ''}
                 yearAndMonth={
-                  displayData
+                  displayData?.readingMonth
                     ? String(displayData.readingMonth).includes('-')
                       ? String(displayData.readingMonth)
-                      : `${displayData.readingMonth.split('-')[0]}-${String(displayData.readingMonth).padStart(2, '0')}`
+                      : `${String(displayData.readingMonth).split('-')[0]}-${String(displayData.readingMonth).padStart(2, '0')}`
                     : initialMonth || dateService.getCurrentMonthString()
                 }
               />

@@ -16,15 +16,11 @@ import { Tooltip } from '@/shared/presentation/components/common/Tooltip/Tooltip
 import { Button } from '@/shared/presentation/components/Button/Button';
 import { FaEdit } from 'react-icons/fa';
 import { ClientLabelInfo } from './ClientLabelInfo';
+import type { HistoryConnectionInfo } from '../../application/usecases/ResolveHistoryConnectionInfoUseCase';
 
 interface PropTypes {
   history: ReadingHistory[];
-  connectionInfo: {
-    cadastralKey: string;
-    meterNumber: string;
-    clientId: string;
-    clientName: string;
-  }
+  connectionInfo?: Partial<HistoryConnectionInfo>;
   isLoading: boolean;
   onUpdateMeterNumber: (e: React.MouseEvent<HTMLButtonElement>) => void;
 }
@@ -171,12 +167,15 @@ export const ReadingHistoryTable: React.FC<PropTypes> = ({
           {t('readings.historyTable.title')}
         </h3>
         <div className="cr-history-header-info">
-          <ClientLabelInfo clientName={connectionInfo.clientName} clientId={connectionInfo.clientId} />
+          <ClientLabelInfo
+            clientName={connectionInfo?.clientName || ''}
+            clientId={connectionInfo?.clientId || ''}
+          />
           <Tooltip content={'Clave Catastral'} followCursor={false}
             themeColor="yellow"
           >
             <ColorChip
-              label={connectionInfo.cadastralKey}
+              label={connectionInfo?.cadastralKey || '---'}
               size="xs"
               variant="outline"
               color="yellow"
@@ -188,7 +187,7 @@ export const ReadingHistoryTable: React.FC<PropTypes> = ({
             themeColor="orange"
           >
             <ColorChip
-              label={connectionInfo.meterNumber}
+              label={connectionInfo?.meterNumber || '---'}
               size="xs"
               variant="outline"
               color="orange"
@@ -213,7 +212,7 @@ export const ReadingHistoryTable: React.FC<PropTypes> = ({
         </div>
       </div>
       <Table<ReadingHistory>
-        data={history}
+        data={history ?? []}
         columns={columns}
         isLoading={isLoading}
         pagination
