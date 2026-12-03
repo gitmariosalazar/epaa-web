@@ -35,6 +35,11 @@ import { useAcometidaLookup } from '../../hooks/useAcometidaLookup';
 import { SmartRouteResolverMap } from './SmartRouteResolverMap';
 import './SmartRouteResolverModal.css';
 import { EmptyState } from '@/shared/presentation/components/common/EmptyState';
+import { Alert } from '@/shared/presentation/components/Alert';
+import { MdCable, MdOutlineEditNote, MdWarning } from 'react-icons/md';
+import { FaMapLocationDot } from 'react-icons/fa6';
+import { truncateText } from '@/shared/utils/text/truncate-text';
+import { Tooltip } from '@/shared/presentation/components/common/Tooltip/Tooltip';
 
 interface SmartRouteResolverModalProps {
   isOpen: boolean;
@@ -339,9 +344,11 @@ export const SmartRouteResolverModal: React.FC<
         setLatitud(info.coords.lat);
         setLongitud(info.coords.lng);
         setHasCoords(true);
+        /*
         notify.success(
           `Coordenadas obtenidas de la acometida: ${info.coords.lat.toFixed(5)}, ${info.coords.lng.toFixed(5)}`
         );
+        */
         void executeResolve(info.coords.lat, info.coords.lng, query);
       } else {
         setHasCoords(false);
@@ -483,44 +490,48 @@ export const SmartRouteResolverModal: React.FC<
         {/* Left Column: Connection Info & Form */}
         <div className="smart-resolver-left-panel custom-scrollbar">
           {/* Connection Search */}
-          <div className="smart-resolver-field">
-            <label className="smart-resolver-label">
-              ID o Código Acometida:
-              {isLookingUpAcometida && (
-                <Loader2
-                  size={13}
-                  className="animate-spin"
-                  color="var(--accent)"
-                />
-              )}
-            </label>
-            <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
-              <div style={{ flex: 1 }}>
-                <InputCadastralKey
-                  type="text"
-                  placeholder="Ej. 10-9823"
-                  value={acometidaId}
-                  onChange={handleAcometidaIdChange}
-                  onBlur={handleManualSearch}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter') {
-                      e.preventDefault();
-                      void handleManualSearch();
-                    }
-                  }}
-                  required
-                  leftIcon={<Search size={14} />}
-                  size="medium"
-                />
-              </div>
-              <Button
-                type="button"
-                variant="outline"
-                onClick={handleManualSearch}
-                disabled={isLookingUpAcometida || !acometidaId.trim()}
+          <div className="smart-resolver-connection-search">
+            <div className="smart-resolver-field">
+              <label className="smart-resolver-label">
+                ID o Código Acometida:
+                {isLookingUpAcometida && (
+                  <Loader2
+                    size={13}
+                    className="animate-spin"
+                    color="var(--accent)"
+                  />
+                )}
+              </label>
+              <div
+                style={{ display: 'flex', gap: '8px', alignItems: 'center' }}
               >
-                Buscar
-              </Button>
+                <div style={{ flex: 1 }}>
+                  <InputCadastralKey
+                    type="text"
+                    placeholder="Ej. 10-9823"
+                    value={acometidaId}
+                    onChange={handleAcometidaIdChange}
+                    onBlur={handleManualSearch}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') {
+                        e.preventDefault();
+                        void handleManualSearch();
+                      }
+                    }}
+                    required
+                    leftIcon={<Search size={14} />}
+                    size="medium"
+                  />
+                </div>
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={handleManualSearch}
+                  disabled={isLookingUpAcometida || !acometidaId.trim()}
+                >
+                  Buscar
+                </Button>
+              </div>
             </div>
           </div>
 
@@ -532,17 +543,34 @@ export const SmartRouteResolverModal: React.FC<
                   <Home size={16} />
                 </div>
                 <div style={{ overflow: 'hidden' }}>
-                  <h4 className="smart-resolver-connection-title">
-                    {acometida.cadastralKey || acometida.id}
-                  </h4>
+                  <Tooltip
+                    content={acometida.clientName.toLocaleUpperCase()}
+                    followCursor={false}
+                    themeColor="info"
+                  >
+                    <h4 className="smart-resolver-connection-title">
+                      {truncateText(
+                        acometida.clientName.toLocaleUpperCase(),
+                        40
+                      )}
+                    </h4>
+                  </Tooltip>
                   <span className="smart-resolver-connection-client">
-                    {acometida.clientName} <strong>{acometida.clientId}</strong>
+                    {acometida.clientId}
                   </span>
                 </div>
                 <div className="smart-georeferenced">
+                  <ColorChip
+                    label={acometida.cadastralKey || acometida.id}
+                    color="#22b5c5"
+                    variant="soft"
+                    size="xs"
+                    icon={<MdCable size={12} />}
+                    borderRadius={8}
+                  />
                   {acometida.coords ? (
                     <ColorChip
-                      label="Georreferenciada"
+                      label="Georeferenciada"
                       color="#22c55e"
                       variant="soft"
                       size="xs"
@@ -622,7 +650,10 @@ export const SmartRouteResolverModal: React.FC<
             style={{
               display: 'flex',
               flexDirection: 'column',
-              gap: '1rem'
+              gap: '0.5rem',
+              padding: '0.75rem 0.75rem',
+              backgroundColor: 'var(--surface)',
+              borderRadius: '8px'
             }}
           >
             <div className="smart-resolver-grid-4">
@@ -729,6 +760,24 @@ export const SmartRouteResolverModal: React.FC<
                   : 'Resolver Ruta Espacial'}
               </Button>
             </div>
+            {acometida &&
+              (hasCoords ? (
+                <Alert
+                  icon={<FaMapLocationDot size={12} />}
+                  type="info"
+                  dismissible={false}
+                  size="small"
+                  message="La acometida tiene coordenadas asignadas."
+                />
+              ) : (
+                <Alert
+                  icon={<MdWarning size={20} />}
+                  type="warning"
+                  dismissible={false}
+                  size="small"
+                  message="La acometida no tiene coordenadas asignadas. Haz clic en el mapa para asignarlas. Recuerda hacer clic en el punto correcto de la ubicación de la acometida."
+                />
+              ))}
           </form>
 
           {/* Result Card */}
@@ -807,7 +856,6 @@ export const SmartRouteResolverModal: React.FC<
               <div
                 style={{
                   borderTop: '1px solid var(--border-color)',
-                  paddingTop: '0.75rem',
                   marginTop: '0.25rem'
                 }}
               >
@@ -820,13 +868,12 @@ export const SmartRouteResolverModal: React.FC<
                 >
                   Indexar Acometida en esta Ruta
                 </h4>
-                <div className="smart-resolver-grid">
+                <div className="smart-resolver-column">
                   <div className="smart-resolver-field">
                     <label className="smart-resolver-label">
                       Lado de Calle:
                     </label>
-                    <select
-                      className="smart-resolver-select"
+                    <Select
                       value={ladoCalle}
                       onChange={(e) =>
                         setLadoCalle(
@@ -837,18 +884,18 @@ export const SmartRouteResolverModal: React.FC<
                       <option value="DERECHA">Derecha</option>
                       <option value="IZQUIERDA">Izquierda</option>
                       <option value="CENTRO">Centro / Pasaje</option>
-                    </select>
+                    </Select>
                   </div>
                   <div className="smart-resolver-field">
                     <label className="smart-resolver-label">
                       Instrucción de Acceso:
                     </label>
-                    <input
+                    <Input
                       type="text"
-                      className="smart-resolver-input"
                       placeholder="Ej. Medidor en zaguán, portón negro"
                       value={instruccionAcceso}
                       onChange={(e) => setInstruccionAcceso(e.target.value)}
+                      leftIcon={<MdOutlineEditNote name="location" />}
                     />
                   </div>
                 </div>

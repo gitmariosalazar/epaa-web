@@ -15,12 +15,15 @@ import { MdCable } from 'react-icons/md';
 import { Tooltip } from '@/shared/presentation/components/common/Tooltip/Tooltip';
 import { Button } from '@/shared/presentation/components/Button/Button';
 import { FaEdit } from 'react-icons/fa';
+import { ClientLabelInfo } from './ClientLabelInfo';
 
 interface PropTypes {
   history: ReadingHistory[];
   connectionInfo: {
     cadastralKey: string;
     meterNumber: string;
+    clientId: string;
+    clientName: string;
   }
   isLoading: boolean;
   onUpdateMeterNumber: (e: React.MouseEvent<HTMLButtonElement>) => void;
@@ -168,6 +171,7 @@ export const ReadingHistoryTable: React.FC<PropTypes> = ({
           {t('readings.historyTable.title')}
         </h3>
         <div className="cr-history-header-info">
+          <ClientLabelInfo clientName={connectionInfo.clientName} clientId={connectionInfo.clientId} />
           <Tooltip content={'Clave Catastral'} followCursor={false}
             themeColor="yellow"
           >

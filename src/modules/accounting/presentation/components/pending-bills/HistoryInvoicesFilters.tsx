@@ -57,9 +57,6 @@ export const HistoryInvoicesFilters: React.FC<HistoryInvoicesFiltersProps> = ({
     <div className="payment-filters">
       <div className="filter-section-left">
         <div className="filter-group filter-group--search" style={{ minWidth: '300px' }}>
-          <label className="filter-label">
-            {t('accounting.filters.clientId', 'Cédula / RUC o Clave')}
-          </label>
           <div className="filter-input-wrapper">
             <Input
               type="text"
@@ -67,6 +64,7 @@ export const HistoryInvoicesFilters: React.FC<HistoryInvoicesFiltersProps> = ({
               value={searchQuery}
               onChange={(e) => onSearchQueryChange(e.target.value)}
               onKeyDown={handleKeyDown}
+              label={t('accounting.filters.clientId', 'Cédula / RUC o Clave')}
               size="small"
               leftIcon={<Search size={18} />}
             />
@@ -74,7 +72,6 @@ export const HistoryInvoicesFilters: React.FC<HistoryInvoicesFiltersProps> = ({
         </div>
 
         <div className="filter-group">
-          <label className="filter-label">Periodo (Meses)</label>
           <div className="filter-input-wrapper" style={{ marginTop: '4px' }}>
             <DateRangePicker
               startDate={dateRange.startDate}

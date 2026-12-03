@@ -48,7 +48,7 @@ export const ReadingSpecialUpdateInfoForm: React.FC<PropTypes> = ({
   const previousReadingInfo = info[1];
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem', width: '100%' }}>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem', width: '100%', marginTop: '0.5rem' }}>
       <div className="cr-reading-grid">
         <div className="cr-reading-col">
           <Input

@@ -50,6 +50,9 @@ export class UpdateSpecialReadingRepositoryImpl implements UpdateSpecialReadingR
     if (request.averageConsumption !== undefined && request.averageConsumption !== null) {
       formData.append('averageConsumption', String(request.averageConsumption));
     }
+    if (request.readingMonth) {
+      formData.append('readingMonth', request.readingMonth);
+    }
 
     const existingPhotos: any[] = [];
     let imageCounter = 1;
@@ -74,6 +77,26 @@ export class UpdateSpecialReadingRepositoryImpl implements UpdateSpecialReadingR
     if (existingPhotos.length > 0) {
       formData.append('photos', JSON.stringify(existingPhotos));
     }
+
+    const debugFormData: Record<string, unknown> = {};
+    formData.forEach((value, key) => {
+      const formattedValue =
+        value instanceof File
+          ? { fileName: value.name, size: value.size, type: value.type }
+          : value;
+      if (key in debugFormData) {
+        const existing = debugFormData[key];
+        debugFormData[key] = Array.isArray(existing)
+          ? [...existing, formattedValue]
+          : [existing, formattedValue];
+      } else {
+        debugFormData[key] = formattedValue;
+      }
+    });
+    console.log(
+      `🚀 [PUT /Readings/update-special-reading/${readingId}] Payload enviado al backend:`,
+      debugFormData
+    );
 
     const response = await this.client.put<ApiResponse<ReadingResponse>>(
       `/Readings/update-special-reading/${readingId}`,

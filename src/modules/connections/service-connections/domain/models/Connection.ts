@@ -230,6 +230,9 @@ export interface ConnectionAndPropertyResponse {
 
 export interface LastReading {
   cadastralKey: string;
+  cardId: string;
+  clientName: string;
+  meterNumber: string;
   readingDate: string | Date;
   readingTime: string;
   readingMonth: string;

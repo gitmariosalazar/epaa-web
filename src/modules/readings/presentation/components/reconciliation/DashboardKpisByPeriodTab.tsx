@@ -114,11 +114,16 @@ export const DashboardKpisByPeriodTab: React.FC<
         acc.sewage += Number(curr.totalSewageValue) || 0;
         acc.trash += Number(curr.totalTrashRate) || 0;
         acc.totalAmountToCollect += Number(curr.totalAmountToCollect) || 0;
-        acc.totalAmountToCollectUnpaid += Number(curr.totalAmountToCollectUnpaid) || 0;
-        acc.totalAmountToCollectPaid += Number(curr.totalAmountToCollectPaid) || 0;
-        acc.totalAmountToCollectOverdue += Number(curr.totalAmountToCollectOverdue) || 0;
-        acc.totalAmountToCollectUpcoming += Number(curr.totalAmountToCollectUpcoming) || 0;
-        acc.totalAmountToCollectCanceled += Number(curr.totalAmountToCollectCanceled) || 0;
+        acc.totalAmountToCollectUnpaid +=
+          Number(curr.totalAmountToCollectUnpaid) || 0;
+        acc.totalAmountToCollectPaid +=
+          Number(curr.totalAmountToCollectPaid) || 0;
+        acc.totalAmountToCollectOverdue +=
+          Number(curr.totalAmountToCollectOverdue) || 0;
+        acc.totalAmountToCollectUpcoming +=
+          Number(curr.totalAmountToCollectUpcoming) || 0;
+        acc.totalAmountToCollectCanceled +=
+          Number(curr.totalAmountToCollectCanceled) || 0;
         return acc;
       }, initialTotals);
 
@@ -134,11 +139,15 @@ export const DashboardKpisByPeriodTab: React.FC<
           unpaid: Number(item.totalUnpaidWater) || 0,
           debt: Number(item.totalDebtAmount) || 0,
           totalAmountToCollect: Number(item.totalAmountToCollect) || 0,
-          totalAmountToCollectUnpaid: Number(item.totalAmountToCollectUnpaid) || 0,
+          totalAmountToCollectUnpaid:
+            Number(item.totalAmountToCollectUnpaid) || 0,
           totalAmountToCollectPaid: Number(item.totalAmountToCollectPaid) || 0,
-          totalAmountToCollectOverdue: Number(item.totalAmountToCollectOverdue) || 0,
-          totalAmountToCollectUpcoming: Number(item.totalAmountToCollectUpcoming) || 0,
-          totalAmountToCollectCanceled: Number(item.totalAmountToCollectCanceled) || 0
+          totalAmountToCollectOverdue:
+            Number(item.totalAmountToCollectOverdue) || 0,
+          totalAmountToCollectUpcoming:
+            Number(item.totalAmountToCollectUpcoming) || 0,
+          totalAmountToCollectCanceled:
+            Number(item.totalAmountToCollectCanceled) || 0
         }))
         .sort((a, b) => a.sectorNum - b.sectorNum);
 
@@ -152,8 +161,6 @@ export const DashboardKpisByPeriodTab: React.FC<
         formattedData
       };
     }, [data]);
-
-  console.log("formattedData", formattedData)
 
   const columns: Column<FormattedKpiData>[] = useMemo(
     () => [
@@ -179,7 +186,12 @@ export const DashboardKpisByPeriodTab: React.FC<
       {
         header: 'Facturado',
         accessor: (item: FormattedKpiData) => (
-          <ColorChip label={CurrencyFormatter.format(item.billed)} size='xs' color={'cyan'} variant="ghost" />
+          <ColorChip
+            label={CurrencyFormatter.format(item.billed)}
+            size="xs"
+            color={'cyan'}
+            variant="ghost"
+          />
         ),
         sortKey: 'billed',
         sortable: true,
@@ -189,7 +201,12 @@ export const DashboardKpisByPeriodTab: React.FC<
       {
         header: 'Recaudado',
         accessor: (item: FormattedKpiData) => (
-          <ColorChip label={CurrencyFormatter.format(item.paid)} size='xs' color={'green'} variant="ghost" />
+          <ColorChip
+            label={CurrencyFormatter.format(item.paid)}
+            size="xs"
+            color={'green'}
+            variant="ghost"
+          />
         ),
         sortKey: 'paid',
         sortable: true,
@@ -199,7 +216,12 @@ export const DashboardKpisByPeriodTab: React.FC<
       {
         header: 'Pendiente',
         accessor: (item: FormattedKpiData) => (
-          <ColorChip label={CurrencyFormatter.format(item.unpaid)} size='xs' color={'red'} variant="ghost" />
+          <ColorChip
+            label={CurrencyFormatter.format(item.unpaid)}
+            size="xs"
+            color={'red'}
+            variant="ghost"
+          />
         ),
         sortKey: 'unpaid',
         sortable: true,
@@ -209,7 +231,12 @@ export const DashboardKpisByPeriodTab: React.FC<
       {
         header: 'Cartera',
         accessor: (item: FormattedKpiData) => (
-          <ColorChip label={CurrencyFormatter.format(item.debt)} size='xs' color={'red'} variant="ghost" />
+          <ColorChip
+            label={CurrencyFormatter.format(item.debt)}
+            size="xs"
+            color={'red'}
+            variant="ghost"
+          />
         ),
         sortKey: 'debt',
         sortable: true,
@@ -263,12 +290,12 @@ export const DashboardKpisByPeriodTab: React.FC<
 
   const filteredData = useMemo(() => {
     if (!searchTerm) return formattedData;
-    return formattedData.filter(item =>
+    return formattedData.filter((item) =>
       item.name.toLowerCase().includes(searchTerm.toLowerCase())
     );
   }, [formattedData, searchTerm]);
 
-  if (isLoading || (!data || data.length === 0)) {
+  if (isLoading || !data || data.length === 0) {
     return (
       <div className="premium-dashboard-loading">
         <div className="spinner"></div>
@@ -445,7 +472,7 @@ export const DashboardKpisByPeriodTab: React.FC<
         <div className="dashboard-actions">
           <div className="metric-toggle">
             <Button
-              variant='dashed'
+              variant="dashed"
               className={`toggle-btn ${activeMetric === 'consumption' ? 'active' : ''}`}
               onClick={() => setActiveMetric('consumption')}
               leftIcon={<TrendingUp size={18} />}
@@ -453,7 +480,7 @@ export const DashboardKpisByPeriodTab: React.FC<
               Consumo Operativo
             </Button>
             <Button
-              variant='dashed'
+              variant="dashed"
               className={`toggle-btn ${activeMetric === 'financial' ? 'active' : ''}`}
               onClick={() => setActiveMetric('financial')}
               leftIcon={<DollarSign size={18} />}
@@ -533,11 +560,13 @@ export const DashboardKpisByPeriodTab: React.FC<
                     ))}
                   </Pie>
                   <RechartsTooltip
-                    formatter={(value: number) => CurrencyFormatter.format(value)}
+                    formatter={(value: number) =>
+                      CurrencyFormatter.format(value)
+                    }
                     contentStyle={{
                       backgroundColor: 'var(--surface)',
                       borderColor: 'var(--border-color)',
-                      borderRadius: '8px',
+                      borderRadius: '8px'
                     }}
                     itemStyle={{ color: 'var(--text-primary)' }}
                   />
@@ -617,9 +646,9 @@ export const DashboardKpisByPeriodTab: React.FC<
                   label={CurrencyFormatter.format(totals?.totalUnpaid || 0)}
                   color={getTrafficLightColor(
                     100 -
-                    Number(
-                      (totals?.totalUnpaid! / totals?.totalBilled!) * 100
-                    )
+                      Number(
+                        (totals?.totalUnpaid! / totals?.totalBilled!) * 100
+                      )
                   )}
                   variant="soft"
                 />
@@ -680,23 +709,40 @@ export const DashboardKpisByPeriodTab: React.FC<
         </div>
       </div>
 
-      <div className="chart-container large-chart glass-panel" style={{ marginTop: '20px' }}>
+      <div
+        className="chart-container large-chart glass-panel"
+        style={{ marginTop: '20px' }}
+      >
         <h3 className="chart-title">
           Evolución del Estado de Cartera (Cobros)
         </h3>
-        <div className="chart-wrapper" style={{ height: '350px', marginTop: '20px' }}>
+        <div
+          className="chart-wrapper"
+          style={{ height: '350px', marginTop: '20px' }}
+        >
           <ResponsiveContainer width="100%" height="100%">
             <ComposedChart
               data={formattedData}
               margin={{ top: 10, right: 10, left: 0, bottom: 0 }}
             >
               <defs>
-                <linearGradient id="colorTotalCollect" x1="0" y1="0" x2="0" y2="1">
+                <linearGradient
+                  id="colorTotalCollect"
+                  x1="0"
+                  y1="0"
+                  x2="0"
+                  y2="1"
+                >
                   <stop offset="5%" stopColor="#3b82f6" stopOpacity={0.1} />
                   <stop offset="95%" stopColor="#3b82f6" stopOpacity={0} />
                 </linearGradient>
               </defs>
-              <CartesianGrid strokeDasharray="3 3" stroke="var(--border-color)" vertical={false} opacity={0.4} />
+              <CartesianGrid
+                strokeDasharray="3 3"
+                stroke="var(--border-color)"
+                vertical={false}
+                opacity={0.4}
+              />
               <XAxis
                 dataKey="name"
                 stroke="var(--text-secondary)"
@@ -719,7 +765,8 @@ export const DashboardKpisByPeriodTab: React.FC<
                   borderColor: 'var(--border-color)',
                   borderRadius: '12px',
                   color: 'var(--text-main)',
-                  boxShadow: '0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05)',
+                  boxShadow:
+                    '0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05)',
                   padding: '12px'
                 }}
                 formatter={(value: number) => CurrencyFormatter.format(value)}
@@ -735,9 +782,27 @@ export const DashboardKpisByPeriodTab: React.FC<
                 fillOpacity={1}
                 fill="url(#colorTotalCollect)"
               />
-              <Bar dataKey="totalAmountToCollectPaid" name="Pagado" stackId="a" fill="#10b981" radius={[0, 0, 4, 4]} barSize={24} />
-              <Bar dataKey="totalAmountToCollectUnpaid" name="Pendiente" stackId="a" fill="#f59e0b" />
-              <Bar dataKey="totalAmountToCollectOverdue" name="Vencido" stackId="a" fill="#ef4444" radius={[4, 4, 0, 0]} />
+              <Bar
+                dataKey="totalAmountToCollectPaid"
+                name="Pagado"
+                stackId="a"
+                fill="#10b981"
+                radius={[0, 0, 4, 4]}
+                barSize={24}
+              />
+              <Bar
+                dataKey="totalAmountToCollectUnpaid"
+                name="Pendiente"
+                stackId="a"
+                fill="#f59e0b"
+              />
+              <Bar
+                dataKey="totalAmountToCollectOverdue"
+                name="Vencido"
+                stackId="a"
+                fill="#ef4444"
+                radius={[4, 4, 0, 0]}
+              />
             </ComposedChart>
           </ResponsiveContainer>
         </div>
@@ -747,7 +812,14 @@ export const DashboardKpisByPeriodTab: React.FC<
         className="table-container chart-container glass-panel"
         style={{ marginTop: '20px' }}
       >
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
+        <div
+          style={{
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            marginBottom: '6px'
+          }}
+        >
           <h3 className="chart-title" style={{ margin: 0 }}>
             Detalle por Sector
           </h3>

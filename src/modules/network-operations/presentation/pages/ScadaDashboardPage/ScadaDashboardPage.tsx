@@ -12,6 +12,7 @@ import { ScadaMap } from '../../components/Map/ScadaMap';
 import type { GeoJsonFeature } from '../../../domain/models/GeoJsonFeature';
 import { NodeClassifier } from '../../../domain/services/NodeClassifier';
 import { TankConnectionsModal } from '../../components/Modal/TankConnectionsModal';
+import { CircularProgress } from '@/shared/presentation/components/CircularProgress';
 
 export const ScadaDashboardPage: React.FC = () => {
   const { geoJsonData, loading, error, fetchMapData } =
@@ -20,37 +21,43 @@ export const ScadaDashboardPage: React.FC = () => {
     useScadaTelemetryViewModel();
   const apiKey = import.meta.env.VITE_GOOGLE_MAPS_API_KEY;
   const [selectedNode, setSelectedNode] = useState<GeoJsonFeature | null>(null);
-  const [selectedTankFilter, setSelectedTankFilter] = useState<string | null>(null);
+  const [selectedTankFilter, setSelectedTankFilter] = useState<string | null>(
+    null
+  );
   const [isConnectionsModalOpen, setIsConnectionsModalOpen] = useState(false);
   const { theme } = useTheme();
 
   // Activación automática de "Detalle del Nodo" al seleccionar un filtro de tanque o planta
-  const handleTankFilterChange = useCallback((tankName: string | null) => {
-    setSelectedTankFilter(tankName);
+  const handleTankFilterChange = useCallback(
+    (tankName: string | null) => {
+      setSelectedTankFilter(tankName);
 
-    if (tankName && geoJsonData?.features) {
-      const facilityFeature = geoJsonData.features.find(
-        (f) =>
-          (NodeClassifier.isTank(f) || NodeClassifier.isPlant(f)) &&
-          f.properties?.name === tankName
-      );
-      if (facilityFeature) {
-        setSelectedNode(facilityFeature);
+      if (tankName && geoJsonData?.features) {
+        const facilityFeature = geoJsonData.features.find(
+          (f) =>
+            (NodeClassifier.isTank(f) || NodeClassifier.isPlant(f)) &&
+            f.properties?.name === tankName
+        );
+        if (facilityFeature) {
+          setSelectedNode(facilityFeature);
+        }
+      } else if (!tankName) {
+        setSelectedNode((prev) =>
+          prev && (NodeClassifier.isTank(prev) || NodeClassifier.isPlant(prev))
+            ? null
+            : prev
+        );
       }
-    } else if (!tankName) {
-      setSelectedNode((prev) =>
-        prev && (NodeClassifier.isTank(prev) || NodeClassifier.isPlant(prev))
-          ? null
-          : prev
-      );
-    }
-  }, [geoJsonData]);
+    },
+    [geoJsonData]
+  );
 
   // Obtener nombre del tanque/planta actualmente activo (por filtro o por nodo seleccionado)
   const activeTankName = useMemo(() => {
     if (
       selectedNode &&
-      (NodeClassifier.isTank(selectedNode) || NodeClassifier.isPlant(selectedNode))
+      (NodeClassifier.isTank(selectedNode) ||
+        NodeClassifier.isPlant(selectedNode))
     ) {
       return selectedNode.properties?.name || null;
     }
@@ -122,7 +129,9 @@ export const ScadaDashboardPage: React.FC = () => {
 
       <div className={styles.content}>
         {(loading || loadingScada) && (
-          <div className={styles.loading}>Loading telemetry...</div>
+          <div className="circular-progress">
+            <CircularProgress label="Loading..." />
+          </div>
         )}
         {(error || errorScada) && (
           <div className={styles.error}>{error || errorScada}</div>
@@ -153,8 +162,14 @@ export const ScadaDashboardPage: React.FC = () => {
               <span>Online</span>
             </div>
             <div className={styles.statRow}>
-              <span>{activeTankName ? `Sector: ${activeTankName}` : 'Acometidas en Red'}</span>
-              <span className={styles.highlightGlow}>{connectionsToShow.length}</span>
+              <span>
+                {activeTankName
+                  ? `Sector: ${activeTankName}`
+                  : 'Acometidas en Red'}
+              </span>
+              <span className={styles.highlightGlow}>
+                {connectionsToShow.length}
+              </span>
             </div>
 
             <Button
@@ -237,7 +252,9 @@ export const ScadaDashboardPage: React.FC = () => {
                   {selectedNode.properties.pipelineDiameterMm && (
                     <div className={styles.statRow}>
                       <span>Diámetro Nominal</span>
-                      <span>{selectedNode.properties.pipelineDiameterMm} mm</span>
+                      <span>
+                        {selectedNode.properties.pipelineDiameterMm} mm
+                      </span>
                     </div>
                   )}
                   {selectedNode.properties.distanceInMeters && (
@@ -480,7 +497,8 @@ export const ScadaDashboardPage: React.FC = () => {
               <span className={styles.dotTank}></span> Tanque de Reserva
             </div>
             <div className={styles.legendRow}>
-              <span className={styles.lineGreen}></span> Red de Distribución Principal
+              <span className={styles.lineGreen}></span> Red de Distribución
+              Principal
             </div>
             <div className={styles.legendRow}>
               <span className={styles.lineRed}></span> Líneas de Conducción

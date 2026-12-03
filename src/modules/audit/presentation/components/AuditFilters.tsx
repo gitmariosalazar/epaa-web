@@ -81,13 +81,11 @@ export const AuditFilters: React.FC<AuditFiltersProps> = ({
         />
 
         <div className="filter-group">
-          <label className="input__label">
-            {t('trashRateKPI.filters.dateRange', 'Rango de Fechas')}
-          </label>
           <DateRangePicker
             size="small"
             startDate={startDate}
             endDate={endDate}
+            label={undefined}
             onChange={(start, end) => {
               onStartDateChange(start);
               onEndDateChange(end);

@@ -180,6 +180,18 @@ export class EcuadorDateService implements IDateService {
     });
     return formatter.format(d);
   }
+
+  getFirstAndLastDayOfMonth(date: Date | string | number): {
+    firstDayOfMonth: string;
+    lastDayOfMonth: string;
+  } {
+    const d = new Date(date);
+    const year = d.getFullYear();
+    const month = d.getMonth() + 1;
+    const firstDayOfMonth = `${year}-${month < 10 ? '0' + month : month}-01`;
+    const lastDayOfMonth = `${year}-${month < 10 ? '0' + month : month}-${new Date(year, month, 0).getDate()}`;
+    return { firstDayOfMonth, lastDayOfMonth };
+  }
 }
 
 export const dateService = new EcuadorDateService();

@@ -55,10 +55,20 @@
 .smart-resolver-layout {
   display: flex;
   flex: 1;
-  height: calc(88vh - 75px);
+  height: 100%;
   min-height: 540px;
   width: 100%;
   overflow: hidden;
+}
+
+.smart-resolver-connection-search {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  background-color: var(--surface);
+  padding: 0.75rem;
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
 }
 
 /* ── Left Panel (Form & Connection Info) ── */
@@ -68,12 +78,12 @@
   max-width: 520px;
   flex-shrink: 0;
   overflow-y: auto;
-  padding: 1.25rem 1.5rem;
+  padding: 0.75rem 0.75rem;
   border-right: 1px solid var(--border-color);
   display: flex;
   flex-direction: column;
-  gap: 1.25rem;
-  background-color: var(--surface);
+  gap: 0.5rem;
+  background-color: var(--surface-hover);
 }
 
 /* ── Right Panel (Interactive Map) ── */
@@ -90,7 +100,7 @@
 
 /* ── Connection Info Card ── */
 .smart-resolver-connection-card {
-  background: var(--surface-hover);
+  background: var(--surface);
   border: 1px solid color-mix(in srgb, var(--border-color) 85%, transparent);
   border-radius: 10px;
   padding: 12px 14px;
@@ -104,8 +114,9 @@
 .smart-georeferenced {
   position: absolute;
   right: 5px;
-  flex-shrink: 0;
-  top: 5px;
+  top: 35px;
+  gap: 5px;
+  display: flex;
 }
 
 .smart-resolver-connection-header {
@@ -127,7 +138,7 @@
 }
 
 .smart-resolver-connection-title {
-  font-size: 0.95rem;
+  font-size: 0.78rem;
   font-weight: 700;
   color: var(--text-main);
   margin: 0;
@@ -135,7 +146,7 @@
 }
 
 .smart-resolver-connection-client {
-  font-size: 0.8rem;
+  font-size: 0.75rem;
   color: var(--text-secondary);
   font-weight: 500;
   display: block;
@@ -166,6 +177,12 @@
 .smart-resolver-grid {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 0.85rem;
+}
+
+.smart-resolver-column {
+  display: flex;
+  flex-direction: column;
   gap: 0.85rem;
 }
 
@@ -203,10 +220,10 @@
 
 /* ── Result Card ── */
 .smart-resolver-result {
-  background-color: var(--surface-hover);
+  background-color: var(--surface);
   border: 1px solid var(--accent);
   border-radius: 8px;
-  padding: 1.15rem;
+  padding: 0.75rem;
   display: flex;
   flex-direction: column;
   gap: 0.75rem;
@@ -642,49 +659,71 @@
 }
 
 /* Keyframes for Heartbeat on Centroid and Polygons */
+/* 1. Clases con duración más lenta y curvas suaves */
+.centroid-heartbeat {
+  animation: centroidHeartbeat 3.4s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+.centroid-dot {
+  animation: centroidDotBeat 2.6s cubic-bezier(0.4, 0, 0.2, 1) infinite
+    alternate;
+}
+
+.centroid-radar {
+  animation: centroidRadarWave 3.8s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+/* 2. Keyframes ajustados con pausas de respiración */
 @keyframes centroidHeartbeat {
   0% {
     transform: scale(1);
   }
-  14% {
-    transform: scale(1.14);
+  12% {
+    transform: scale(1.1);
   }
-  28% {
+  24% {
     transform: scale(1);
   }
-  42% {
-    transform: scale(1.22);
+  36% {
+    transform: scale(1.16);
   }
-  70% {
+  58% {
     transform: scale(1);
   }
   100% {
-    transform: scale(1);
+    transform: scale(
+      1
+    ); /* Pausa larga del 58% al 100% antes del próximo latido */
   }
 }
 
 @keyframes centroidDotBeat {
-  0% {
-    transform: scale(0.85);
-    opacity: 0.7;
+  0%,
+  20% {
+    transform: scale(0.9);
+    opacity: 0.75;
   }
   100% {
-    transform: scale(1.35);
+    transform: scale(1.25);
     opacity: 1;
   }
 }
 
 @keyframes centroidRadarWave {
   0% {
-    transform: translate(-50%, -50%) scale(0.35);
-    opacity: 0.95;
+    transform: translate(-50%, -50%) scale(0.4);
+    opacity: 0;
   }
-  50% {
-    opacity: 0.55;
+  15% {
+    opacity: 0.85;
+  }
+  75% {
+    transform: translate(-50%, -50%) scale(1.65);
+    opacity: 0;
   }
   100% {
     transform: translate(-50%, -50%) scale(1.65);
-    opacity: 0;
+    opacity: 0; /* El último 25% queda en calma antes de lanzar otra onda */
   }
 }
 

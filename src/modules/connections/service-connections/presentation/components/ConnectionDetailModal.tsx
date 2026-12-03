@@ -140,7 +140,7 @@ export const ConnectionDetailModal: React.FC<ConnectionDetailModalProps> = ({
       const url = await generator.generateBlobUrl([connectionData]);
       setPreviewUrl(url);
       setFileNamePDF(
-        `FICHA_TECNICA_${connectionData.connectionId || connectionData.connectionMeterNumber}.pdf`
+        `FICHA_TECNICA_${connectionData.connectionCadastralKey || connectionData.connectionId || connectionData.connectionMeterNumber || 'ACOMETIDA'}.pdf`
       );
     } catch (error) {
       console.error('Error generando vista previa de PDF:', error);
@@ -157,7 +157,7 @@ export const ConnectionDetailModal: React.FC<ConnectionDetailModalProps> = ({
       const generator = new TechnicalDataSheetPdfGenerator();
       await generator.downloadPdf(
         [connectionData],
-        `FICHA_TECNICA_${connectionData.connectionId || connectionData.connectionMeterNumber}.pdf`
+        `FICHA_TECNICA_${connectionData.connectionCadastralKey || connectionData.connectionId || connectionData.connectionMeterNumber || 'ACOMETIDA'}.pdf`
       );
     } catch (error) {
       console.error('Error downloading PDF:', error);
@@ -251,21 +251,22 @@ export const ConnectionDetailModal: React.FC<ConnectionDetailModalProps> = ({
               cadastralKey
             );
             if (paginated && paginated.length > 0) {
+              const cleanTarget = cadastralKey.trim().toLowerCase();
               const matchedBasic =
                 paginated.find(
                   (c) =>
-                    c.connectionId === cadastralKey ||
-                    c.connectionCadastralKey === cadastralKey ||
-                    String(c.connectionAccount) === cadastralKey
+                    (c.connectionCadastralKey &&
+                      c.connectionCadastralKey.trim().toLowerCase() ===
+                      cleanTarget) ||
+                    (c.connectionId &&
+                      c.connectionId.trim().toLowerCase() === cleanTarget)
                 ) || paginated[0];
 
-              // Prefer meter number first (unique search term), then cadastralKey, account, and clientId
+              // Prioritizar Clave Catastral y acometidaId por encima de medidor o cliente
               const fallbackSearchTerms = [
-                matchedBasic.connectionMeterNumber,
                 matchedBasic.connectionCadastralKey,
-                matchedBasic.connectionAccount
-                  ? String(matchedBasic.connectionAccount)
-                  : null,
+                matchedBasic.connectionId,
+                matchedBasic.connectionMeterNumber,
                 matchedBasic.clientId
               ].filter(
                 (term): term is string =>
@@ -493,11 +494,11 @@ export const ConnectionDetailModal: React.FC<ConnectionDetailModalProps> = ({
                 const coords = connectionData.connectionCoordinates
                   ? decodeEWKBPoint(connectionData.connectionCoordinates)
                   : (connectionData as any).latitude &&
-                      (connectionData as any).longitude
+                    (connectionData as any).longitude
                     ? {
-                        lat: Number((connectionData as any).latitude),
-                        lng: Number((connectionData as any).longitude)
-                      }
+                      lat: Number((connectionData as any).latitude),
+                      lng: Number((connectionData as any).longitude)
+                    }
                     : null;
                 return coords
                   ? `${coords.lat.toFixed(6)}, ${coords.lng.toFixed(6)}`
@@ -695,6 +696,9 @@ export const ConnectionDetailModal: React.FC<ConnectionDetailModalProps> = ({
         return {
           readingId: idx + 1,
           connectionId: lr.cadastralKey,
+          meterNumber: lr.meterNumber,
+          cardId: lr.cardId,
+          clientName: lr.clientName,
           readingYear: isNaN(date.getFullYear()) ? 0 : date.getFullYear(),
           readingMonth: lr.readingMonth || '',
           readingDate: date,
@@ -732,7 +736,9 @@ export const ConnectionDetailModal: React.FC<ConnectionDetailModalProps> = ({
           isLoading={false}
           connectionInfo={{
             cadastralKey: connectionData.connectionId ?? '',
-            meterNumber: connectionData.connectionMeterNumber ?? ''
+            meterNumber: connectionData.connectionMeterNumber ?? '',
+            clientName: connectionData.company ? connectionData.company.businessName : connectionData.person?.firstName + " " + connectionData.person?.lastName,
+            clientId: connectionData.clientId ?? ''
           }}
           onUpdateMeterNumber={handleOpenUpdateMeterNumberModal}
         />

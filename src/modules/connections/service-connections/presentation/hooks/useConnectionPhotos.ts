@@ -191,20 +191,22 @@ export function useConnectionPhotos({
         try {
           const paginated = await getConnUseCase.execute(50, 0, targetKey);
           if (paginated && paginated.length > 0) {
+            const cleanTarget = targetKey.trim().toLowerCase();
             const matchedBasic =
               paginated.find(
                 (c) =>
-                  c.connectionId === targetKey ||
-                  c.connectionCadastralKey === targetKey ||
-                  String(c.connectionAccount) === targetKey
+                  (c.connectionCadastralKey &&
+                    c.connectionCadastralKey.trim().toLowerCase() ===
+                      cleanTarget) ||
+                  (c.connectionId &&
+                    c.connectionId.trim().toLowerCase() === cleanTarget)
               ) || paginated[0];
 
+            // Prioritizar Clave Catastral y acometidaId por encima de medidor o cliente
             const fallbackSearchTerms = [
-              matchedBasic.connectionMeterNumber,
               matchedBasic.connectionCadastralKey,
-              matchedBasic.connectionAccount
-                ? String(matchedBasic.connectionAccount)
-                : null,
+              matchedBasic.connectionId,
+              matchedBasic.connectionMeterNumber,
               matchedBasic.clientId
             ].filter(
               (term): term is string =>

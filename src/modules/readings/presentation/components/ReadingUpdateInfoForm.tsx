@@ -25,7 +25,7 @@ export const ReadingUpdateInfoForm: React.FC<PropTypes> = ({
   const previousReadingInfo = info[1];
 
   return (
-    <div className="cr-reading-grid">
+    <div className="cr-reading-grid" style={{ marginTop: '0.5rem' }}>
       <div className="cr-reading-col">
         <Input
           label={

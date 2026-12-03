@@ -789,7 +789,11 @@ export const ConnectionsTable: React.FC<ConnectionsTableProps> = ({
       <ConnectionDetailModal
         isOpen={selectedConnection !== null}
         onClose={() => setSelectedConnection(null)}
-        cadastralKey={selectedConnection?.connectionCadastralKey || null}
+        cadastralKey={
+          selectedConnection?.connectionCadastralKey ||
+          selectedConnection?.connectionId ||
+          null
+        }
       />
 
       <ConnectionPhotoEvidenceModal

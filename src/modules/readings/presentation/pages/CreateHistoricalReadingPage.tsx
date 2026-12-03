@@ -30,6 +30,7 @@ import { checkReadingIsCurrentMonth } from '../../application/usecases/CheckRead
 import { PopoverModal } from '@/shared/presentation/components/PopoverModal';
 import { ChangeMeterPage } from '@/modules/connections/service-connections/presentation/pages/ChangeMeterPage';
 import { ConnectionProvider } from '@/modules/connections/service-connections/presentation/context/ConnectionContext';
+import { ClientLabelInfo } from '../components/ClientLabelInfo';
 
 export interface CreateHistoricalReadingPageProps {
   initialCadastralKey?: string;
@@ -339,17 +340,7 @@ export const CreateHistoricalReadingPage: React.FC<
           <h2 className="cr-page-title">Registro de Lecturas Históricas</h2>
 
           {readingInfoForRequest && (
-            <div className="cr-client-badge">
-              <IdCard size={16} />
-              <span className="cr-client-id">
-                {readingInfoForRequest.cardId}
-              </span>
-              <span style={{ margin: '0 5px', color: '#0067f8ff' }}>|</span>
-              <User size={16} />
-              <span className="cr-client-name">
-                {readingInfoForRequest.clientName}
-              </span>
-            </div>
+            <ClientLabelInfo clientName={readingInfoForRequest.clientName} clientId={readingInfoForRequest.cardId} />
           )}
         </div>
 
@@ -400,9 +391,9 @@ export const CreateHistoricalReadingPage: React.FC<
                 <Tag size={15} style={{ marginRight: 6, flexShrink: 0 }} />
                 {readingInfoForRequest.connectionStateName
                   ? readingInfoForRequest.connectionStateName
-                      .replace(/_/g, ' ')
-                      .replace(/([A-Z])/g, ' $1')
-                      .trim()
+                    .replace(/_/g, ' ')
+                    .replace(/([A-Z])/g, ' $1')
+                    .trim()
                   : 'Estado Desconocido'}
               </div>
               <div className="cs-state-description">
@@ -481,7 +472,7 @@ export const CreateHistoricalReadingPage: React.FC<
 
         {/* Mensajes de Estado (Búsqueda Inicial, Sin Resultados, Error) */}
         {isLoadingInfo && !readingInfoForRequest && (
-          <div className="reading-images-loading">
+          <div className="circular-progress">
             <CircularProgress label="Buscando..." />
           </div>
         )}
@@ -544,8 +535,10 @@ export const CreateHistoricalReadingPage: React.FC<
               history={readingHistory}
               isLoading={isLoadingHistory}
               connectionInfo={{
-                cadastralKey: readingInfoForRequest.cadastralKey,
-                meterNumber: readingInfoForRequest.meterNumber
+                cadastralKey: readingHistory[0].connectionId,
+                meterNumber: readingHistory[0].meterNumber,
+                clientId: readingHistory[0].cardId,
+                clientName: readingHistory[0].clientName
               }}
               onUpdateMeterNumber={handleOpenUpdateMeterNumberModal}
             />

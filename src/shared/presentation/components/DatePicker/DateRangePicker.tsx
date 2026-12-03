@@ -485,7 +485,13 @@ export const DateRangePicker: React.FC<DateRangePickerProps> = ({
 
   return (
     <div className="date-range-picker-container" ref={containerRef}>
-      {label && <label className="date-range-picker-label">{label}</label>}
+      {label && (
+        <label
+          className={`date-range-picker-field-label date-range-picker-field-label--${size}`}
+        >
+          {label}
+        </label>
+      )}
       <button
         type="button"
         className={`date-range-picker-trigger date-range-picker--${size} ${isOpen ? 'date-range-picker-trigger--active' : ''} ${disabled ? 'date-range-picker-trigger--disabled' : ''}`}

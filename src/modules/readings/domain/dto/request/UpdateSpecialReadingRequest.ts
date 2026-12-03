@@ -15,6 +15,7 @@ export interface UpdateSpecialReadingRequest {
   typeNoveltyReadingId?: number | null;
   cadastralKey?: string;
   averageConsumption?: number;
+  readingMonth?: string;
 
   /**
    * Fotos de evidencia (URLs en string o DTOs con photoUrl y descripción)

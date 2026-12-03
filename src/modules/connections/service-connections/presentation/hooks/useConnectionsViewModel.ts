@@ -487,11 +487,19 @@ export const useConnectionsViewModel = () => {
     setIsLoading(true);
     setError(null);
     try {
-      // 1. Fetch full data (including client and property)
-      const fullData =
-        await findConnectionWithPropertyByCadastralKeyUseCase.execute(
-          connection.connectionCadastralKey
-        );
+      // 1. Fetch full data (prioritize connectionCadastralKey, then connectionId)
+      let fullData = connection.connectionCadastralKey
+        ? await findConnectionWithPropertyByCadastralKeyUseCase.execute(
+            connection.connectionCadastralKey
+          )
+        : null;
+
+      if (!fullData && connection.connectionId) {
+        fullData =
+          await findConnectionWithPropertyByCadastralKeyUseCase.execute(
+            connection.connectionId
+          );
+      }
 
       if (!fullData) {
         throw new Error('No se pudo encontrar la información detallada');

@@ -17,21 +17,68 @@ import { useTranslation } from 'react-i18next';
 import '@/modules/readings/presentation/styles/create-reading.css';
 import { ConnectionStateChip } from '@/shared/presentation/components/chip/ConnectionStateChip';
 import { GrStatusUnknown } from 'react-icons/gr';
-import type { ReadingInfo } from '@/modules/readings/domain/models/ReadingInfoResponse';
+import type { ConnectionAndPropertyResponse } from '@/modules/connections/service-connections/domain/models/Connection';
 
-interface PropTypes {
-  info: ReadingInfo | null;
+interface AdditionalInfoAccordionProps {
+  connection: ConnectionAndPropertyResponse | null;
 }
 
-export const AdditionalInfoAccordion: React.FC<PropTypes> = ({ info }) => {
+/**
+ * AdditionalInfoAccordion
+ *
+ * SOLID Principles:
+ * - SRP: Renders detailed metadata and customer information for the selected acometida.
+ * - ISP: Consumes only the selected connection entity, decoupled from reading domain.
+ */
+export const AdditionalInfoAccordion: React.FC<AdditionalInfoAccordionProps> = ({
+  connection
+}) => {
   const { t } = useTranslation();
   const [isOpen, setIsOpen] = useState(true);
 
-  if (!info) return null;
+  if (!connection) return null;
 
-  const phones = info.clientPhones?.map((p) => p.numero).join(', ') || '—';
-  const emails = info.clientEmails?.map((e) => e.email).join(', ') || '—';
+  const clientName =
+    connection.person
+      ? `${connection.person.firstName || ''} ${connection.person.lastName || ''}`.trim()
+      : connection.company
+      ? connection.company.businessName || connection.company.commercialName || '—'
+      : connection.clientId || '—';
 
+  const cardId =
+    connection.person?.personId ||
+    connection.company?.ruc ||
+    connection.clientId ||
+    '—';
+
+  const meterNumber =
+    connection.connectionMeterNumberCurrent ||
+    connection.connectionMeterNumber ||
+    connection.connectionMeterNumberPreview ||
+    '—';
+
+  const address =
+    connection.connectionAddress ||
+    connection.property?.propertyAddress ||
+    '—';
+
+  const rateName = connection.connectionRateName || '—';
+  const sector = connection.connectionSector ?? '—';
+  const account = connection.connectionAccount ?? '—';
+
+  const phonesList =
+    connection.person?.phones?.map((p) => p.numero).filter(Boolean) ||
+    connection.company?.phones?.map((p) => p.numero).filter(Boolean) ||
+    [];
+  const phones = phonesList.length > 0 ? phonesList.join(', ') : '—';
+
+  const emailsList =
+    connection.person?.emails?.map((e) => e.email).filter(Boolean) ||
+    connection.company?.emails?.map((e) => e.email).filter(Boolean) ||
+    [];
+  const emails = emailsList.length > 0 ? emailsList.join(', ') : '—';
+
+  const connectionStateName = connection.connectionStatus;
 
   return (
     <div className="ai-wrapper">
@@ -42,7 +89,9 @@ export const AdditionalInfoAccordion: React.FC<PropTypes> = ({ info }) => {
             <Info size={15} />
           </span>
           <span className="ai-header-title">
-            {t(`Información adicional de la acometida (Usuario: ${info.clientName || '—'})`)}
+            {t(
+              `Información adicional de la acometida (Usuario: ${clientName || '—'})`
+            )}
           </span>
         </div>
         <span className="ai-chevron">
@@ -52,7 +101,7 @@ export const AdditionalInfoAccordion: React.FC<PropTypes> = ({ info }) => {
 
       {/* ── Body ── */}
       {isOpen && (
-        <div className="ai-body" >
+        <div className="ai-body">
           {/* Info grid */}
           <div className="ai-info-grid">
             <div className="ai-info-cell">
@@ -64,7 +113,7 @@ export const AdditionalInfoAccordion: React.FC<PropTypes> = ({ info }) => {
                   {t('readings.additionalInfo.cardId', 'Cédula / RUC')}
                 </span>
               </div>
-              <span className="ai-info-value">{info.cardId || '—'}</span>
+              <span className="ai-info-value">{cardId}</span>
             </div>
 
             <div className="ai-info-cell">
@@ -76,7 +125,7 @@ export const AdditionalInfoAccordion: React.FC<PropTypes> = ({ info }) => {
                   {t('readings.additionalInfo.meterNumber', 'N.° Medidor')}
                 </span>
               </div>
-              <span className="ai-info-value">{info.meterNumber || '—'}</span>
+              <span className="ai-info-value">{meterNumber}</span>
             </div>
 
             <div className="ai-info-cell">
@@ -88,7 +137,7 @@ export const AdditionalInfoAccordion: React.FC<PropTypes> = ({ info }) => {
                   {t('readings.additionalInfo.owner', 'Titular')}
                 </span>
               </div>
-              <span className="ai-info-value">{info.clientName || '—'}</span>
+              <span className="ai-info-value">{clientName}</span>
             </div>
 
             <div className="ai-info-cell">
@@ -100,7 +149,7 @@ export const AdditionalInfoAccordion: React.FC<PropTypes> = ({ info }) => {
                   {t('readings.additionalInfo.address', 'Dirección')}
                 </span>
               </div>
-              <span className="ai-info-value">{info.address || '—'}</span>
+              <span className="ai-info-value">{address}</span>
             </div>
 
             <div className="ai-info-cell">
@@ -110,7 +159,7 @@ export const AdditionalInfoAccordion: React.FC<PropTypes> = ({ info }) => {
                 </span>
                 <span className="ai-info-label">Tarifa</span>
               </div>
-              <span className="ai-info-value">{info.rateName || '—'}</span>
+              <span className="ai-info-value">{rateName}</span>
             </div>
 
             {/* Sector + Cuenta en una sola celda */}
@@ -122,7 +171,7 @@ export const AdditionalInfoAccordion: React.FC<PropTypes> = ({ info }) => {
                   </span>
                   <span className="ai-info-label">Sector</span>
                 </div>
-                <span className="ai-info-value">{info.sector ?? '—'}</span>
+                <span className="ai-info-value">{sector}</span>
               </div>
               <div className="ai-split-divider" />
               <div className="ai-split-col">
@@ -132,7 +181,7 @@ export const AdditionalInfoAccordion: React.FC<PropTypes> = ({ info }) => {
                   </span>
                   <span className="ai-info-label">Cuenta</span>
                 </div>
-                <span className="ai-info-value">{info.account ?? '—'}</span>
+                <span className="ai-info-value">{account}</span>
               </div>
             </div>
 
@@ -144,7 +193,7 @@ export const AdditionalInfoAccordion: React.FC<PropTypes> = ({ info }) => {
                 <span className="ai-info-label">Teléfonos</span>
               </div>
               <span className="ai-info-value">
-                {phones.toString().trim().length > 5 && phones !== '—'
+                {phones.trim().length > 3 && phones !== '—'
                   ? phones
                   : 'No registrado'}
               </span>
@@ -158,11 +207,12 @@ export const AdditionalInfoAccordion: React.FC<PropTypes> = ({ info }) => {
                 <span className="ai-info-label">Correos</span>
               </div>
               <span className="ai-info-value">
-                {emails.toString().trim().length > 5 && emails !== '—'
+                {emails.trim().length > 3 && emails !== '—'
                   ? emails
                   : 'No registrado'}
               </span>
             </div>
+
             <div className="ai-info-cell">
               <div className="ai-period-title">
                 <span className="ai-info-icon">
@@ -171,42 +221,18 @@ export const AdditionalInfoAccordion: React.FC<PropTypes> = ({ info }) => {
                 <span className="ai-info-label">Estado acometida</span>
               </div>
               <div className="ai-info-value">
-                {info.connectionStateName ? (
-                  <ConnectionStateChip statusName={info.connectionStateName} size="sm" variant="soft" />
+                {connectionStateName ? (
+                  <ConnectionStateChip
+                    statusName={connectionStateName}
+                    size="sm"
+                    variant="soft"
+                  />
                 ) : (
                   '—'
                 )}
               </div>
             </div>
           </div>
-
-          {/* Period banner
-          <div className="ai-period-banner">
-            <div className="ai-period-title">
-              <span className="ai-period-icon-wrap">
-                <CalendarRange size={14} />
-              </span>
-              {t('readings.additionalInfo.period', 'Período de facturación')}
-            </div>
-            <div className="ai-period-dates">
-              <div className="ai-date-badge ai-date-start">
-                <span className="ai-date-dot ai-date-dot--start" />
-                <span className="ai-date-val">{startDate}</span>
-                <span className="ai-date-lbl">
-                  {t('readings.additionalInfo.start', 'Inicio')}
-                </span>
-              </div>
-              <div className="ai-period-line" />
-              <div className="ai-date-badge ai-date-end">
-                <span className="ai-date-dot ai-date-dot--end" />
-                <span className="ai-date-val">{endDate}</span>
-                <span className="ai-date-lbl">
-                  {t('readings.additionalInfo.end', 'Fin')}
-                </span>
-              </div>
-            </div>
-          </div>
-           */}
         </div>
       )}
     </div>

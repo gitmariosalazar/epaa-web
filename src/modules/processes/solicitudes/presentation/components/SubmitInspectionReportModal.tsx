@@ -2,18 +2,11 @@ import React from 'react';
 import { Button } from '@/shared/presentation/components/Button/Button';
 import { Modal } from '@/shared/presentation/components/Modal/Modal';
 import { InspectionDetailsPanel } from './inspection-details/InspectionDetailsPanel';
-import {
-  FileText,
-  DollarSign,
-  MapPin,
-  Clock,
-  CheckCircle
-} from 'lucide-react';
+import { FileText, DollarSign, MapPin, Clock, CheckCircle } from 'lucide-react';
 import { useSubmitInspectionReportViewModel } from '../hooks/useSubmitInspectionReportViewModel';
 import '../styles/ActionModal.css';
 import '../styles/SubmitInspectionReportModal.css';
 import { CheckBox } from '@/shared/presentation/components/Input/CheckBox';
-
 
 interface SubmitInspectionReportModalProps {
   isOpen: boolean;
@@ -69,7 +62,10 @@ export const SubmitInspectionReportModal: React.FC<
   if (!isOpen) return null;
 
   const rightForm = (
-    <form className="action-modal__body submit-inspection-report-modal__form" onSubmit={handlers.handleSubmit}>
+    <form
+      className="action-modal__body submit-inspection-report-modal__form"
+      onSubmit={handlers.handleSubmit}
+    >
       <div className="action-modal__section-title">
         Resultado de la Inspección
       </div>
@@ -89,10 +85,15 @@ export const SubmitInspectionReportModal: React.FC<
                 name="result"
                 value={r.value}
                 checked={state.result === r.value}
-                onCheckedChange={(checked) => setters.setResult(checked ? r.value : '')}
+                onCheckedChange={(checked) =>
+                  setters.setResult(checked ? r.value : '')
+                }
                 className="action-modal__custom-checkbox"
               />
-              <span className="action-modal__radio-title" style={{ margin: 0, fontSize: '0.85rem' }}>
+              <span
+                className="action-modal__radio-title"
+                style={{ margin: 0, fontSize: '0.85rem' }}
+              >
                 {r.label}
               </span>
             </div>
@@ -116,9 +117,7 @@ export const SubmitInspectionReportModal: React.FC<
           />
         </div>
         <div className="action-modal__field">
-          <label className="action-modal__label">
-            Diámetro de Conexión
-          </label>
+          <label className="action-modal__label">Diámetro de Conexión</label>
           <input
             type="text"
             className="action-modal__input"
@@ -161,9 +160,7 @@ export const SubmitInspectionReportModal: React.FC<
       </div>
 
       <div className="action-modal__field">
-        <label className="action-modal__label">
-          Condiciones del Terreno
-        </label>
+        <label className="action-modal__label">Condiciones del Terreno</label>
         <input
           type="text"
           className="action-modal__input"
@@ -193,11 +190,9 @@ export const SubmitInspectionReportModal: React.FC<
       isOpen={isOpen}
       onClose={onClose}
       size="full"
+      icon={<FileText />}
       title={
         <div className="submit-inspection-report-modal__title-container">
-          <div className="submit-inspection-report-modal__header-icon">
-            <FileText size={16} />
-          </div>
           <span>Enviar Informe Técnico</span>
         </div>
       }

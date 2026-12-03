@@ -1,6 +1,21 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { AlertCircle, MapPin, UploadCloud, ArrowLeft, X, Droplets, Wrench, ShieldAlert, HelpCircle, ChevronDown, AlertTriangle, Gauge, Network, Waves } from 'lucide-react';
+import {
+  AlertCircle,
+  MapPin,
+  UploadCloud,
+  ArrowLeft,
+  X,
+  Droplets,
+  Wrench,
+  ShieldAlert,
+  HelpCircle,
+  ChevronDown,
+  AlertTriangle,
+  Gauge,
+  Network,
+  Waves
+} from 'lucide-react';
 import { Button } from '@/shared/presentation/components/Button/Button';
 import { useIncidentContext } from '../context/IncidentContext';
 import { Input } from '@/shared/presentation/components/Input/Input';
@@ -11,9 +26,9 @@ import { Modal } from '@/shared/presentation/components/Modal/Modal';
 import { CircularProgress } from '@/shared/presentation/components/CircularProgress/CircularProgress';
 import '../styles/CreateIncidentPage.css';
 import { SearchToolbar } from '../components/SearchToolbar';
-import { MessageToastCustom } from '@/shared/presentation/components/toast/CustomMessageToast';
-import { useReading } from '@/modules/readings/presentation/hooks/useReading';
+import { IncidentConnectionsTable } from '../components/IncidentConnectionsTable';
 import { AdditionalInfoAccordion } from '../components/AdditionalInfoAccordion';
+import { MessageToastCustom } from '@/shared/presentation/components/toast/CustomMessageToast';
 import { IconSize } from '@/shared/utils/sizes/size-icon';
 import { Alert } from '@/shared/presentation/components/Alert';
 import { TiWarning } from 'react-icons/ti';
@@ -22,6 +37,12 @@ import { TbMapPin, TbMapPinOff } from 'react-icons/tb';
 import { GeoSection } from '@/shared/presentation/components/GeoLocation';
 import { MdWaterDrop } from 'react-icons/md';
 import { FaTools } from 'react-icons/fa';
+import { decodeEWKBPoint } from '@/shared/utils/geoUtils';
+
+// ── Clean Architecture: Use Case + Repository (DIP) ─────────────────────────
+import { FindConnectionAndPropertyByCadastralKeyOrCardIdUseCase } from '@/modules/connections/service-connections/application/usecases/FindConnectionAndPropertyByCadastralKeyOrCardIdUseCase';
+import { ConnectionRepositoryImpl } from '@/modules/connections/service-connections/infrastructure/repositories/ConnectionRepositoryImpl';
+import type { ConnectionAndPropertyResponse } from '@/modules/connections/service-connections/domain/models/Connection';
 
 // Helper to dynamically load Leaflet from CDN
 const loadLeaflet = (): Promise<any> => {
@@ -135,7 +156,11 @@ const getCategoryDetails = (categoryName: string) => {
       borderColor: 'rgba(234, 179, 8, 0.15)'
     };
   }
-  if (name.includes('consumo') || name.includes('anomalia') || name.includes('anomalía')) {
+  if (
+    name.includes('consumo') ||
+    name.includes('anomalia') ||
+    name.includes('anomalía')
+  ) {
     return {
       icon: <Gauge size={iconSizeSmall} />,
       iconLg: <Gauge size={iconSizeLarge} />,
@@ -179,7 +204,12 @@ const getCategoryDetails = (categoryName: string) => {
 };
 
 // Helper to compress images client-side before base64 conversion
-const compressImage = (file: File, maxWidth = 1024, maxHeight = 1024, quality = 0.7): Promise<string> => {
+const compressImage = (
+  file: File,
+  maxWidth = 1024,
+  maxHeight = 1024,
+  quality = 0.7
+): Promise<string> => {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.readAsDataURL(file);
@@ -228,73 +258,152 @@ export const CreateIncidentPage: React.FC = () => {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
 
+  // ── Clean Architecture: Dependency Inversion (DIP) ─────────────────────────
+  const findConnectionUseCase = useMemo(
+    () =>
+      new FindConnectionAndPropertyByCadastralKeyOrCardIdUseCase(
+        new ConnectionRepositoryImpl()
+      ),
+    []
+  );
+
+  // Search & Connection Selection State
+  const [searchInput, setSearchInput] = useState('');
+  const [isSearching, setIsSearching] = useState(false);
+  const [connections, setConnections] = useState<
+    ConnectionAndPropertyResponse[]
+  >([]);
+  const [selectedConnId, setSelectedConnId] = useState<string | null>(null);
+  const [selectedConnection, setSelectedConnection] =
+    useState<ConnectionAndPropertyResponse | null>(null);
+
   // Form states
   const [connectionId, setConnectionId] = useState('');
   const [readingId, setReadingId] = useState('');
   const [incidentTypeId, setIncidentTypeId] = useState('');
   const [reportDescription, setReportDescription] = useState('');
   const [referenceAddress, setReferenceAddress] = useState('');
-  const [reportOrigin, setReportOrigin] = useState<'LECTURISTA' | 'ATENCION_AL_CLIENTE' | 'INSPECTOR' | 'WEB_USUARIO'>('ATENCION_AL_CLIENTE');
-  const [priority, setPriority] = useState<'BAJA' | 'MEDIA' | 'ALTA' | 'CRITICA'>('MEDIA');
+  const [reportOrigin, setReportOrigin] = useState<
+    'LECTURISTA' | 'ATENCION_AL_CLIENTE' | 'INSPECTOR' | 'WEB_USUARIO'
+  >('ATENCION_AL_CLIENTE');
+  const [priority, setPriority] = useState<
+    'BAJA' | 'MEDIA' | 'ALTA' | 'CRITICA'
+  >('MEDIA');
   const [latitude, setLatitude] = useState('');
   const [longitude, setLongitude] = useState('');
   const [images, setImages] = useState<string[]>([]);
   const [showMap, setShowMap] = useState(false);
   const [isTypeModalOpen, setIsTypeModalOpen] = useState(false);
 
-  const {
-    readingInfo,
-    isLoadingInfo,
-    fetchReadingData,
-    clearData
-  } = useReading();
+  // Decoded coordinates of selected connection
+  const connectionLocation = useMemo(() => {
+    if (!selectedConnection) return null;
+    if (selectedConnection.connectionCoordinates) {
+      return decodeEWKBPoint(selectedConnection.connectionCoordinates);
+    }
+    if (selectedConnection.property?.propertyCoordinates) {
+      return decodeEWKBPoint(selectedConnection.property.propertyCoordinates);
+    }
+    return null;
+  }, [selectedConnection]);
 
-  const activeReadingInfo = readingInfo && readingInfo.length > 0 ? readingInfo[0] : null;
+  // ── Selección de acometida ──────────────────────────────────────────────────
+  const handleSelectConnection = (conn: ConnectionAndPropertyResponse) => {
+    setSelectedConnId(conn.connectionId);
+    setSelectedConnection(conn);
 
-  useEffect(() => {
-    if (activeReadingInfo) {
-      if (activeReadingInfo.readingId) {
-        setReadingId(String(activeReadingInfo.readingId));
-      } else {
-        setReadingId('');
-      }
+    const keyOrId = conn.connectionCadastralKey || conn.connectionId;
+    setConnectionId(keyOrId);
 
-      if (activeReadingInfo.cadastralKey) {
-        setConnectionId(activeReadingInfo.cadastralKey);
-      }
+    // Auto-completar dirección de referencia si está vacía
+    if (conn.connectionAddress && !referenceAddress.trim()) {
+      setReferenceAddress(conn.connectionAddress);
+    }
 
-      if (activeReadingInfo.connectionLocation) {
-        setLatitude(String(activeReadingInfo.connectionLocation.lat));
-        setLongitude(String(activeReadingInfo.connectionLocation.lng));
-        setShowMap(true);
-      } else {
-        setLatitude('');
-        setLongitude('');
-        setShowMap(false);
-      }
+    // Extraer coordenadas geográficas (EWKB hex o GeoJSON)
+    const coords = conn.connectionCoordinates
+      ? decodeEWKBPoint(conn.connectionCoordinates)
+      : conn.property?.propertyCoordinates
+      ? decodeEWKBPoint(conn.property.propertyCoordinates)
+      : null;
+
+    if (coords) {
+      setLatitude(String(coords.lat));
+      setLongitude(String(coords.lng));
+      setShowMap(true);
     } else {
-      setReadingId('');
       setLatitude('');
       setLongitude('');
       setShowMap(false);
     }
-  }, [activeReadingInfo]);
 
-  const handleSearch = () => {
-    if (!connectionId.trim()) {
+    MessageToastCustom(
+      'success',
+      `Acometida ${conn.connectionCadastralKey || conn.connectionId} seleccionada.`,
+      'Seleccionada',
+      { position: 'top-right' }
+    );
+  };
+
+  // ── Búsqueda por cédula o clave catastral ───────────────────────────────────
+  const handleSearch = async () => {
+    const value = searchInput.trim();
+    if (!value) {
       MessageToastCustom(
-        'error',
-        'Ingrese una clave catastral para buscar.',
-        'Error',
+        'warning',
+        'Ingrese una cédula o clave catastral.',
+        'Búsqueda',
         { position: 'top-right' }
       );
       return;
     }
-    fetchReadingData(connectionId.trim());
+
+    setIsSearching(true);
+    setSelectedConnId(null);
+    setSelectedConnection(null);
+    setConnectionId('');
+
+    try {
+      const result = await findConnectionUseCase.execute(value);
+      if (result && result.length > 0) {
+        setConnections(result);
+        MessageToastCustom(
+          'success',
+          `Se encontraron ${result.length} acometida(s).`,
+          'Encontrado',
+          { position: 'top-right' }
+        );
+        // Si solo hay una, auto-seleccionarla directamente
+        if (result.length === 1) {
+          handleSelectConnection(result[0]);
+        }
+      } else {
+        setConnections([]);
+        MessageToastCustom(
+          'warning',
+          'No se encontraron acometidas.',
+          'Sin resultados',
+          { position: 'top-right' }
+        );
+      }
+    } catch {
+      setConnections([]);
+      MessageToastCustom('error', 'Error al buscar en el servidor.', 'Error', {
+        position: 'top-right'
+      });
+    } finally {
+      setIsSearching(false);
+    }
   };
 
+  // ── Cancelar / Limpiar formulario ──────────────────────────────────────────
   const handleCancel = () => {
+    setSearchInput('');
     setConnectionId('');
+    setReadingId('');
+    setConnections([]);
+    setSelectedConnId(null);
+    setSelectedConnection(null);
     setIncidentTypeId('');
     setReportDescription('');
     setReferenceAddress('');
@@ -305,15 +414,8 @@ export const CreateIncidentPage: React.FC = () => {
     setImages([]);
     setShowMap(false);
     setFormError(null);
-    clearData();
   };
 
-  // Filter categories to only show incident types different from 1, 2 and 8
-  const meterIncidentCategories = categories
-    .filter((category) => category.categoryId !== 1 && category.categoryId !== 2)
-    .flatMap((category) => category.incidentTypes);
-
-  console.log('meterIncidentCategories', meterIncidentCategories);
   // Find the selected incident type object
   const selectedIncidentTypeObj = categories
     .flatMap((category) =>
@@ -325,15 +427,11 @@ export const CreateIncidentPage: React.FC = () => {
     )
     .find((t) => String(t.typeCode) === incidentTypeId);
 
-  console.log('selectedIncidentTypeObj', selectedIncidentTypeObj);
-
   // Geolocation and uploader state & refs
   const [isLocating, setIsLocating] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const mapRef = useRef<any>(null);
   const markerRef = useRef<any>(null);
-
-
 
   useEffect(() => {
     if (!showMap || !latitude || !longitude) return;
@@ -360,8 +458,10 @@ export const CreateIncidentPage: React.FC = () => {
         }).addTo(mapInstance);
 
         const DefaultIcon = L.icon({
-          iconUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon.png',
-          shadowUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-shadow.png',
+          iconUrl:
+            'https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon.png',
+          shadowUrl:
+            'https://unpkg.com/leaflet@1.9.4/dist/images/marker-shadow.png',
           iconSize: [25, 41],
           iconAnchor: [12, 41],
           popupAnchor: [1, -34],
@@ -414,7 +514,10 @@ export const CreateIncidentPage: React.FC = () => {
       const newLatLng = { lat, lng };
 
       const currentLatLng = markerRef.current.getLatLng();
-      if (currentLatLng.lat.toFixed(6) !== lat.toFixed(6) || currentLatLng.lng.toFixed(6) !== lng.toFixed(6)) {
+      if (
+        currentLatLng.lat.toFixed(6) !== lat.toFixed(6) ||
+        currentLatLng.lng.toFixed(6) !== lng.toFixed(6)
+      ) {
         markerRef.current.setLatLng(newLatLng);
         mapRef.current.panTo(newLatLng);
       }
@@ -525,7 +628,6 @@ export const CreateIncidentPage: React.FC = () => {
     }
   };
 
-
   if (isLoading) {
     return (
       <PageLayout
@@ -541,11 +643,21 @@ export const CreateIncidentPage: React.FC = () => {
             >
               Volver a la lista
             </Button>
-            <h2 className="create-incident-title">Reportar Nuevo Incidente Técnico</h2>
+            <h2 className="create-incident-title">
+              Reportar Nuevo Incidente Técnico
+            </h2>
           </div>
         }
       >
-        <div className="create-incident-card" style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: '300px' }}>
+        <div
+          className="create-incident-card"
+          style={{
+            display: 'flex',
+            justifyContent: 'center',
+            alignItems: 'center',
+            minHeight: '300px'
+          }}
+        >
           <CircularProgress size={80} label="Cargando categorías..." />
         </div>
       </PageLayout>
@@ -566,29 +678,83 @@ export const CreateIncidentPage: React.FC = () => {
           >
             Volver a la lista
           </Button>
-          <h2 className="create-incident-title">Reportar Nuevo Incidente Técnico</h2>
+          <h2 className="create-incident-title">
+            Reportar Nuevo Incidente Técnico
+          </h2>
         </div>
       }
     >
       <div className="create-incident-card">
         <form onSubmit={handleSubmit} className="create-incident-form">
           <SearchToolbar
-            cadastralKeyInput={connectionId}
-            setCadastralKeyInput={setConnectionId}
+            cadastralKeyInput={searchInput}
+            setCadastralKeyInput={setSearchInput}
             handleSearch={handleSearch}
             handleCancel={handleCancel}
-            isLoadingInfo={isLoadingInfo}
+            isLoadingInfo={isSearching}
             isSubmitting={isSubmitting}
-            readingInfo={activeReadingInfo}
+            hasData={connections.length > 0 || Boolean(selectedConnection)}
+            readingInfo={selectedConnection}
             method="create"
           />
 
-          {activeReadingInfo && (
-            <AdditionalInfoAccordion info={activeReadingInfo} />
-          )}
-          <br />
+          {/* Tabla de acometidas (selección si hay resultados) */}
+          <IncidentConnectionsTable
+            connections={connections}
+            selectedId={selectedConnId}
+            onSelect={handleSelectConnection}
+          />
 
-          <div className="wo-create-grid">
+          {/* Información detallada de la acometida seleccionada */}
+          {selectedConnection && (
+            <AdditionalInfoAccordion connection={selectedConnection} />
+          )}
+
+          <div className="form-group">
+            <div className="input-component input--small">
+              <label className="input__label">Tipo de Incidente *</label>
+              <div
+                className={`incident-type-selector-trigger ${incidentTypeId ? 'has-value' : ''}`}
+                onClick={() => setIsTypeModalOpen(true)}
+              >
+                <div className="selected-type-info">
+                  {selectedIncidentTypeObj ? (
+                    <>
+                      <span
+                        className="type-icon-badge"
+                        style={{
+                          backgroundColor: getCategoryDetails(
+                            selectedIncidentTypeObj.categoryName
+                          ).color
+                        }}
+                      >
+                        {
+                          getCategoryDetails(
+                            selectedIncidentTypeObj.categoryName
+                          ).icon
+                        }
+                      </span>
+                      <div className="selected-type-text">
+                        <span className="selected-category-name">
+                          {selectedIncidentTypeObj.categoryName}
+                        </span>
+                        <span className="selected-type-name">
+                          {selectedIncidentTypeObj.typeName}
+                        </span>
+                      </div>
+                    </>
+                  ) : (
+                    <span className="placeholder-text">
+                      -- Seleccione un tipo de incidente --
+                    </span>
+                  )}
+                </div>
+                <ChevronDown size={16} className="trigger-chevron" />
+              </div>
+            </div>
+          </div>
+
+          <div className="form-grid">
             <div className="form-group">
               <Select
                 label="Prioridad *"
@@ -601,36 +767,6 @@ export const CreateIncidentPage: React.FC = () => {
                 <option value="ALTA">Alta</option>
                 <option value="CRITICA">Crítica</option>
               </Select>
-            </div>
-
-            <div className="form-group">
-              <label className="input--xtrasmall input__label">Tipo de Incidente *</label>
-              <div
-                className={`incident-type-selector-trigger ${incidentTypeId ? 'has-value' : ''}`}
-                onClick={() => setIsTypeModalOpen(true)}
-              >
-                <div className="selected-type-info">
-                  {selectedIncidentTypeObj ? (
-                    <>
-                      <span
-                        className="type-icon-badge"
-                        style={{
-                          backgroundColor: getCategoryDetails(selectedIncidentTypeObj.categoryName).color
-                        }}
-                      >
-                        {getCategoryDetails(selectedIncidentTypeObj.categoryName).icon}
-                      </span>
-                      <div className="selected-type-text">
-                        <span className="selected-category-name">{selectedIncidentTypeObj.categoryName}</span>
-                        <span className="selected-type-name">{selectedIncidentTypeObj.typeName}</span>
-                      </div>
-                    </>
-                  ) : (
-                    <span className="placeholder-text">-- Seleccione un tipo de incidente --</span>
-                  )}
-                </div>
-                <ChevronDown size={16} className="trigger-chevron" />
-              </div>
             </div>
 
             <div className="form-group">
@@ -671,9 +807,7 @@ export const CreateIncidentPage: React.FC = () => {
             />
           </div>
 
-          <div className="form-grid" style={{
-            marginBottom: '-0.25rem'
-          }}>
+          <div className="form-grid">
             <div className="form-group">
               <Input
                 label="Latitud *"
@@ -699,29 +833,36 @@ export const CreateIncidentPage: React.FC = () => {
             </div>
           </div>
 
-
           <div className="gps-address-card">
             <GeoSection lat={Number(latitude)} lng={Number(longitude)} />
           </div>
 
-          {
-            !activeReadingInfo?.connectionLocation && (
-              <Alert
-                type='warning'
-                dismissible={false}
-                title={'Atención'}
-                message={'La acometida no tiene una ubicación establecida, por favor establezca una con el botón de ubicación actual o desde el mapa.'}
-                icon={<TiWarning size={30} />}
-              />
-            )
-          }
+          {selectedConnection && !connectionLocation && (
+            <Alert
+              type="warning"
+              dismissible={false}
+              title={'Atención'}
+              message={
+                'La acometida no tiene una ubicación establecida, por favor establezca una con el botón de ubicación actual o desde el mapa.'
+              }
+              icon={<TiWarning size={30} />}
+            />
+          )}
 
-          <div style={{ display: 'flex', gap: '0.5rem', marginBottom: '1rem', flexWrap: 'wrap', width: '100%' }}>
+          <div
+            style={{
+              display: 'flex',
+              gap: '0.5rem',
+              marginBottom: '1rem',
+              flexWrap: 'wrap',
+              width: '100%'
+            }}
+          >
             <Button
               type="button"
               variant="dashed"
               size="xs"
-              color='primary'
+              color="primary"
               onClick={handleGetLocation}
               isLoading={isLocating}
               leftIcon={<MapPin size={16} />}
@@ -730,16 +871,16 @@ export const CreateIncidentPage: React.FC = () => {
               Ubicación GPS Actual
             </Button>
 
-            {activeReadingInfo?.connectionLocation && (
+            {connectionLocation && (
               <Button
                 type="button"
                 variant="dashed"
                 size="xs"
-                color='emerald'
-                disabled={!activeReadingInfo.connectionLocation}
+                color="emerald"
+                disabled={!connectionLocation}
                 onClick={() => {
-                  setLatitude(String(activeReadingInfo.connectionLocation!.lat));
-                  setLongitude(String(activeReadingInfo.connectionLocation!.lng));
+                  setLatitude(String(connectionLocation.lat));
+                  setLongitude(String(connectionLocation.lng));
                   setShowMap(true);
                 }}
                 leftIcon={<FaMapLocationDot size={16} />}
@@ -753,10 +894,12 @@ export const CreateIncidentPage: React.FC = () => {
               <Button
                 type="button"
                 variant="dashed"
-                color='indigo'
+                color="indigo"
                 size="xs"
                 onClick={() => setShowMap(!showMap)}
-                leftIcon={showMap ? <TbMapPinOff size={16} /> : <TbMapPin size={16} />}
+                leftIcon={
+                  showMap ? <TbMapPinOff size={16} /> : <TbMapPin size={16} />
+                }
                 style={{ flex: 1, justifyContent: 'center', minWidth: '200px' }}
               >
                 {showMap ? 'Ocultar Mapa' : 'Ajustar en Mapa'}
@@ -767,9 +910,20 @@ export const CreateIncidentPage: React.FC = () => {
           {showMap && (
             <div className="gps-map-wrapper">
               <span className="gps-map-instruction">
-                📍 Arrastra el marcador o haz clic en el mapa para ajustar la ubicación exacta.
+                📍 Arrastra el marcador o haz clic en el mapa para ajustar la
+                ubicación exacta.
               </span>
-              <div id="incident-map" className="incident-map-container" style={{ height: '480px', minHeight: '280px', zIndex: 1 }} />
+              <div
+                id="incident-map"
+                className="incident-map-container"
+                style={{
+                  height: '480px',
+                  minHeight: '280px',
+                  position: 'relative',
+                  zIndex: 1,
+                  isolation: 'isolate'
+                }}
+              />
             </div>
           )}
 
@@ -797,7 +951,11 @@ export const CreateIncidentPage: React.FC = () => {
               {/* Image Previews */}
               {images.map((img, idx) => (
                 <div key={idx} className="evidence-image-preview-wrapper">
-                  <img src={img} alt={`evidencia-${idx}`} className="evidence-image-preview" />
+                  <img
+                    src={img}
+                    alt={`evidencia-${idx}`}
+                    className="evidence-image-preview"
+                  />
                   <button
                     type="button"
                     className="evidence-image-remove-btn"
@@ -812,17 +970,39 @@ export const CreateIncidentPage: React.FC = () => {
           </div>
 
           {formError && (
-            <div className="incident-error-banner" style={{ marginTop: '1.5rem', marginBottom: '0.5rem' }}>
+            <div
+              className="incident-error-banner"
+              style={{ marginTop: '1.5rem', marginBottom: '0.5rem' }}
+            >
               <AlertCircle size={16} />
               <span>{formError}</span>
             </div>
           )}
 
-          <div className="incident-form-footer" style={{ display: 'flex', justifyContent: 'flex-end', gap: '12px', marginTop: '1.5rem' }}>
-            <Button type="button" variant="outline" onClick={() => navigate('/incidents/list')} disabled={isSubmitting} size="xs">
+          <div
+            className="incident-form-footer"
+            style={{
+              display: 'flex',
+              justifyContent: 'flex-end',
+              gap: '12px',
+              marginTop: '1.5rem'
+            }}
+          >
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => navigate('/incidents/list')}
+              disabled={isSubmitting}
+              size="xs"
+            >
               Cancelar
             </Button>
-            <Button type="submit" variant="primary" disabled={isSubmitting} size="xs">
+            <Button
+              type="submit"
+              variant="primary"
+              disabled={isSubmitting}
+              size="xs"
+            >
               {isSubmitting ? 'Reportando...' : 'Reportar Incidente'}
             </Button>
           </div>
@@ -836,45 +1016,55 @@ export const CreateIncidentPage: React.FC = () => {
         size="lg"
       >
         <div className="incident-categories-modal-body">
-          {categories.filter(c => c.categoryId !== 8).map((category) => {
-            const details = getCategoryDetails(category.categoryName);
-            return (
-              <div key={category.categoryName} className="category-section">
-                <div className="category-section-header" style={{ color: details.color }}>
-                  {details.iconLg}
-                  <h3>{category.categoryName}</h3>
-                </div>
-                <div className="types-grid">
-                  {category.incidentTypes.map((type: any) => {
-                    const isSelected = String(type.typeCode) === incidentTypeId;
-                    return (
-                      <div
-                        key={type.typeCode}
-                        className={`type-selection-card ${isSelected ? 'selected' : ''}`}
-                        style={{
-                          '--theme-color': details.color,
-                          '--theme-bg': details.bgColor,
-                          '--theme-border': details.borderColor
-                        } as React.CSSProperties}
-                        onClick={() => {
-                          setIncidentTypeId(String(type.typeCode));
-                          setIsTypeModalOpen(false);
-                        }}
-                      >
-                        <div className="type-card-icon-wrapper">
-                          {details.icon}
+          {categories
+            .filter((c) => c.categoryId !== 8)
+            .map((category) => {
+              const details = getCategoryDetails(category.categoryName);
+              return (
+                <div key={category.categoryName} className="category-section">
+                  <div
+                    className="category-section-header"
+                    style={{ color: details.color }}
+                  >
+                    {details.iconLg}
+                    <h3>{category.categoryName}</h3>
+                  </div>
+                  <div className="types-grid">
+                    {category.incidentTypes.map((type: any) => {
+                      const isSelected =
+                        String(type.typeCode) === incidentTypeId;
+                      return (
+                        <div
+                          key={type.typeCode}
+                          className={`type-selection-card ${isSelected ? 'selected' : ''}`}
+                          style={
+                            {
+                              '--theme-color': details.color,
+                              '--theme-bg': details.bgColor,
+                              '--theme-border': details.borderColor
+                            } as React.CSSProperties
+                          }
+                          onClick={() => {
+                            setIncidentTypeId(String(type.typeCode));
+                            setIsTypeModalOpen(false);
+                          }}
+                        >
+                          <div className="type-card-icon-wrapper">
+                            {details.icon}
+                          </div>
+                          <span className="type-card-name">
+                            {type.typeName}
+                          </span>
+                          {isSelected && (
+                            <div className="type-card-selected-badge">✓</div>
+                          )}
                         </div>
-                        <span className="type-card-name">{type.typeName}</span>
-                        {isSelected && (
-                          <div className="type-card-selected-badge">✓</div>
-                        )}
-                      </div>
-                    );
-                  })}
+                      );
+                    })}
+                  </div>
                 </div>
-              </div>
-            );
-          })}
+              );
+            })}
         </div>
       </Modal>
     </PageLayout>

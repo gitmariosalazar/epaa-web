@@ -68,12 +68,15 @@ export function useAcometidaLookup(): UseAcometidaLookupReturn {
             foundData =
               results.find(
                 (c) =>
-                  (c.connectionId || '').toLowerCase() ===
-                    clean.toLowerCase() ||
                   (c.connectionCadastralKey || '').toLowerCase() ===
                     clean.toLowerCase() ||
-                  String(c.connectionAccount || '') === clean
-              ) || results[0];
+                  (c.connectionId || '').toLowerCase() ===
+                    clean.toLowerCase()
+              ) ||
+              results.find(
+                (c) => String(c.connectionAccount || '') === clean
+              ) ||
+              results[0];
           }
         } catch {
           // Fallback search below
@@ -91,12 +94,15 @@ export function useAcometidaLookup(): UseAcometidaLookupReturn {
               foundData =
                 results.find(
                   (c) =>
-                    (c.connectionId || '').toLowerCase() ===
-                      clean.toLowerCase() ||
                     (c.connectionCadastralKey || '').toLowerCase() ===
                       clean.toLowerCase() ||
-                    String(c.connectionAccount || '') === clean
-                ) || results[0];
+                    (c.connectionId || '').toLowerCase() ===
+                      clean.toLowerCase()
+                ) ||
+                results.find(
+                  (c) => String(c.connectionAccount || '') === clean
+                ) ||
+                results[0];
             }
           } catch {
             // Fallback search below

@@ -1,31 +1,42 @@
 import React from 'react';
 import { FaSearch } from 'react-icons/fa';
-import { InputCadastralKey } from '@/shared/presentation/components/Input/InputCadastralKey';
+import { Input } from '@/shared/presentation/components/Input/Input';
 import { Button } from '@/shared/presentation/components/Button/Button';
 import { GrClear } from 'react-icons/gr';
 import { FaSchoolLock } from 'react-icons/fa6';
 import { useTranslation } from 'react-i18next';
 
-interface SearchToolbarProps {
+export interface SearchToolbarProps {
   cadastralKeyInput: string;
   setCadastralKeyInput: (val: string) => void;
   handleSearch: () => void;
   handleCancel: () => void;
   isLoadingInfo: boolean;
   isSubmitting?: boolean;
-  readingInfo: any;
+  readingInfo?: any;
+  hasData?: boolean;
   method?: 'create' | 'update';
 }
 
+/**
+ * SearchToolbar
+ *
+ * SOLID Principles:
+ * - SRP: Handles search input and clear trigger.
+ * - ISP: Exposes only needed search parameters and callbacks.
+ */
 export const SearchToolbar: React.FC<SearchToolbarProps> = ({
   cadastralKeyInput,
   setCadastralKeyInput,
   handleSearch,
   handleCancel,
   isLoadingInfo,
-  readingInfo
+  readingInfo,
+  hasData
 }) => {
   const { t } = useTranslation();
+  const canClear = Boolean(hasData ?? readingInfo ?? cadastralKeyInput);
+
   return (
     <div className="cr-toolbar">
       {/* Search Area */}
@@ -38,11 +49,11 @@ export const SearchToolbar: React.FC<SearchToolbarProps> = ({
           }
         }}
       >
-        <InputCadastralKey
+        <Input
           className="entry-filter-input"
-          placeholder="Ingrese la clave catastral (Ej: 12-364)"
+          placeholder="Cédula, RUC o Clave Catastral (Ej: 1003938477 ó 14-293)"
           value={cadastralKeyInput}
-          onChange={(val) => setCadastralKeyInput(val)}
+          onChange={(e) => setCadastralKeyInput(e.target.value)}
           leftIcon={<FaSchoolLock />}
           size="small"
           required={false}
@@ -65,7 +76,7 @@ export const SearchToolbar: React.FC<SearchToolbarProps> = ({
           className="cr-action-btn"
           color="warning"
           onClick={handleCancel}
-          disabled={!readingInfo}
+          disabled={!canClear || isLoadingInfo}
           leftIcon={<GrClear />}
           size="xs"
         >

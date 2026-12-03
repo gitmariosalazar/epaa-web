@@ -196,6 +196,13 @@ const UpdateSpecialReadingPage = lazyNamed(
     import('./modules/readings/presentation/pages/UpdateSpecialReadingPage'),
   'UpdateSpecialReadingPage'
 );
+const UpdateMonthlySpecialReadingPage = lazyNamed(
+  () =>
+    import(
+      './modules/readings/presentation/pages/UpdateMonthlySpecialReadingPage'
+    ),
+  'UpdateMonthlySpecialReadingPage'
+);
 const ReadingsReconciliationPage = lazyNamed(
   () => import('./modules/readings/presentation/pages'),
   'ReadingsReconciliationPage'
@@ -673,6 +680,14 @@ function App() {
                                 element={
                                   <RequireElevatedToken fallbackMessage="La actualización avanzada de lecturas requiere un nivel de autorización especial. Ingresa tu PIN de seguridad.">
                                     <UpdateSpecialReadingPage />
+                                  </RequireElevatedToken>
+                                }
+                              />
+                              <Route
+                                path="monthly-special-update"
+                                element={
+                                  <RequireElevatedToken fallbackMessage="La actualización de lecturas por mes requiere un nivel de autorización especial. Ingresa tu PIN de seguridad.">
+                                    <UpdateMonthlySpecialReadingPage />
                                   </RequireElevatedToken>
                                 }
                               />

@@ -34,6 +34,7 @@ import { ReadingSpecialUpdateInfoForm } from '../components/ReadingSpecialUpdate
 import { PopoverModal } from '@/shared/presentation/components/PopoverModal';
 import { ConnectionProvider } from '@/modules/connections/service-connections/presentation/context/ConnectionContext';
 import { ChangeMeterPage } from '@/modules/connections/service-connections/presentation/pages/ChangeMeterPage';
+import { ClientLabelInfo } from '../components/ClientLabelInfo';
 
 export interface UpdateReadingPageProps {
   initialCadastralKey?: string;
@@ -316,17 +317,7 @@ export const UpdateSpecialReadingPage: React.FC<UpdateReadingPageProps> = ({
           </h2>
 
           {currentReadingInfoForRequest && (
-            <div className="cr-client-badge">
-              <IdCard size={16} />
-              <span className="cr-client-id">
-                {currentReadingInfoForRequest.cardId}
-              </span>
-              <span style={{ margin: '0 5px', color: '#0067f8ff' }}>|</span>
-              <User size={16} />
-              <span className="cr-client-name">
-                {currentReadingInfoForRequest.clientName}
-              </span>
-            </div>
+            <ClientLabelInfo clientName={currentReadingInfoForRequest.clientName} clientId={currentReadingInfoForRequest.cardId} />
           )}
         </div>
 
@@ -376,9 +367,9 @@ export const UpdateSpecialReadingPage: React.FC<UpdateReadingPageProps> = ({
                   <Tag size={15} style={{ marginRight: 6, flexShrink: 0 }} />
                   {currentReadingInfoForRequest.connectionStateName
                     ? currentReadingInfoForRequest.connectionStateName
-                        .replace(/_/g, ' ')
-                        .replace(/([A-Z])/g, ' $1')
-                        .trim()
+                      .replace(/_/g, ' ')
+                      .replace(/([A-Z])/g, ' $1')
+                      .trim()
                     : 'Estado Desconocido'}
                 </div>
                 <div className="cs-state-description">
@@ -458,7 +449,7 @@ export const UpdateSpecialReadingPage: React.FC<UpdateReadingPageProps> = ({
 
         {/* Mensajes de Estado (Búsqueda Inicial, Sin Resultados, Error) */}
         {isLoadingInfo && !currentReadingInfoForRequest && (
-          <div className="reading-images-loading">
+          <div className="circular-progress">
             <CircularProgress label="Buscando..." />
           </div>
         )}
@@ -492,16 +483,16 @@ export const UpdateSpecialReadingPage: React.FC<UpdateReadingPageProps> = ({
               {!checkReadingIsCurrentMonth(
                 currentReadingInfoForRequest.monthReading
               ) && (
-                <div style={{ marginTop: '0.09rem', marginBottom: '-0.9rem' }}>
-                  <Alert
-                    type="warning"
-                    title={`Advertencia de Facturación — Lectura de Mes Anterior (${formatReadingMonth(currentReadingInfoForRequest.monthReading)})`}
-                    message="Esta lectura posiblemente ya fue facturada en el ciclo correspondiente. Modificar este valor puede generar inconsistencias en los registros contables y en el historial del cliente."
-                    size="small"
-                    dismissible={false}
-                  />
-                </div>
-              )}
+                  <div style={{ marginTop: '0.09rem', marginBottom: '-0.9rem' }}>
+                    <Alert
+                      type="warning"
+                      title={`Advertencia de Facturación — Lectura de Mes Anterior (${formatReadingMonth(currentReadingInfoForRequest.monthReading)})`}
+                      message="Esta lectura posiblemente ya fue facturada en el ciclo correspondiente. Modificar este valor puede generar inconsistencias en los registros contables y en el historial del cliente."
+                      size="small"
+                      dismissible={false}
+                    />
+                  </div>
+                )}
 
               <ReadingSummaryCards
                 info={readingInfo}
@@ -534,8 +525,10 @@ export const UpdateSpecialReadingPage: React.FC<UpdateReadingPageProps> = ({
             <ReadingHistoryTable
               history={readingHistory}
               connectionInfo={{
-                cadastralKey: currentReadingInfoForRequest.cadastralKey,
-                meterNumber: currentReadingInfoForRequest.meterNumber
+                cadastralKey: readingHistory[0].connectionId,
+                meterNumber: readingHistory[0].meterNumber,
+                clientId: readingHistory[0].cardId,
+                clientName: readingHistory[0].clientName
               }}
               isLoading={isLoadingHistory}
               onUpdateMeterNumber={handleOpenUpdateMeterNumberModal}
