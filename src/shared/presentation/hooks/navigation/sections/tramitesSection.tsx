@@ -6,7 +6,10 @@ import {
   Wrench,
   FilePlus2,
   List as ListIcon,
-  LayoutDashboard
+  LayoutDashboard,
+  FileText,
+  History,
+  Zap
 } from 'lucide-react';
 import { MdOutlineWaterDrop } from 'react-icons/md';
 import { FaWheelchair } from 'react-icons/fa';
@@ -30,14 +33,38 @@ export const getTramitesSection = (): NavSection => ({
           { general: '/procedures/acometidas' },
           false
         ),
-        // Coming soon modules: only show placeholder page
-        generateTramiteMenu(
-          <Users size={18} />,
-          'Cambio de Titular',
-          'cambio_titular',
-          { general: '/procedures/cambio-titular' },
-          true
-        ),
+        // Cambio de Titular (Trámite 3): módulo 100% operativo
+        {
+          icon: <Users size={18} />,
+          label: 'Cambio de Titular',
+          subItems: [
+            {
+              icon: <FileText size={16} />,
+              label: 'Requisitos',
+              to: '/procedures/cambio-titular'
+            },
+            {
+              icon: <FilePlus2 size={16} />,
+              label: 'Nueva Solicitud',
+              to: '/owner-process/new'
+            },
+            {
+              icon: <ListIcon size={16} />,
+              label: 'Solicitudes',
+              to: '/owner-process/list'
+            },
+            {
+              icon: <Zap size={16} />,
+              label: 'Cambio Directo',
+              to: '/owner-process/direct-change'
+            },
+            {
+              icon: <History size={16} />,
+              label: 'Kardex Histórico',
+              to: '/owner-process/kardex'
+            }
+          ]
+        },
         generateTramiteMenu(
           <XCircle size={18} />,
           'Suspensión',

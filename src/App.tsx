@@ -31,6 +31,7 @@ import 'react-toastify/dist/ReactToastify.css';
 import { VersionChecker } from '@/shared/presentation/components/VersionChecker/VersionChecker';
 import { TramitesProvider } from '@/modules/tramites/presentation/context/TramitesContext';
 import { SolicitudesProvider } from '@/modules/processes/solicitudes/presentation/context/SolicitudesContext';
+import { OwnerProcessProvider } from '@/modules/processes/owner-process/presentation/context/OwnerProcessContext';
 import { NetworkOperationsProvider } from '@/modules/network-operations/presentation/context/NetworkOperationsContext';
 import { IncidentProvider } from '@/modules/incidents/presentation/context/IncidentContext';
 import { CircularProgress } from './shared/presentation/components/CircularProgress';
@@ -252,8 +253,33 @@ const TramiteDetailPage = lazyNamed(
 );
 const CambioTitularPage = lazyNamed(
   () =>
-    import('@/modules/processes/cambio-titular/presentation/pages/CambioTitularPage'),
+    import('@/modules/processes/owner-process/presentation/pages/CambioTitularPage'),
   'CambioTitularPage'
+);
+const OwnerProcessListPage = lazyNamed(
+  () =>
+    import('@/modules/processes/owner-process/presentation/pages/OwnerProcessListPage'),
+  'OwnerProcessListPage'
+);
+const OwnerProcessNewPage = lazyNamed(
+  () =>
+    import('@/modules/processes/owner-process/presentation/pages/OwnerProcessNewPage'),
+  'OwnerProcessNewPage'
+);
+const OwnerProcessDetailPage = lazyNamed(
+  () =>
+    import('@/modules/processes/owner-process/presentation/pages/OwnerProcessDetailPage'),
+  'OwnerProcessDetailPage'
+);
+const DirectOwnerChangePage = lazyNamed(
+  () =>
+    import('@/modules/processes/owner-process/presentation/pages/DirectOwnerChangePage'),
+  'DirectOwnerChangePage'
+);
+const OwnerKardexPage = lazyNamed(
+  () =>
+    import('@/modules/processes/owner-process/presentation/pages/OwnerKardexPage'),
+  'OwnerKardexPage'
 );
 const SuspensionPage = lazyNamed(
   () =>
@@ -848,6 +874,65 @@ function App() {
                               />
                             </Routes>
                           </TramitesProvider>
+                        }
+                      />
+
+                      {/* Módulo de Cambio de Propietario / Titularidad (Trámite 3) */}
+                      <Route
+                        path="/owner-process/*"
+                        element={
+                          <OwnerProcessProvider>
+                            <Routes>
+                              <Route
+                                index
+                                element={<Navigate to="/owner-process/list" replace />}
+                              />
+                              <Route
+                                path="list"
+                                element={<OwnerProcessListPage />}
+                              />
+                              <Route
+                                path="pending"
+                                element={
+                                  <OwnerProcessListPage initialStatus="DOCS_SUBMITTED" />
+                                }
+                              />
+                              <Route
+                                path="rejected"
+                                element={
+                                  <OwnerProcessListPage initialStatus="DOCS_REJECTED" />
+                                }
+                              />
+                              <Route
+                                path="approved"
+                                element={
+                                  <OwnerProcessListPage initialStatus="DOCS_APPROVED" />
+                                }
+                              />
+                              <Route
+                                path="completed"
+                                element={
+                                  <OwnerProcessListPage initialStatus="SUMINISTRO_ACTIVO" />
+                                }
+                              />
+                              <Route
+                                path="new"
+                                element={<OwnerProcessNewPage />}
+                              />
+                              <Route
+                                path="requests/:requestId"
+                                element={<OwnerProcessDetailPage />}
+                              />
+                              <Route
+                                path="direct-change"
+                                element={<DirectOwnerChangePage />}
+                              />
+                              <Route
+                                path="kardex"
+                                element={<OwnerKardexPage />}
+                              />
+                            </Routes>
+                          </OwnerProcessProvider>
                         }
                       />
 
