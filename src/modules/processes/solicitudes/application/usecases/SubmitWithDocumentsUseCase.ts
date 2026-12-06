@@ -9,6 +9,12 @@ export class SubmitWithDocumentsUseCase {
   }
 
   async execute(dto: SubmitWithDocumentsRequest): Promise<SubmitWithDocumentsResponse> {
+    if (
+      dto.connectionType !== 'AGUA_POTABLE' &&
+      dto.connectionType !== 'ALCANTARILLADO'
+    ) {
+      throw new Error('Debe seleccionar un tipo de acometida válido.');
+    }
     return this.solicitudRepository.submitWithDocuments(dto);
   }
 }

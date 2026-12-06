@@ -50,9 +50,9 @@ export const EmitInstallationOrderModal: React.FC<EmitInstallationOrderModalProp
           .filter((emp: any) => emp != null)
           .map((emp: any) => {
             const firstName = emp.firstName ?? emp.first_name ?? emp.nombres ?? '';
-            const lastName  = emp.lastName  ?? emp.last_name  ?? emp.apellidos ?? '';
-            const fullName  = emp.fullName  ?? emp.full_name  ?? `${firstName} ${lastName}`.trim();
-            const id        = emp.userId    ?? emp.user_id    ?? emp.employeeId ?? emp.employee_id ?? emp.id;
+            const lastName = emp.lastName ?? emp.last_name ?? emp.apellidos ?? '';
+            const fullName = emp.fullName ?? emp.full_name ?? `${firstName} ${lastName}`.trim();
+            const id = emp.userId ?? emp.user_id ?? emp.employeeId ?? emp.employee_id ?? emp.id;
             return {
               value: String(id ?? ''),
               label: fullName || id || '(sin nombre)'
@@ -143,9 +143,9 @@ export const EmitInstallationOrderModal: React.FC<EmitInstallationOrderModalProp
           </div>
 
           <div className="action-modal__actions">
-            <Button variant="ghost" type="button" onClick={onClose} disabled={loading}>Cancelar</Button>
+            <Button variant="dashed" size='xs' type="button" onClick={onClose} disabled={loading}>Cancelar</Button>
             <Button
-              variant="primary"
+              variant="dashed" size='xs'
               type="submit"
               disabled={loading}
               leftIcon={loading ? <Clock size={15} className="spin-icon" /> : <Wrench size={15} />}

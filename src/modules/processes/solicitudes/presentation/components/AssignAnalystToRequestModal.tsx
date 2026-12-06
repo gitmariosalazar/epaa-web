@@ -433,7 +433,7 @@ export const AssignAnalystToSolicitudModal: React.FC<
           <Tooltip content="Cerrar" position="bottom" followCursor={false}>
             <Button
               variant="ghost"
-              size="sm"
+              size="xs"
               circle
               onClick={onClose}
               className="close-btn-p"
@@ -508,7 +508,7 @@ export const AssignAnalystToSolicitudModal: React.FC<
             position="bottom"
             followCursor={false}
           >
-            <Button variant="outline" onClick={onClose} color="neutral">
+            <Button variant="dashed" size='xs' onClick={onClose} color="red">
               Cancelar
             </Button>
           </Tooltip>
@@ -518,7 +518,8 @@ export const AssignAnalystToSolicitudModal: React.FC<
             followCursor={false}
           >
             <Button
-              variant="primary"
+              variant="dashed"
+              size='xs'
               onClick={handleSubmit}
               color="green"
               disabled={!canSubmit}

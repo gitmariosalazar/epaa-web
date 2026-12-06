@@ -44,10 +44,10 @@ export const EmitInspectionOrderModal: React.FC<EmitInspectionOrderModalProps> =
     if (!isOpen) return;
     let mounted = true;
     setLoadingEmployees(true);
-    
+
     const repository = new UserRepositoryImpl();
     const findTechniciansUseCase = new FindTechniciansUseCase(repository);
-    
+
     findTechniciansUseCase.execute('INSPECTOR')
       .then((list) => {
         if (!mounted) return;
@@ -150,9 +150,9 @@ export const EmitInspectionOrderModal: React.FC<EmitInspectionOrderModalProps> =
           </div>
 
           <div className="action-modal__actions">
-            <Button variant="ghost" type="button" onClick={onClose} disabled={loading}>Cancelar</Button>
+            <Button variant="dashed" size='xs' type="button" onClick={onClose} disabled={loading}>Cancelar</Button>
             <Button
-              variant="primary"
+              variant="dashed" size='xs'
               type="submit"
               disabled={loading}
               leftIcon={loading ? <Clock size={15} className="spin-icon" /> : <Search size={15} />}

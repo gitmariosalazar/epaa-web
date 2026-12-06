@@ -1,0 +1,188 @@
+/* DirectOwnerChangePage.css — Wizard de 2 pasos para cambio directo de propietario (Light & Dark) */
+.op-direct__wizard-steps {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 0.5rem;
+}
+
+@media (max-width: 640px) {
+  .op-direct__wizard-steps {
+    grid-template-columns: 1fr;
+  }
+}
+
+.op-direct__wizard-step {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.72rem 0.95rem;
+  border-radius: 12px;
+  border: 1.5px solid var(--border-color, #e2e8f0);
+  background: var(--surface, #ffffff);
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--text-secondary, #64748b);
+  transition:
+    border-color 0.2s ease,
+    background-color 0.2s ease,
+    color 0.2s ease;
+}
+
+.op-direct__wizard-step.is-active {
+  border-color: #f59e0b;
+  background: rgba(245, 158, 11, 0.1);
+  color: var(--text-main, #0f172a);
+}
+
+.op-direct__wizard-step.is-done {
+  border-color: rgba(16, 185, 129, 0.48);
+  background: rgba(16, 185, 129, 0.08);
+  color: #047857;
+}
+
+.op-direct__wizard-num {
+  width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.72rem;
+  font-weight: 800;
+  background: var(--border-color, #e2e8f0);
+  color: var(--text-secondary, #475569);
+  flex-shrink: 0;
+}
+
+.op-direct__wizard-step.is-active .op-direct__wizard-num {
+  background: #f59e0b;
+  color: #ffffff;
+}
+
+.op-direct__wizard-step.is-done .op-direct__wizard-num {
+  background: #10b981;
+  color: #ffffff;
+}
+
+.op-direct__docs-progress {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  padding: 0.75rem 0.95rem;
+  border-radius: 12px;
+  border: 1px solid var(--border-color, #e2e8f0);
+  background: var(--surface-subtle, #f8fafc);
+  transition:
+    border-color 0.22s ease,
+    background-color 0.22s ease;
+}
+
+.op-direct__docs-progress--complete {
+  border-color: rgba(16, 185, 129, 0.45);
+  background: rgba(16, 185, 129, 0.08);
+}
+
+.op-direct__docs-progress-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.op-direct__docs-progress-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--text-secondary, #475569);
+}
+
+.op-direct__docs-progress--complete .op-direct__docs-progress-label {
+  color: #047857;
+}
+
+.op-direct__docs-progress-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.18rem 0.6rem;
+  border-radius: 999px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: var(--text-secondary, #475569);
+  background: var(--surface, #ffffff);
+  border: 1px solid var(--border-color, #e2e8f0);
+}
+
+.op-direct__docs-progress--complete .op-direct__docs-progress-status {
+  color: #047857;
+  background: rgba(16, 185, 129, 0.16);
+  border-color: rgba(16, 185, 129, 0.35);
+}
+
+.op-direct__docs-progress-bar {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 100%;
+  height: 7px;
+  border: none;
+  border-radius: 999px;
+  overflow: hidden;
+  background: var(--border-color, #e2e8f0);
+}
+
+.op-direct__docs-progress-bar::-webkit-progress-bar {
+  background: var(--border-color, #e2e8f0);
+  border-radius: 999px;
+}
+
+.op-direct__docs-progress-bar::-webkit-progress-value {
+  background: linear-gradient(90deg, #10b981, #059669);
+  border-radius: 999px;
+  transition: width 0.3s ease;
+}
+
+.op-direct__docs-progress-bar::-moz-progress-bar {
+  background: linear-gradient(90deg, #10b981, #059669);
+  border-radius: 999px;
+}
+
+.op-direct__docs-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+/* Dark Mode */
+:root.dark .op-direct__wizard-step.is-done,
+.dark .op-direct__wizard-step.is-done,
+[data-theme='dark'] .op-direct__wizard-step.is-done {
+  color: #6ee7b7;
+}
+
+:root.dark .op-direct__docs-progress--complete,
+.dark .op-direct__docs-progress--complete,
+[data-theme='dark'] .op-direct__docs-progress--complete {
+  border-color: rgba(52, 211, 153, 0.45);
+  background: rgba(16, 185, 129, 0.14);
+}
+
+:root.dark .op-direct__docs-progress--complete .op-direct__docs-progress-label,
+.dark .op-direct__docs-progress--complete .op-direct__docs-progress-label,
+[data-theme='dark']
+  .op-direct__docs-progress--complete
+  .op-direct__docs-progress-label {
+  color: #6ee7b7;
+}
+
+:root.dark .op-direct__docs-progress--complete .op-direct__docs-progress-status,
+.dark .op-direct__docs-progress--complete .op-direct__docs-progress-status,
+[data-theme='dark']
+  .op-direct__docs-progress--complete
+  .op-direct__docs-progress-status {
+  color: #6ee7b7;
+  background: rgba(16, 185, 129, 0.22);
+  border-color: rgba(52, 211, 153, 0.4);
+}

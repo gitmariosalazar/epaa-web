@@ -1,9 +1,13 @@
 import { useState, useEffect, useCallback } from 'react';
 import { SubmitInspectionReportUseCase } from '../../application/usecases/SubmitInspectionReportUseCase';
+import { GetRequestDetailByRequestIdOrNumberUseCase } from '../../application/usecases/GetRequestDetailByRequestIdOrNumberUseCase';
+import { extractSolicitudConnectionDiameter } from '../../domain/policies/SolicitudConnectionDiameterPolicy';
 import { SolicitudRepositoryImpl } from '../../infrastructure/repositories/SolicitudRepositoryImpl';
 import { ProcessWorkOrderRepositoryImpl } from '@/modules/work-orders/infrastructure/repositories/ProcessWorkOrderRepositoryImpl';
 import type { OrdenTrabajoDetalle } from '@/modules/work-orders/domain/schemas/dto/response/work-orders.get.response';
 import { MessageToastCustom } from '@/shared/presentation/components/toast/CustomMessageToast';
+
+export { extractSolicitudConnectionDiameter };
 
 interface UseSubmitInspectionReportViewModelProps {
   solicitudId: string;
@@ -11,6 +15,7 @@ interface UseSubmitInspectionReportViewModelProps {
   workOrderId: string;
   codigoOrden?: string;
   technicianId: string;
+  initialConnectionDiameter?: string | null;
   isOpen: boolean;
   onSuccess: () => void;
   onClose: () => void;
@@ -23,20 +28,29 @@ export const useSubmitInspectionReportViewModel = ({
   workOrderId,
   codigoOrden,
   technicianId,
+  initialConnectionDiameter,
   isOpen,
   onSuccess,
   onClose,
   allowInconsistentSuccess = false
 }: UseSubmitInspectionReportViewModelProps) => {
   // Dependency injection can be improved in a real DI setup, but for now we instantiate here
+  const [solicitudRepo] = useState(() => new SolicitudRepositoryImpl());
   const [useCase] = useState(
-    () => new SubmitInspectionReportUseCase(new SolicitudRepositoryImpl())
+    () => new SubmitInspectionReportUseCase(solicitudRepo)
+  );
+  const [getRequestDetailUseCase] = useState(
+    () => new GetRequestDetailByRequestIdOrNumberUseCase(solicitudRepo)
   );
   const [woRepo] = useState(() => new ProcessWorkOrderRepositoryImpl());
 
   const [result, setResult] = useState('VIABLE');
   const [networkDistanceM, setNetworkDistanceM] = useState('');
-  const [connectionDiameter, setConnectionDiameter] = useState('');
+  const [manualConnectionDiameter, setManualConnectionDiameter] = useState('');
+  const [fetchedDiameterState, setFetchedDiameterState] = useState<{
+    solicitudId: string;
+    diameter: string;
+  } | null>(null);
   const [observations, setObservations] = useState('');
   const [terrainConditions, setTerrainConditions] = useState('');
   const [materialCost, setMaterialCost] = useState('');
@@ -46,12 +60,36 @@ export const useSubmitInspectionReportViewModel = ({
   const [detalle, setDetalle] = useState<OrdenTrabajoDetalle | null>(null);
   const [loadingDetalle, setLoadingDetalle] = useState(false);
 
+  const normalizedInitialDiameter = initialConnectionDiameter?.trim() ?? '';
+  const fetchedSolicitudDiameter =
+    solicitudId && fetchedDiameterState?.solicitudId === solicitudId
+      ? fetchedDiameterState.diameter
+      : '';
+  const solicitudDiameter =
+    normalizedInitialDiameter || fetchedSolicitudDiameter;
+  const isDiameterFromSolicitud = Boolean(solicitudDiameter);
+  const loadingSolicitudDiameter = Boolean(
+    isOpen &&
+      !normalizedInitialDiameter &&
+      solicitudId &&
+      fetchedDiameterState?.solicitudId !== solicitudId
+  );
+  const connectionDiameter = solicitudDiameter || manualConnectionDiameter;
+
+  const setConnectionDiameter = useCallback(
+    (value: string) => {
+      if (isDiameterFromSolicitud) return;
+      setManualConnectionDiameter(value);
+    },
+    [isDiameterFromSolicitud]
+  );
+
   // Reset form when closed
   useEffect(() => {
     if (!isOpen) {
       setResult('VIABLE');
       setNetworkDistanceM('');
-      setConnectionDiameter('');
+      setManualConnectionDiameter('');
       setTerrainConditions('');
       setObservations('');
       setMaterialCost('');
@@ -59,6 +97,37 @@ export const useSubmitInspectionReportViewModel = ({
       setDetalle(null);
     }
   }, [isOpen]);
+
+  // Auto-load connection diameter from solicitud when not passed via props
+  useEffect(() => {
+    if (!isOpen || normalizedInitialDiameter || !solicitudId) return;
+    if (fetchedDiameterState?.solicitudId === solicitudId) return;
+
+    let cancelled = false;
+    getRequestDetailUseCase
+      .execute(solicitudId)
+      .then((solicitudData) => {
+        if (cancelled) return;
+        const extracted = extractSolicitudConnectionDiameter(solicitudData);
+        setFetchedDiameterState({ solicitudId, diameter: extracted });
+      })
+      .catch((error: unknown) => {
+        console.error(error);
+        if (!cancelled) {
+          setFetchedDiameterState({ solicitudId, diameter: '' });
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [
+    isOpen,
+    normalizedInitialDiameter,
+    solicitudId,
+    fetchedDiameterState?.solicitudId,
+    getRequestDetailUseCase
+  ]);
 
   // Load details
   useEffect(() => {
@@ -183,6 +252,8 @@ export const useSubmitInspectionReportViewModel = ({
       result,
       networkDistanceM,
       connectionDiameter,
+      isDiameterFromSolicitud,
+      loadingSolicitudDiameter,
       terrainConditions,
       observations,
       materialCost,

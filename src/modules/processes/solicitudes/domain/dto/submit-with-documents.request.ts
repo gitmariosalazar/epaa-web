@@ -5,11 +5,13 @@
  *   2. INSERT INTO acometidas.documento_adjunto (batch)
  *   3. fn_cambiar_estado_solicitud(id, 'DOCS_SUBMITTED', ...)
  */
+export type SolicitudConnectionType = 'AGUA_POTABLE' | 'ALCANTARILLADO';
+
 export interface SubmitWithDocumentsRequest {
   clientId: string;
   userId: string;
   personType: string;
-  connectionType: string;
+  connectionType: SolicitudConnectionType;
   propertyUse: string;
   address: string;
   cadastralKey: string;

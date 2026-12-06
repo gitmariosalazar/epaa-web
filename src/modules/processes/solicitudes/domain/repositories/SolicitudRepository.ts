@@ -184,10 +184,22 @@ export interface GenerateContractDto {
   generatorId: string;
 }
 
+export type ContractSignatureStatus =
+  | 'FIRMADO_CLIENTE'
+  | 'FIRMADO_EPAA'
+  | 'COMPLETO';
+
 export interface SignContractDto {
   contractId: string;
-  signatureStatus: 'FIRMADO_CLIENTE' | 'FIRMADO_EPAA' | 'COMPLETO';
-  signedContractUrl: string;
+  signatureStatus: ContractSignatureStatus;
+  /** Physical signed contract file (sent as multipart/form-data under CONTRATO_SERVICIO) */
+  signedContractFile?: File | null;
+  /** Optional legacy URL when registering without uploading a new physical file */
+  signedContractUrl?: string;
+  /** Optional solicitud UUID to associate the uploaded document in documents-service */
+  solicitudId?: string;
+  /** Optional document type code override (defaults to CONTRATO_SERVICIO in backend) */
+  documentTypeCode?: string;
   userId: string;
 }
 

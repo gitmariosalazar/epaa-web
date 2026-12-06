@@ -76,7 +76,7 @@ export const SearchCustomer: React.FC<SearchCustomerProps> = ({
         />
 
         <Button
-          size="sm"
+          size="xs"
           variant="primary"
           onClick={() => onClickSearch(form.cedula, identificationType)}
           leftIcon={<Search size={14} />}
@@ -84,7 +84,7 @@ export const SearchCustomer: React.FC<SearchCustomerProps> = ({
           Buscar
         </Button>
         <Button
-          size="sm"
+          size="xs"
           variant="dashed"
           onClick={() => onClickSearch(form.cedula, identificationType)}
           leftIcon={<UserPlus size={14} />}

@@ -285,7 +285,7 @@ export const CambioTitularPage: React.FC = () => {
                 </div>
 
                 <Button
-                  size="sm"
+                  size="xs"
                   variant="primary"
                   fullWidth
                   onClick={() => navigate('/owner-process/new')}
@@ -294,8 +294,8 @@ export const CambioTitularPage: React.FC = () => {
                   Nueva Solicitud de Cambio
                 </Button>
                 <Button
-                  size="sm"
-                  variant="outline"
+                  size="xs"
+                  variant="dashed"
                   fullWidth
                   onClick={() => navigate('/owner-process/list')}
                   leftIcon={<List size={14} />}
@@ -303,7 +303,7 @@ export const CambioTitularPage: React.FC = () => {
                   Gestionar Solicitudes
                 </Button>
                 <Button
-                  size="sm"
+                  size="xs"
                   variant="subtle"
                   color="amber"
                   fullWidth
@@ -313,8 +313,8 @@ export const CambioTitularPage: React.FC = () => {
                   Cambio Directo (Ventanilla)
                 </Button>
                 <Button
-                  size="sm"
-                  variant="outline"
+                  size="xs"
+                  variant="dashed"
                   fullWidth
                   onClick={() => navigate('/owner-process/kardex')}
                   leftIcon={<History size={14} />}

@@ -115,6 +115,8 @@ export interface ExecuteDirectOwnerChangeRequestDto {
   documentTypeCode?: string;
   requestId?: string;
   file?: File | null;
+  files?: File[];
+  documentTypeCodes?: string[];
 }
 
 export interface ListOwnerChangeRequestsQueryDto {
@@ -363,4 +365,17 @@ export interface OwnerClientLookupResultDto {
   address?: string | null;
   email?: string | null;
   phone?: string | null;
+}
+
+export interface OwnerConnectionOptionDto {
+  connectionId: string;
+  clientId: string;
+  clientName: string | null;
+  cadastralKey: string;
+  meterNumber: string | null;
+  sector: string | null;
+  account: string | null;
+  address: string | null;
+  rateName: string | null;
+  status: string | null;
 }

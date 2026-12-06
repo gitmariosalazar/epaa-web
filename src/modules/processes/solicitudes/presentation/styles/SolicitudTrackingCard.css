@@ -2,12 +2,14 @@
    SolicitudTrackingCard — styles
    ============================================================ */
 
-/* ── Card root ── */
-.trk-card {
+/* ── Card root (integrates with shared Card accordion) ── */
+.trk-card,
+.trk-card.card {
   background: var(--surface);
   border: 1px solid var(--border-color);
   border-left: 4px solid var(--trk-accent, var(--accent));
   border-radius: 0.875rem;
+  box-shadow: var(--shadow-sm);
   overflow: hidden;
   transition:
     box-shadow 0.2s,
@@ -15,12 +17,106 @@
   animation: trk-fadeIn 0.3s ease both;
 }
 
-.trk-card:hover {
-  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.18);
+.trk-container {
+  transition: background 0.22s ease;
 }
 
-.trk-card--terminal-neg {
+.trk-container:hover {
+  background: var(--hover-gradient);
+}
+
+.trk-card:hover,
+.trk-card.card:hover {
+  border-top-color: var(--hover-gradient-border);
+  border-right-color: var(--hover-gradient-border);
+  border-bottom-color: var(--hover-gradient-border);
+  box-shadow: var(--hover-gradient-shadow);
+}
+
+.trk-card--terminal-neg,
+.trk-card--terminal-neg.card {
   border-left-color: #ef4444;
+}
+
+/* Shared Card accordion header & body integration */
+.trk-card.card .card__header {
+  padding: 0.875rem 1.25rem !important;
+  background-color: var(--surface);
+  border-bottom: 1px solid var(--border-color);
+  transition:
+    background 0.22s ease,
+    border-color 0.22s ease;
+}
+
+.trk-card.card.card--collapsed .card__header {
+  border-bottom: none;
+  padding: 0.875rem 1.25rem !important;
+}
+
+.trk-card.card .card__header--clickable:hover {
+  background-color: var(--surface);
+  background-image: var(--hover-gradient);
+}
+
+.trk-card.card .card__header-left {
+  align-items: flex-start;
+  gap: 0.875rem;
+}
+
+.trk-card.card .card__header-title {
+  min-width: 0;
+  flex: 1;
+}
+
+.trk-card.card .card__header-icon-wrap {
+  width: 40px;
+  height: 40px;
+  border-radius: 0.5rem;
+  background: color-mix(
+    in srgb,
+    var(--trk-accent, var(--accent)) 12%,
+    transparent
+  );
+  color: var(--trk-accent, var(--accent));
+}
+
+.trk-card.card .card__header--clickable:hover .card__header-icon-wrap {
+  background: color-mix(
+    in srgb,
+    var(--trk-accent, var(--accent)) 18%,
+    transparent
+  );
+}
+
+.trk-card.card .card__header-right {
+  gap: 0.625rem;
+}
+
+.trk-card.card .card__chevron {
+  width: 30px;
+  height: 30px;
+  border-radius: 0.5rem;
+  border: 1px solid var(--border-color);
+  background: var(--background);
+  transition:
+    background-color 0.18s ease,
+    border-color 0.18s ease,
+    color 0.18s ease;
+}
+
+.trk-card.card .card__header--clickable:hover .card__chevron {
+  border-color: var(--hover-gradient-border);
+  background: var(--surface);
+  color: var(--accent);
+}
+
+.trk-card.card .card__body {
+  padding: 0;
+}
+
+.trk-card.card .card__body > .trk-card__timeline:first-child,
+.trk-card.card .trk-container > .trk-card__timeline:first-child {
+  border-top: none;
 }
 
 @keyframes trk-fadeIn {
@@ -553,6 +649,29 @@
   .trk-card__header {
     flex-direction: column;
   }
+
+  .trk-card.card .card__header,
+  .trk-card.card.card--collapsed .card__header {
+    padding: 0.75rem 1rem !important;
+  }
+
+  .trk-card.card .card__header--flex {
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 0.75rem;
+  }
+
+  .trk-card.card .card__header-left {
+    flex: 1 1 220px;
+  }
+
+  .trk-card.card .card__header-right {
+    width: 100%;
+    justify-content: space-between;
+    padding-top: 0.5rem;
+    border-top: 1px solid var(--border-color);
+  }
+
   .trk-card__sections {
     grid-template-columns: 1fr;
   }

@@ -217,6 +217,7 @@ export const CreateInspectionInvoiceModal: React.FC<
               color='error'
               variant='dashed'
               leftIcon={<X size={15} />}
+              size='xs'
             >
               Cancelar
             </Button>
@@ -225,6 +226,7 @@ export const CreateInspectionInvoiceModal: React.FC<
               disabled={isSaving || !invoiceNumber.trim()}
               color='success'
               leftIcon={<FaFileInvoice size={15} />}
+              size='xs'
             >
               {isSaving ? (
                 <div className="invoice-modal__spinner-wrap">

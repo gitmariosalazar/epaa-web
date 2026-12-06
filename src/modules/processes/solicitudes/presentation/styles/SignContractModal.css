@@ -1,0 +1,16 @@
+/* ============================================================
+   SignContractModal — Fase 11
+   ============================================================ */
+
+.sign-contract-modal {
+  max-width: 680px;
+}
+
+.sign-contract-modal__body {
+  overflow-y: auto;
+  max-height: calc(90vh - 96px);
+}
+
+.sign-contract-modal__upload-card {
+  width: 100%;
+}

@@ -3,7 +3,13 @@ import { Check, Info, AlertTriangle, XCircle, X, Bell } from 'lucide-react';
 import './Alert.css';
 
 export type AlertType = 'success' | 'info' | 'warning' | 'error' | 'gray';
-export type AlertSize = 'xsmall' | 'small' | 'medium' | 'large' | 'default' | 'xlarge';
+export type AlertSize =
+  | 'xsmall'
+  | 'small'
+  | 'medium'
+  | 'large'
+  | 'default'
+  | 'xlarge';
 export interface AlertProps {
   /** El tipo de alerta que determina el color y el icono (success, info, warning, error) */
   type: AlertType;
@@ -12,7 +18,7 @@ export interface AlertProps {
   /** El título de la alerta (se muestra en negrita) */
   title?: string;
   /** El mensaje principal de la alerta */
-  message: string;
+  message: string | React.ReactNode;
   /** Clase CSS adicional opcional */
   className?: string;
   /** Si la alerta puede ser cerrada por el usuario */
@@ -57,11 +63,12 @@ export const Alert: React.FC<AlertProps> = ({
   };
 
   return (
-    <div className={`epaa-alert-container epaa-alert-${type} epaa-alert-size-${size} ${className}`} role="alert">
+    <div
+      className={`epaa-alert-container epaa-alert-${type} epaa-alert-size-${size} ${className}`}
+      role="alert"
+    >
       <div className="epaa-alert-content-wrapper">
-        <div className="epaa-alert-icon-wrapper">
-          {icon || icons[type]}
-        </div>
+        <div className="epaa-alert-icon-wrapper">{icon || icons[type]}</div>
         <div className="epaa-alert-text-wrapper">
           {title && <span className="epaa-alert-title">{title}</span>}
           <span className="epaa-alert-message">{message}</span>

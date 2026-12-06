@@ -6,6 +6,7 @@ import type {
   ListOwnerChangeRequestsQueryDto,
   OwnerChangeRequestResponseDto,
   OwnerClientLookupResultDto,
+  OwnerConnectionOptionDto,
   OwnerHistoryEntryResponseDto,
   OwnerPersonType,
   OwnerRequirementResponseDto,
@@ -73,6 +74,8 @@ export interface OwnerProcessRepository {
   ): Promise<OwnerHistoryEntryResponseDto>;
 
   getCurrentOwner(connectionId: string): Promise<CurrentOwnerResponseDto>;
+
+  findConnectionsByQuery(query: string): Promise<OwnerConnectionOptionDto[]>;
 
   getHistoryByConnection(
     connectionId: string,

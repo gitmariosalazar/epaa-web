@@ -3,12 +3,14 @@
  * SCROLL: solo requisitos. STICKY: title+hero (izq) y resumen+soporte (der).
  */
 import React, { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { PageLayout } from '@/shared/presentation/components/Layout/PageLayout';
+import { Button } from '@/shared/presentation/components/Button/Button';
 import { TramiteRequisitosList } from '@/shared/presentation/components/TramiteRequisitosList';
 import { GetBeneficioTerceraEdadRequisitosUseCase } from '../../application/usecases/GetBeneficioTerceraEdadRequisitosUseCase';
 import { BeneficioTerceraEdadRepositoryImpl } from '../../infrastructure/repositories/BeneficioTerceraEdadRepositoryImpl';
 import type { BeneficioTerceraEdad } from '../../domain/models/BeneficioTerceraEdad';
-import { Heart, Clock, DollarSign, FileText, AlertCircle } from 'lucide-react';
+import { Heart, Clock, DollarSign, FileText, AlertCircle, FilePlus2, List as ListIcon, Zap, Award } from 'lucide-react';
 import { SupportContactCard } from '@/modules/tramites/presentation/components/SupportContactCard';
 import '@/shared/presentation/components/TramiteRequisitosList/TramiteProcedurePage.css';
 
@@ -17,6 +19,7 @@ const useCase = new GetBeneficioTerceraEdadRequisitosUseCase(repo);
 const COLOR = '#10b981';
 
 export const BeneficioTerceraEdadPage: React.FC = () => {
+  const navigate = useNavigate();
   const [data, setData] = useState<BeneficioTerceraEdad | null>(null);
   useEffect(() => { useCase.execute().then(setData); }, []);
 
@@ -81,9 +84,40 @@ export const BeneficioTerceraEdadPage: React.FC = () => {
                     </div>
                   ))}
                 </div>
-                <p style={{ fontSize: '0.72rem', color: 'var(--text-muted)', marginTop: '0.875rem', textAlign: 'center', fontStyle: 'italic' }}>
-                  Trámite presencial en Ventanillas EPAA-AA
-                </p>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.45rem', marginTop: '0.875rem' }}>
+                  <Button
+                    size="xs"
+                    variant="primary"
+                    onClick={() => navigate('/benefit-process/new?type=TERCERA_EDAD')}
+                    leftIcon={<FilePlus2 size={14} />}
+                  >
+                    Nueva Solicitud (3ra Edad)
+                  </Button>
+                  <Button
+                    size="xs"
+                    variant="dashed"
+                    onClick={() => navigate('/benefit-process/list?type=TERCERA_EDAD')}
+                    leftIcon={<ListIcon size={14} />}
+                  >
+                    Ver Solicitudes
+                  </Button>
+                  <Button
+                    size="xs"
+                    variant="dashed"
+                    onClick={() => navigate('/benefit-process/direct')}
+                    leftIcon={<Zap size={14} />}
+                  >
+                    Aplicación Directa
+                  </Button>
+                  <Button
+                    size="xs"
+                    variant="dashed"
+                    onClick={() => navigate('/benefit-process/records')}
+                    leftIcon={<Award size={14} />}
+                  >
+                    Padrón de Beneficios
+                  </Button>
+                </div>
               </div>
             </div>
             <div className="tp-support-small"><SupportContactCard /></div>

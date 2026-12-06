@@ -109,11 +109,11 @@ const ApproveInspectionReportModalInner: React.FC<ApproveInspectionReportModalPr
 
   const modalFooter = (
     <div className="approve-modal__footer-container">
-      <Button variant="ghost" type="button" onClick={onClose} disabled={loading}>
+      <Button variant="dashed" type="button" size='xs' onClick={onClose} disabled={loading}>
         Cancelar
       </Button>
       <Button
-        variant="primary"
+        variant="dashed" size='xs'
         type="submit"
         form="approve-form"
         disabled={loading || approved === null || loadingReport}

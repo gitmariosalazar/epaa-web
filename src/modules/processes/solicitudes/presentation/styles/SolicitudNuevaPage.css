@@ -866,3 +866,213 @@
     flex: 2;
   }
 }
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   Detalles Generales — Premium Card Container (Light & Dark)
+   ═══════════════════════════════════════════════════════════════════════════ */
+.solicitud-detalles-card.card {
+  position: relative;
+  margin-top: var(--spacing-lg);
+  border-radius: 14px;
+  border: 1px solid var(--border-color);
+  border-top: 3px solid var(--accent);
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+  overflow: hidden;
+  transition:
+    border-color 0.22s ease,
+    box-shadow 0.22s ease;
+}
+
+.solicitud-detalles-card.card:hover {
+  border-color: color-mix(in srgb, var(--accent) 32%, var(--border-color));
+  border-top-color: var(--accent);
+  box-shadow: var(--shadow-md);
+}
+
+.solicitud-detalles-card.card .card__header {
+  padding: 0.95rem 1.35rem !important;
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--accent) 6%, var(--surface)) 0%,
+    var(--surface-hover) 100%
+  );
+  border-bottom: 1px solid var(--border-color);
+}
+
+.solicitud-detalles-card.card .card__header-left {
+  gap: 0.85rem;
+}
+
+.solicitud-detalles-card.card .card__header-icon-wrap {
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  background: linear-gradient(
+    135deg,
+    var(--accent) 0%,
+    color-mix(in srgb, var(--accent) 75%, #1d4ed8) 100%
+  );
+  color: #ffffff;
+  box-shadow: 0 4px 12px color-mix(in srgb, var(--accent) 28%, transparent);
+}
+
+.solicitud-detalles-card.card .card__title {
+  font-size: 0.98rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--text-main);
+}
+
+.solicitud-detalles-card.card .card__subtitle {
+  margin-top: 0.15rem;
+  font-size: 0.76rem;
+  color: var(--text-secondary);
+}
+
+.solicitud-detalles-card.card .card__body {
+  padding: 1.35rem;
+}
+
+.solicitud-detalles-card__badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.28rem 0.7rem;
+  border-radius: 9999px;
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+  border: 1px solid color-mix(in srgb, var(--accent) 28%, transparent);
+  color: var(--accent);
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  white-space: nowrap;
+}
+
+.solicitud-detalles-card__badge-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 8px color-mix(in srgb, var(--accent) 65%, transparent);
+}
+
+.solicitud-detalles-card__body {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.solicitud-detalles-card__subsection {
+  padding: 1rem 1.15rem;
+  border-radius: 12px;
+  border: 1px solid var(--border-color);
+  background: var(--surface-subtle, var(--background));
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+
+.solicitud-detalles-card__subsection .solicitud-location-wrapper {
+  margin-bottom: 0;
+}
+
+.solicitud-detalles-card__subhead {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  padding-bottom: 0.65rem;
+  border-bottom: 1px dashed var(--border-color);
+}
+
+.solicitud-detalles-card__subicon {
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  background: rgba(16, 185, 129, 0.12);
+  border: 1px solid rgba(16, 185, 129, 0.25);
+  color: var(--success, #10b981);
+}
+
+.solicitud-detalles-card__subtitles {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  min-width: 0;
+}
+
+.solicitud-detalles-card__subtitle {
+  margin: 0;
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--text-main);
+}
+
+.solicitud-detalles-card__subhint {
+  font-size: 0.73rem;
+  color: var(--text-secondary);
+}
+
+.solicitud-detalles-card__dynamic {
+  display: flex;
+  flex-direction: column;
+}
+
+.solicitud-detalles-card__dynamic .solicitud-form-section__header {
+  margin-top: 1.25rem !important;
+  margin-bottom: 0.9rem;
+  padding: 0.55rem 0.85rem;
+  border-bottom: none;
+  border-left: 3px solid var(--accent);
+  border-radius: 0 8px 8px 0;
+  background: color-mix(in srgb, var(--accent) 6%, var(--surface-hover));
+}
+
+.solicitud-detalles-card__dynamic .solicitud-form-section__header h3 {
+  font-size: 0.86rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-main);
+}
+
+@media (max-width: 640px) {
+  .solicitud-detalles-card.card .card__header {
+    padding: 0.85rem 1rem !important;
+  }
+
+  .solicitud-detalles-card.card .card__header--flex {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.65rem;
+  }
+
+  .solicitud-detalles-card.card .card__body {
+    padding: 1rem;
+  }
+
+  .solicitud-detalles-card__subsection {
+    padding: 0.85rem;
+  }
+}
+
+:root.dark .solicitud-detalles-card.card .card__header,
+.dark .solicitud-detalles-card.card .card__header,
+[data-theme='dark'] .solicitud-detalles-card.card .card__header {
+  background: linear-gradient(
+    135deg,
+    rgba(59, 130, 246, 0.1) 0%,
+    rgba(30, 41, 59, 0.65) 100%
+  );
+}
+
+:root.dark .solicitud-detalles-card__subsection,
+.dark .solicitud-detalles-card__subsection,
+[data-theme='dark'] .solicitud-detalles-card__subsection {
+  background: rgba(15, 23, 42, 0.55);
+}

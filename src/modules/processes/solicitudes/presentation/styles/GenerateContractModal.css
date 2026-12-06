@@ -1,0 +1,41 @@
+/* ============================================================
+   GenerateContractModal — Fase 10
+   ============================================================ */
+
+.generate-contract-modal__label-row {
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.generate-contract-modal__label-text {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.generate-contract-modal__auto-badge {
+  font-size: 0.68rem;
+  font-weight: 600;
+  padding: 0.1rem 0.45rem;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--accent, #6366f1) 12%, transparent);
+  color: var(--accent, #6366f1);
+  white-space: nowrap;
+}
+
+.generate-contract-modal__input--readonly {
+  background: var(--surface-hover, rgba(148, 163, 184, 0.1));
+  color: var(--text-secondary);
+  cursor: not-allowed;
+}
+
+.generate-contract-modal__input--readonly:focus {
+  border-color: var(--border-color);
+  background: var(--surface-hover, rgba(148, 163, 184, 0.1));
+}
+
+.generate-contract-modal__tariff-hint {
+  font-size: 0.72rem;
+  color: var(--text-muted);
+  line-height: 1.35;
+}

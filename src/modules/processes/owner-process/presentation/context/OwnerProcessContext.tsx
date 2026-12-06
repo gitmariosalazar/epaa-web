@@ -13,6 +13,7 @@ import { ExecuteDirectOwnerChangeUseCase } from '../../application/usecases/Exec
 import { ListOwnerChangeRequestsUseCase } from '../../application/usecases/ListOwnerChangeRequestsUseCase';
 import { GetOwnerChangeRequestDetailUseCase } from '../../application/usecases/GetOwnerChangeRequestDetailUseCase';
 import { GetCurrentOwnerUseCase } from '../../application/usecases/GetCurrentOwnerUseCase';
+import { FindConnectionsForOwnerUseCase } from '../../application/usecases/FindConnectionsForOwnerUseCase';
 import { GetOwnerHistoryByConnectionUseCase } from '../../application/usecases/GetOwnerHistoryByConnectionUseCase';
 import { GetOwnerHistoryByClientUseCase } from '../../application/usecases/GetOwnerHistoryByClientUseCase';
 import {
@@ -36,6 +37,7 @@ export interface OwnerProcessContextValue {
   listRequestsUseCase: ListOwnerChangeRequestsUseCase;
   getRequestDetailUseCase: GetOwnerChangeRequestDetailUseCase;
   getCurrentOwnerUseCase: GetCurrentOwnerUseCase;
+  findConnectionsByQueryUseCase: FindConnectionsForOwnerUseCase;
   getHistoryByConnectionUseCase: GetOwnerHistoryByConnectionUseCase;
   getHistoryByClientUseCase: GetOwnerHistoryByClientUseCase;
   getUnifiedDocumentPreviewUseCase: GetUnifiedDocumentPreviewUseCase;
@@ -71,6 +73,7 @@ export const OwnerProcessProvider: React.FC<OwnerProcessProviderProps> = ({
       listRequestsUseCase: new ListOwnerChangeRequestsUseCase(repo),
       getRequestDetailUseCase: new GetOwnerChangeRequestDetailUseCase(repo),
       getCurrentOwnerUseCase: new GetCurrentOwnerUseCase(repo),
+      findConnectionsByQueryUseCase: new FindConnectionsForOwnerUseCase(repo),
       getHistoryByConnectionUseCase: new GetOwnerHistoryByConnectionUseCase(
         repo,
       ),

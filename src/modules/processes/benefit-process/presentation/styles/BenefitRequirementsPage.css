@@ -1,0 +1,112 @@
+/* BenefitRequirementsPage.css — Estilos de la página de requisitos de beneficios sociales */
+.bp-req-page {
+  height: 100%;
+}
+
+.bp-req-page--tercera-edad {
+  --tp-color: #059669;
+  --tp-accent-bg: rgba(16, 185, 129, 0.14);
+  --bp-req-border: #05966930;
+  --bp-req-icon-bg: #05966920;
+}
+
+.bp-req-page--discapacidad {
+  --tp-color: #7c3aed;
+  --tp-accent-bg: rgba(139, 92, 246, 0.14);
+  --bp-req-border: #7c3aed30;
+  --bp-req-icon-bg: #7c3aed20;
+}
+
+.bp-req-page__heading {
+  margin: 0;
+  font-size: 1.1rem;
+  font-weight: 800;
+  color: var(--text-main, #0f172a);
+  line-height: 1.25;
+}
+
+.bp-req-page__subheading {
+  color: var(--text-secondary, #64748b);
+  font-size: 0.78rem;
+}
+
+.bp-req-page .bp-req-page__hero {
+  border-color: var(--bp-req-border);
+  padding: 0.875rem 1.1rem;
+}
+
+.bp-req-page .bp-req-page__hero-icon {
+  background: var(--bp-req-icon-bg);
+  color: var(--tp-color);
+  width: 40px;
+  height: 40px;
+}
+
+.bp-req-page .bp-req-page__hero-title {
+  font-size: 0.9rem;
+}
+
+.bp-req-page .bp-req-page__hero-desc {
+  font-size: 0.75rem;
+}
+
+.bp-req-page .bp-req-page__badge {
+  font-size: 0.68rem;
+}
+
+.bp-req-page .bp-req-page__tabs {
+  gap: 0.35rem;
+  padding-bottom: 0.25rem;
+  margin-top: -12px;
+}
+
+.bp-req-page .bp-req-page__tab {
+  font-size: 0.74rem;
+  padding: 0.38rem 0.78rem;
+}
+
+.bp-req-page .bp-req-page__tab.tp-tab--active {
+  background: var(--tp-color);
+}
+
+.bp-req-page .bp-req-page__card-header-icon {
+  background: var(--bp-req-icon-bg);
+  color: var(--tp-color);
+}
+
+.bp-req-page .bp-req-page__card-title {
+  font-size: 0.78rem;
+}
+
+.bp-req-page .bp-req-page__cost-pill {
+  color: var(--tp-color);
+  background-color: var(--tp-accent-bg);
+}
+
+.bp-req-page .bp-req-page__summary-body {
+  padding: 0.875rem 1rem;
+}
+
+.bp-req-page .bp-req-page__info-icon {
+  width: 26px;
+  height: 26px;
+}
+
+.bp-req-page .bp-req-page__info-label {
+  font-size: 0.65rem;
+}
+
+.bp-req-page .bp-req-page__info-value {
+  font-size: 0.82rem;
+}
+
+.bp-req-page .bp-req-page__info-value--accent {
+  color: var(--tp-color);
+}
+
+.bp-req-page__actions {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  margin-top: 0.875rem;
+}

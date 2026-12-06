@@ -30,6 +30,7 @@ import {
   Save
 } from 'lucide-react';
 import '../styles/SolicitudDocumentPreviewModal.css';
+import { Divider } from '@/shared/presentation/components/divider/Divider';
 
 // ─── Module-level constants ────────────────────────────────────────────────────
 
@@ -119,489 +120,495 @@ const SolicitudDocumentPreviewModalContent: React.FC<
   onValidationSuccess,
   initialActiveId
 }) => {
-  const { user } = useAuth();
-  const [activeIdx, setActiveIdx] = useState<number>(() => {
-    if (initialActiveId) {
-      const idx = documentos.findIndex((d) => d.id === initialActiveId);
-      if (idx !== -1) return idx;
-    }
-    return 0;
-  });
-  const [isSaving, setIsSaving] = useState(false);
-
-  const safeActiveIdx = Math.min(activeIdx, Math.max(documentos.length - 1, 0));
-  const doc = documentos[safeActiveIdx] ?? null;
-
-  // ── Document preview & download (delegated to dedicated hooks) ───────────────
-
-  const {
-    blobUrl: previewBlobUrl,
-    mimeType: previewMimeType,
-    loading: loadingPreview,
-    error: previewError
-  } = useDocumentPreview(doc?.id, doc?.url);
-
-  const { download, isDownloading } = useDocumentDownload();
-
-  const isPdf = previewMimeType?.includes('pdf') ?? false;
-  const isImage = previewMimeType?.startsWith('image/') ?? false;
-
-  const tipoLabel =
-    TIPO_DOC_LABELS[Number(doc?.tipodocumento)] ??
-    `Documento tipo ${doc?.tipodocumento}`;
-
-  const handleDownload = (e: React.MouseEvent) => {
-    e.preventDefault();
-    if (!doc) return;
-    const filename =
-      TIPO_DOC_LABELS[Number(doc.tipodocumento)] ?? `Documento-${doc.id}`;
-    download(doc.id, doc.url, filename);
-  };
-
-  // ── Validation decisions (local state, analyst-only) ─────────────────────────
-
-  const [localDecisions, setLocalDecisions] = useState<
-    Record<string, DecisionEntry>
-  >(() => {
-    const initial: Record<string, DecisionEntry> = {};
-    documentos.forEach((d) => {
-      initial[d.id] = {
-        status: mapDbStatusToDecision(d.estadoValidacion),
-        observation: d.observacion || ''
-      };
+    const { user } = useAuth();
+    const [activeIdx, setActiveIdx] = useState<number>(() => {
+      if (initialActiveId) {
+        const idx = documentos.findIndex((d) => d.id === initialActiveId);
+        if (idx !== -1) return idx;
+      }
+      return 0;
     });
-    return initial;
-  });
+    const [isSaving, setIsSaving] = useState(false);
 
-  const isAnalyst = useMemo(() => {
-    return (
-      user?.roles?.some((role) => {
-        const roleName = typeof role === 'string' ? role : role.name;
-        const upper = roleName.toUpperCase();
-        return (
-          upper === 'ADMINISTRADOR COMERCIAL' ||
-          upper === 'SUPER ADMINISTRADOR' ||
-          upper === 'INSPECTOR MICRO MEDICION'
-        );
-      }) ?? false
-    );
-  }, [user]);
+    const safeActiveIdx = Math.min(activeIdx, Math.max(documentos.length - 1, 0));
+    const doc = documentos[safeActiveIdx] ?? null;
 
-  const hasChanges = useMemo(() => {
-    return documentos.some((d) => {
-      const dec = localDecisions[d.id];
-      if (!dec) return false;
-      const expected = mapDbStatusToDecision(d.estadoValidacion);
+    // ── Document preview & download (delegated to dedicated hooks) ───────────────
+
+    const {
+      blobUrl: previewBlobUrl,
+      mimeType: previewMimeType,
+      loading: loadingPreview,
+      error: previewError
+    } = useDocumentPreview(doc?.id, doc?.url);
+
+    const { download, isDownloading } = useDocumentDownload();
+
+    const isPdf = previewMimeType?.includes('pdf') ?? false;
+    const isImage = previewMimeType?.startsWith('image/') ?? false;
+
+    const tipoLabel =
+      TIPO_DOC_LABELS[Number(doc?.tipodocumento)] ??
+      `Documento tipo ${doc?.tipodocumento}`;
+
+    const handleDownload = (e: React.MouseEvent) => {
+      e.preventDefault();
+      if (!doc) return;
+      const filename =
+        TIPO_DOC_LABELS[Number(doc.tipodocumento)] ?? `Documento-${doc.id}`;
+      download(doc.id, doc.url, filename);
+    };
+
+    // ── Validation decisions (local state, analyst-only) ─────────────────────────
+
+    const [localDecisions, setLocalDecisions] = useState<
+      Record<string, DecisionEntry>
+    >(() => {
+      const initial: Record<string, DecisionEntry> = {};
+      documentos.forEach((d) => {
+        initial[d.id] = {
+          status: mapDbStatusToDecision(d.estadoValidacion),
+          observation: d.observacion || ''
+        };
+      });
+      return initial;
+    });
+
+    const isAnalyst = useMemo(() => {
       return (
-        dec.status !== expected || dec.observation !== (d.observacion || '')
-      );
-    });
-  }, [documentos, localDecisions]);
-
-  const hasErrors = useMemo(() => {
-    return Object.values(localDecisions).some(
-      (dec) => dec.status === 'RECHAZADO' && !dec.observation.trim()
-    );
-  }, [localDecisions]);
-
-  const hasPending = useMemo(() => {
-    return Object.values(localDecisions).some(
-      (dec) => dec.status === 'PENDIENTE'
-    );
-  }, [localDecisions]);
-
-  const validateUseCase = useMemo(
-    () => new ValidateDocumentsUseCase(new SolicitudRepositoryImpl()),
-    []
-  );
-
-  // ── Decision handlers ─────────────────────────────────────────────────────────
-
-  const handleStatusChange = (status: 'APROBADO' | 'RECHAZADO') => {
-    if (!doc) return;
-    setLocalDecisions((prev) => ({
-      ...prev,
-      [doc.id]: { ...prev[doc.id], status }
-    }));
-  };
-
-  const handleObservationChange = (observation: string) => {
-    if (!doc) return;
-    setLocalDecisions((prev) => ({
-      ...prev,
-      [doc.id]: { ...prev[doc.id], observation }
-    }));
-  };
-
-  const handleQuickObs = (text: string) => {
-    if (!doc) return;
-    setLocalDecisions((prev) => ({
-      ...prev,
-      [doc.id]: { ...prev[doc.id], observation: text }
-    }));
-  };
-
-  const handleSaveValidation = async () => {
-    if (!hasChanges || hasErrors || hasPending || isSaving || !user?.userId) {
-      return;
-    }
-
-    setIsSaving(true);
-    try {
-      const payloadDecisions = Object.entries(localDecisions).map(
-        ([id, dec]) => ({
-          documentId: id,
-          validationStatus: dec.status as 'APROBADO' | 'RECHAZADO',
-          observation: dec.observation.trim() || undefined
-        })
-      );
-
-      await validateUseCase.execute(solicitudId, payloadDecisions, user.userId);
-
-      MessageToastCustom(
-        'success',
-        'Éxito',
-        'La validación de documentos ha sido guardada correctamente.'
-      );
-
-      onValidationSuccess?.();
-      onClose();
-    } catch (err) {
-      const error = err as Error;
-      console.error(
-        '[SolicitudDocumentPreviewModal] Error saving validation:',
-        error
-      );
-      MessageToastCustom(
-        'error',
-        'Error',
-        error.message || 'No se pudo guardar la validación de los documentos.'
-      );
-    } finally {
-      setIsSaving(false);
-    }
-  };
-
-  if (!doc) return null;
-
-  const activeDecision: DecisionEntry = localDecisions[doc.id] ?? {
-    status: 'PENDIENTE',
-    observation: ''
-  };
-
-  const activeEstadoCfg =
-    ESTADO_VALIDACION_CONFIG[activeDecision.status] ||
-    ESTADO_VALIDACION_CONFIG.PENDIENTE;
-
-  return (
-    <div className="sdp-layout">
-      {/* ── Sidebar: document list ── */}
-      <div className="sdp-sidebar">
-        <p className="sdp-sidebar-title">
-          {documentos.length} documento{documentos.length !== 1 ? 's' : ''}
-        </p>
-        {documentos.map((d, idx) => {
-          const label =
-            TIPO_DOC_LABELS[Number(d.tipodocumento)] ?? `Doc. ${idx + 1}`;
-          const expectedStatus = mapDbStatusToDecision(d.estadoValidacion);
-          const localDec = localDecisions[d.id] ?? {
-            status: expectedStatus,
-            observation: d.observacion || ''
-          };
-          const ev =
-            ESTADO_VALIDACION_CONFIG[localDec.status] ??
-            ESTADO_VALIDACION_CONFIG.PENDIENTE;
-          const isEdited =
-            localDec.status !== expectedStatus ||
-            localDec.observation !== (d.observacion || '');
-
+        user?.roles?.some((role) => {
+          const roleName = typeof role === 'string' ? role : role.name;
+          const upper = roleName.toUpperCase();
           return (
-            <button
-              key={d.id}
-              type="button"
-              className={`sdp-doc-item${idx === safeActiveIdx ? ' sdp-doc-item--active' : ''}`}
-              onClick={() => setActiveIdx(idx)}
-            >
-              <div className="sdp-doc-item-header">
-                <div className="sdp-doc-item-title">
-                  <FileText size={15} style={{ flexShrink: 0 }} />
-                  <span className="sdp-doc-name">{label}</span>
-                </div>
-                {isEdited && (
-                  <span
-                    className="sdp-edited-dot"
-                    title="Cambios sin guardar"
-                  />
-                )}
-              </div>
-              <span
-                className="sdp-doc-estado"
-                style={{ color: ev.color, background: ev.bg }}
-              >
-                {ev.icon} {ev.label}
-              </span>
-            </button>
+            upper === 'ADMINISTRADOR COMERCIAL' ||
+            upper === 'SUPER ADMINISTRADOR' ||
+            upper === 'INSPECTOR MICRO MEDICION'
           );
-        })}
-      </div>
+        }) ?? false
+      );
+    }, [user]);
 
-      {/* ── Preview area ── */}
-      <div className="sdp-preview">
-        {/* Metadata bar */}
-        <div className="sdp-meta-bar">
-          <span className="sdp-meta-tipo">{tipoLabel}</span>
+    const hasChanges = useMemo(() => {
+      return documentos.some((d) => {
+        const dec = localDecisions[d.id];
+        if (!dec) return false;
+        const expected = mapDbStatusToDecision(d.estadoValidacion);
+        return (
+          dec.status !== expected || dec.observation !== (d.observacion || '')
+        );
+      });
+    }, [documentos, localDecisions]);
 
-          <span
-            className="sdp-meta-estado"
-            style={{
-              color: activeEstadoCfg.color,
-              background: activeEstadoCfg.bg,
-              border: `1px solid ${activeEstadoCfg.color}40`
-            }}
-          >
-            {activeEstadoCfg.icon} {activeEstadoCfg.label}
-          </span>
+    const hasErrors = useMemo(() => {
+      return Object.values(localDecisions).some(
+        (dec) => dec.status === 'RECHAZADO' && !dec.observation.trim()
+      );
+    }, [localDecisions]);
 
-          <div className="sdp-meta-actions">
-            <Button
-              type="button"
-              onClick={handleDownload}
-              title="Descargar"
-              disabled={isDownloading}
-              size="xs"
+    const hasPending = useMemo(() => {
+      return Object.values(localDecisions).some(
+        (dec) => dec.status === 'PENDIENTE'
+      );
+    }, [localDecisions]);
+
+    const validateUseCase = useMemo(
+      () => new ValidateDocumentsUseCase(new SolicitudRepositoryImpl()),
+      []
+    );
+
+    // ── Decision handlers ─────────────────────────────────────────────────────────
+
+    const handleStatusChange = (status: 'APROBADO' | 'RECHAZADO') => {
+      if (!doc) return;
+      setLocalDecisions((prev) => ({
+        ...prev,
+        [doc.id]: { ...prev[doc.id], status }
+      }));
+    };
+
+    const handleObservationChange = (observation: string) => {
+      if (!doc) return;
+      setLocalDecisions((prev) => ({
+        ...prev,
+        [doc.id]: { ...prev[doc.id], observation }
+      }));
+    };
+
+    const handleQuickObs = (text: string) => {
+      if (!doc) return;
+      setLocalDecisions((prev) => ({
+        ...prev,
+        [doc.id]: { ...prev[doc.id], observation: text }
+      }));
+    };
+
+    const handleSaveValidation = async () => {
+      if (!hasChanges || hasErrors || hasPending || isSaving || !user?.userId) {
+        return;
+      }
+
+      setIsSaving(true);
+      try {
+        const payloadDecisions = Object.entries(localDecisions).map(
+          ([id, dec]) => ({
+            documentId: id,
+            validationStatus: dec.status as 'APROBADO' | 'RECHAZADO',
+            observation: dec.observation.trim() || undefined
+          })
+        );
+
+        await validateUseCase.execute(solicitudId, payloadDecisions, user.userId);
+
+        MessageToastCustom(
+          'success',
+          'Éxito',
+          'La validación de documentos ha sido guardada correctamente.'
+        );
+
+        onValidationSuccess?.();
+        onClose();
+      } catch (err) {
+        const error = err as Error;
+        console.error(
+          '[SolicitudDocumentPreviewModal] Error saving validation:',
+          error
+        );
+        MessageToastCustom(
+          'error',
+          'Error',
+          error.message || 'No se pudo guardar la validación de los documentos.'
+        );
+      } finally {
+        setIsSaving(false);
+      }
+    };
+
+    if (!doc) return null;
+
+    const activeDecision: DecisionEntry = localDecisions[doc.id] ?? {
+      status: 'PENDIENTE',
+      observation: ''
+    };
+
+    const activeEstadoCfg =
+      ESTADO_VALIDACION_CONFIG[activeDecision.status] ||
+      ESTADO_VALIDACION_CONFIG.PENDIENTE;
+
+    return (
+      <div className="sdp-layout">
+        {/* ── Sidebar: document list ── */}
+        <div className="sdp-sidebar">
+          <div className="sdp-sidebar-title-content">
+            <p className="sdp-sidebar-title">
+              {documentos.length} documento{documentos.length !== 1 ? 's' : ''}
+            </p>
+          </div>
+
+          <Divider thickness="thin" variant="dashed" />
+
+          {documentos.map((d, idx) => {
+            const label =
+              TIPO_DOC_LABELS[Number(d.tipodocumento)] ?? `Doc. ${idx + 1}`;
+            const expectedStatus = mapDbStatusToDecision(d.estadoValidacion);
+            const localDec = localDecisions[d.id] ?? {
+              status: expectedStatus,
+              observation: d.observacion || ''
+            };
+            const ev =
+              ESTADO_VALIDACION_CONFIG[localDec.status] ??
+              ESTADO_VALIDACION_CONFIG.PENDIENTE;
+            const isEdited =
+              localDec.status !== expectedStatus ||
+              localDec.observation !== (d.observacion || '');
+
+            return (
+              <button
+                key={d.id}
+                type="button"
+                className={`sdp-sidebar-doc-item sdp-doc-item${idx === safeActiveIdx ? ' sdp-doc-item--active' : ''}`}
+                onClick={() => setActiveIdx(idx)}
+              >
+                <div className="sdp-doc-item-header">
+                  <div className="sdp-doc-item-title">
+                    <FileText size={15} style={{ flexShrink: 0 }} />
+                    <span className="sdp-doc-name">{label}</span>
+                  </div>
+                  {isEdited && (
+                    <span
+                      className="sdp-edited-dot"
+                      title="Cambios sin guardar"
+                    />
+                  )}
+                </div>
+                <span
+                  className="sdp-doc-estado"
+                  style={{ color: ev.color, background: ev.bg }}
+                >
+                  {ev.icon} {ev.label}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+
+        {/* ── Preview area ── */}
+        <div className="sdp-preview">
+          {/* Metadata bar */}
+          <div className="sdp-meta-bar">
+            <span className="sdp-meta-tipo">{tipoLabel}</span>
+
+            <span
+              className="sdp-meta-estado"
+              style={{
+                color: activeEstadoCfg.color,
+                background: activeEstadoCfg.bg,
+                border: `1px solid ${activeEstadoCfg.color}40`
+              }}
             >
-              {isDownloading ? (
-                <Loader2 size={14} className="sdp-spinner" />
-              ) : (
-                <Download size={14} />
-              )}
-              Descargar
-            </Button>
-            {previewBlobUrl && (
+              {activeEstadoCfg.icon} {activeEstadoCfg.label}
+            </span>
+
+            <div className="sdp-meta-actions">
               <Button
                 type="button"
-                variant="ghost"
-                color="info"
+                onClick={handleDownload}
+                title="Descargar"
+                variant='dashed'
+                disabled={isDownloading}
                 size="xs"
-                title="Abrir en nueva pestaña"
-                onClick={() => window.open(previewBlobUrl, '_blank')}
               >
-                <ExternalLink size={14} /> Abrir
+                {isDownloading ? (
+                  <Loader2 size={14} className="sdp-spinner" />
+                ) : (
+                  <Download size={14} />
+                )}
+                Descargar
               </Button>
+              {previewBlobUrl && (
+                <Button
+                  type="button"
+                  variant="dashed"
+                  color="info"
+                  size="xs"
+                  title="Abrir en nueva pestaña"
+                  onClick={() => window.open(previewBlobUrl, '_blank')}
+                >
+                  <ExternalLink size={14} /> Abrir
+                </Button>
+              )}
+            </div>
+
+            {activeDecision.observation && (
+              <span className="sdp-meta-obs">
+                <AlertCircle size={12} /> {activeDecision.observation}
+              </span>
             )}
           </div>
 
-          {activeDecision.observation && (
-            <span className="sdp-meta-obs">
-              <AlertCircle size={12} /> {activeDecision.observation}
-            </span>
-          )}
-        </div>
-
-        {/* PDF / Image / fallback viewer */}
-        <div className="sdp-viewer">
-          {loadingPreview ? (
-            <div className="sdp-no-preview">
-              <Loader2
-                size={28}
-                className="sdp-spinner"
-                style={{ color: 'var(--accent)' }}
-              />
-              <p>Cargando vista previa...</p>
-            </div>
-          ) : previewBlobUrl ? (
-            isPdf ? (
-              <iframe
-                key={previewBlobUrl}
-                src={`${previewBlobUrl}#toolbar=1&navpanes=0`}
-                title={tipoLabel}
-                className="sdp-iframe"
-              />
-            ) : isImage ? (
+          {/* PDF / Image / fallback viewer */}
+          <div className="sdp-viewer">
+            {loadingPreview ? (
               <div className="sdp-no-preview">
-                <img
-                  src={previewBlobUrl}
-                  alt={tipoLabel}
-                  className="sdp-image"
+                <Loader2
+                  size={28}
+                  className="sdp-spinner"
+                  style={{ color: 'var(--accent)' }}
                 />
+                <p>Cargando vista previa...</p>
+              </div>
+            ) : previewBlobUrl ? (
+              isPdf ? (
+                <iframe
+                  key={previewBlobUrl}
+                  src={`${previewBlobUrl}#toolbar=1&navpanes=0`}
+                  title={tipoLabel}
+                  className="sdp-iframe"
+                />
+              ) : isImage ? (
+                <div className="sdp-no-preview">
+                  <img
+                    src={previewBlobUrl}
+                    alt={tipoLabel}
+                    className="sdp-image"
+                  />
+                </div>
+              ) : (
+                <div className="sdp-no-preview">
+                  <FileText size={48} style={{ color: 'var(--text-muted)' }} />
+                  <p>Vista previa no disponible para este tipo de archivo.</p>
+                  <small className="sdp-no-preview-hint">
+                    Descarga el archivo para visualizarlo.
+                  </small>
+                </div>
+              )
+            ) : previewError ? (
+              <div className="sdp-no-preview">
+                <FileText size={48} style={{ color: 'var(--text-muted)' }} />
+                <p>No se pudo cargar la vista previa.</p>
+                <small className="sdp-no-preview-hint">{previewError}</small>
               </div>
             ) : (
               <div className="sdp-no-preview">
                 <FileText size={48} style={{ color: 'var(--text-muted)' }} />
-                <p>Vista previa no disponible para este tipo de archivo.</p>
-                <small className="sdp-no-preview-hint">
-                  Descarga el archivo para visualizarlo.
-                </small>
+                <p>Vista previa no disponible para este documento.</p>
               </div>
-            )
-          ) : previewError ? (
-            <div className="sdp-no-preview">
-              <FileText size={48} style={{ color: 'var(--text-muted)' }} />
-              <p>No se pudo cargar la vista previa.</p>
-              <small className="sdp-no-preview-hint">{previewError}</small>
-            </div>
-          ) : (
-            <div className="sdp-no-preview">
-              <FileText size={48} style={{ color: 'var(--text-muted)' }} />
-              <p>Vista previa no disponible para este documento.</p>
+            )}
+          </div>
+
+          {/* Navigation arrows if multiple docs */}
+          {documentos.length > 1 && (
+            <div className="sdp-nav">
+              <button
+                type="button"
+                className="sdp-nav-btn"
+                disabled={safeActiveIdx === 0}
+                onClick={() => setActiveIdx((i) => Math.max(i - 1, 0))}
+                aria-label="Anterior"
+              >
+                <ChevronLeft size={16} />
+              </button>
+              <span className="sdp-nav-info">
+                {safeActiveIdx + 1} / {documentos.length}
+              </span>
+              <button
+                type="button"
+                className="sdp-nav-btn"
+                disabled={safeActiveIdx === documentos.length - 1}
+                onClick={() =>
+                  setActiveIdx((i) => Math.min(i + 1, documentos.length - 1))
+                }
+                aria-label="Siguiente"
+              >
+                <ChevronRight size={16} />
+              </button>
             </div>
           )}
         </div>
 
-        {/* Navigation arrows if multiple docs */}
-        {documentos.length > 1 && (
-          <div className="sdp-nav">
-            <button
-              type="button"
-              className="sdp-nav-btn"
-              disabled={safeActiveIdx === 0}
-              onClick={() => setActiveIdx((i) => Math.max(i - 1, 0))}
-              aria-label="Anterior"
-            >
-              <ChevronLeft size={16} />
-            </button>
-            <span className="sdp-nav-info">
-              {safeActiveIdx + 1} / {documentos.length}
-            </span>
-            <button
-              type="button"
-              className="sdp-nav-btn"
-              disabled={safeActiveIdx === documentos.length - 1}
-              onClick={() =>
-                setActiveIdx((i) => Math.min(i + 1, documentos.length - 1))
-              }
-              aria-label="Siguiente"
-            >
-              <ChevronRight size={16} />
-            </button>
+        {/* ── Validation Panel (Analysts only) ── */}
+        {isAnalyst && (
+          <div className="sdp-validation-panel">
+            <div className="sdp-validation-header">
+              <h4 className="sdp-validation-title">Validación de Documento</h4>
+              <p className="sdp-validation-subtitle">{tipoLabel}</p>
+            </div>
+
+            <div className="sdp-validation-form">
+              <label className="sdp-validation-label">
+                Decisión de Validación
+              </label>
+              <div className="sdp-validation-buttons">
+                <button
+                  type="button"
+                  className={`sdp-validation-btn sdp-validation-btn--approve${activeDecision.status === 'APROBADO' ? ' active' : ''}`}
+                  onClick={() => handleStatusChange('APROBADO')}
+                >
+                  <CheckCircle size={15} />
+                  <span>Aprobar</span>
+                </button>
+                <button
+                  type="button"
+                  className={`sdp-validation-btn sdp-validation-btn--reject${activeDecision.status === 'RECHAZADO' ? ' active' : ''}`}
+                  onClick={() => handleStatusChange('RECHAZADO')}
+                >
+                  <XCircle size={15} />
+                  <span>Rechazar</span>
+                </button>
+              </div>
+
+              <div className="sdp-observation-section">
+                <div className="sdp-observation-header">
+                  <label className="sdp-validation-label">
+                    Observación{' '}
+                    {activeDecision.status === 'RECHAZADO' && (
+                      <span className="sdp-required-star">*</span>
+                    )}
+                  </label>
+                  <span className="sdp-char-count">
+                    {activeDecision.observation.length} / 300
+                  </span>
+                </div>
+                <textarea
+                  className="sdp-textarea"
+                  value={activeDecision.observation}
+                  onChange={(e) => handleObservationChange(e.target.value)}
+                  placeholder={
+                    activeDecision.status === 'RECHAZADO'
+                      ? 'Explique claramente el motivo del rechazo (obligatorio)...'
+                      : 'Añada una observación opcional...'
+                  }
+                  maxLength={300}
+                />
+
+                {/* Quick observation templates */}
+                <div className="sdp-quick-obs">
+                  <span className="sdp-quick-obs-title">Plantillas rápidas:</span>
+                  <div className="sdp-quick-obs-tags">
+                    {QUICK_OBSERVATIONS.map((obsText) => (
+                      <button
+                        key={obsText}
+                        type="button"
+                        className="sdp-quick-tag"
+                        onClick={() => handleQuickObs(obsText)}
+                      >
+                        {obsText}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Panel Footer: Save and summary */}
+            <div className="sdp-validation-footer">
+              <div className="sdp-validation-summary">
+                {hasChanges ? (
+                  <span className="sdp-summary-text">
+                    Tiene cambios pendientes por guardar.
+                  </span>
+                ) : (
+                  <span className="sdp-summary-text sdp-summary-text--empty">
+                    No hay cambios sin guardar.
+                  </span>
+                )}
+                {hasErrors && (
+                  <span className="sdp-error-text">
+                    * Ingrese observación para los documentos rechazados.
+                  </span>
+                )}
+                {hasPending && (
+                  <span className="sdp-error-text">
+                    * Debe validar todos los documentos.
+                  </span>
+                )}
+              </div>
+
+              <Button
+                type="button"
+                disabled={!hasChanges || hasErrors || hasPending || isSaving}
+                onClick={handleSaveValidation}
+                leftIcon={<Save size={15} />}
+                variant="dashed"
+                isLoading={isSaving}
+                color="primary"
+                size="xs"
+                fullWidth
+              >
+                {isSaving ? (
+                  <div className="sdp-saving-label">
+                    <Loader2 className="sdp-spinner" size={15} />
+                    <span>Guardando...</span>
+                  </div>
+                ) : (
+                  <span>Guardar Validación</span>
+                )}
+              </Button>
+            </div>
           </div>
         )}
       </div>
-
-      {/* ── Validation Panel (Analysts only) ── */}
-      {isAnalyst && (
-        <div className="sdp-validation-panel">
-          <div className="sdp-validation-header">
-            <h4 className="sdp-validation-title">Validación de Documento</h4>
-            <p className="sdp-validation-subtitle">{tipoLabel}</p>
-          </div>
-
-          <div className="sdp-validation-form">
-            <label className="sdp-validation-label">
-              Decisión de Validación
-            </label>
-            <div className="sdp-validation-buttons">
-              <button
-                type="button"
-                className={`sdp-validation-btn sdp-validation-btn--approve${activeDecision.status === 'APROBADO' ? ' active' : ''}`}
-                onClick={() => handleStatusChange('APROBADO')}
-              >
-                <CheckCircle size={15} />
-                <span>Aprobar</span>
-              </button>
-              <button
-                type="button"
-                className={`sdp-validation-btn sdp-validation-btn--reject${activeDecision.status === 'RECHAZADO' ? ' active' : ''}`}
-                onClick={() => handleStatusChange('RECHAZADO')}
-              >
-                <XCircle size={15} />
-                <span>Rechazar</span>
-              </button>
-            </div>
-
-            <div className="sdp-observation-section">
-              <div className="sdp-observation-header">
-                <label className="sdp-validation-label">
-                  Observación{' '}
-                  {activeDecision.status === 'RECHAZADO' && (
-                    <span className="sdp-required-star">*</span>
-                  )}
-                </label>
-                <span className="sdp-char-count">
-                  {activeDecision.observation.length} / 300
-                </span>
-              </div>
-              <textarea
-                className="sdp-textarea"
-                value={activeDecision.observation}
-                onChange={(e) => handleObservationChange(e.target.value)}
-                placeholder={
-                  activeDecision.status === 'RECHAZADO'
-                    ? 'Explique claramente el motivo del rechazo (obligatorio)...'
-                    : 'Añada una observación opcional...'
-                }
-                maxLength={300}
-              />
-
-              {/* Quick observation templates */}
-              <div className="sdp-quick-obs">
-                <span className="sdp-quick-obs-title">Plantillas rápidas:</span>
-                <div className="sdp-quick-obs-tags">
-                  {QUICK_OBSERVATIONS.map((obsText) => (
-                    <button
-                      key={obsText}
-                      type="button"
-                      className="sdp-quick-tag"
-                      onClick={() => handleQuickObs(obsText)}
-                    >
-                      {obsText}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* Panel Footer: Save and summary */}
-          <div className="sdp-validation-footer">
-            <div className="sdp-validation-summary">
-              {hasChanges ? (
-                <span className="sdp-summary-text">
-                  Tiene cambios pendientes por guardar.
-                </span>
-              ) : (
-                <span className="sdp-summary-text sdp-summary-text--empty">
-                  No hay cambios sin guardar.
-                </span>
-              )}
-              {hasErrors && (
-                <span className="sdp-error-text">
-                  * Ingrese observación para los documentos rechazados.
-                </span>
-              )}
-              {hasPending && (
-                <span className="sdp-error-text">
-                  * Debe validar todos los documentos.
-                </span>
-              )}
-            </div>
-
-            <Button
-              type="button"
-              disabled={!hasChanges || hasErrors || hasPending || isSaving}
-              onClick={handleSaveValidation}
-              leftIcon={<Save size={15} />}
-              variant="dashed"
-              isLoading={isSaving}
-              color="primary"
-              size="sm"
-              fullWidth
-            >
-              {isSaving ? (
-                <div className="sdp-saving-label">
-                  <Loader2 className="sdp-spinner" size={15} />
-                  <span>Guardando...</span>
-                </div>
-              ) : (
-                <span>Guardar Validación</span>
-              )}
-            </Button>
-          </div>
-        </div>
-      )}
-    </div>
-  );
-};
+    );
+  };
 
 // ─── Component ─────────────────────────────────────────────────────────────────
 

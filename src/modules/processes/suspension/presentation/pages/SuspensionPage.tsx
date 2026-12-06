@@ -3,12 +3,24 @@
  * SCROLL: solo requisitos. STICKY: title+hero (izq) y resumen+soporte (der).
  */
 import React, { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { PageLayout } from '@/shared/presentation/components/Layout/PageLayout';
+import { Button } from '@/shared/presentation/components/Button/Button';
 import { TramiteRequisitosList } from '@/shared/presentation/components/TramiteRequisitosList';
 import { GetSuspensionRequisitosUseCase } from '../../application/usecases/GetSuspensionRequisitosUseCase';
 import { SuspensionRepositoryImpl } from '../../infrastructure/repositories/SuspensionRepositoryImpl';
 import type { Suspension } from '../../domain/models/Suspension';
-import { XCircle, Clock, DollarSign, FileText, AlertCircle } from 'lucide-react';
+import {
+  XCircle,
+  Clock,
+  DollarSign,
+  FileText,
+  AlertCircle,
+  FilePlus2,
+  List,
+  Zap,
+  History,
+} from 'lucide-react';
 import { SupportContactCard } from '@/modules/tramites/presentation/components/SupportContactCard';
 import '@/shared/presentation/components/TramiteRequisitosList/TramiteProcedurePage.css';
 
@@ -17,6 +29,7 @@ const useCase = new GetSuspensionRequisitosUseCase(repo);
 const COLOR = '#ef4444';
 
 export const SuspensionPage: React.FC = () => {
+  const navigate = useNavigate();
   const [data, setData] = useState<Suspension | null>(null);
   useEffect(() => { useCase.execute().then(setData); }, []);
 
@@ -81,9 +94,47 @@ export const SuspensionPage: React.FC = () => {
                     </div>
                   ))}
                 </div>
-                <p style={{ fontSize: '0.72rem', color: 'var(--text-muted)', marginTop: '0.875rem', textAlign: 'center', fontStyle: 'italic' }}>
-                  Trámite presencial en Ventanillas EPAA-AA
-                </p>
+                <div
+                  style={{
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: '0.5rem',
+                    marginTop: '0.9rem',
+                  }}
+                >
+                  <Button
+                    size="xs"
+                    variant="dashed"
+                    onClick={() => navigate('/suspension-process/new')}
+                    leftIcon={<FilePlus2 size={14} />}
+                  >
+                    Nueva Solicitud de Suspensión
+                  </Button>
+                  <Button
+                    size="xs"
+                    variant="dashed"
+                    onClick={() => navigate('/suspension-process/list')}
+                    leftIcon={<List size={14} />}
+                  >
+                    Gestionar Solicitudes
+                  </Button>
+                  <Button
+                    size="xs"
+                    variant="dashed"
+                    onClick={() => navigate('/suspension-process/direct')}
+                    leftIcon={<Zap size={14} />}
+                  >
+                    Suspensión Directa
+                  </Button>
+                  <Button
+                    size="xs"
+                    variant="dashed"
+                    onClick={() => navigate('/suspension-process/kardex')}
+                    leftIcon={<History size={14} />}
+                  >
+                    Kardex de Suspensiones
+                  </Button>
+                </div>
               </div>
             </div>
             <div className="tp-support-small"><SupportContactCard /></div>

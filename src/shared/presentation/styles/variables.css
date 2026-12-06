@@ -34,6 +34,25 @@
   --border-color: #e2e8f0; /* Slate 200 */
   --border-hover: #cbd5e1; /* Slate 300 */
 
+  /* Interactive Hover Gradient & Glow (Light Mode) */
+  --hover-gradient: linear-gradient(
+    90deg,
+    rgba(6, 182, 212, 0.12) 0%,
+    rgba(59, 130, 246, 0.14) 55%,
+    rgba(99, 102, 241, 0.1) 100%
+  );
+  --hover-gradient-strong: linear-gradient(
+    90deg,
+    rgba(6, 182, 212, 0.18) 0%,
+    rgba(59, 130, 246, 0.2) 55%,
+    rgba(99, 102, 241, 0.16) 100%
+  );
+  --hover-gradient-border: rgba(59, 130, 246, 0.42);
+  --hover-gradient-shadow:
+    0 6px 20px -4px rgba(59, 130, 246, 0.18),
+    0 2px 8px -2px rgba(6, 182, 212, 0.14),
+    inset 0 1px 0 rgba(255, 255, 255, 0.75);
+
   --text-main: #0f172a; /* Slate 900 */
   --text-primary: #0f172a; /* Slate 900 */
   --text-secondary: #475569; /* Slate 600 */
@@ -170,6 +189,25 @@
 
   --border-color: #1e293b; /* Slate 800 - Subtle border */
   --border-hover: #334155; /* Slate 700 - Hover border */
+
+  /* Interactive Hover Gradient & Glow (Dark Mode) */
+  --hover-gradient: linear-gradient(
+    90deg,
+    rgba(95, 239, 255, 0.14) 0%,
+    rgba(123, 162, 254, 0.18) 55%,
+    rgba(99, 102, 241, 0.13) 100%
+  );
+  --hover-gradient-strong: linear-gradient(
+    90deg,
+    rgba(95, 239, 255, 0.2) 0%,
+    rgba(123, 162, 254, 0.25) 55%,
+    rgba(99, 102, 241, 0.18) 100%
+  );
+  --hover-gradient-border: rgba(95, 239, 255, 0.42);
+  --hover-gradient-shadow:
+    0 8px 24px -6px rgba(56, 189, 248, 0.28),
+    0 2px 10px -2px rgba(123, 162, 254, 0.22),
+    inset 0 1px 0 rgba(148, 235, 255, 0.18);
   --surface-subtle: #1e293b; /* Slate 800 */
   --surface-hover: #1e293b; /* Slate 800 */
   --surface: #0f172a; /* Slate 900 */

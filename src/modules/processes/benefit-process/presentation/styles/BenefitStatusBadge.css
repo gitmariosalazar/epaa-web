@@ -1,0 +1,84 @@
+/* BenefitStatusBadge.css — Estilos para badges de estado, modalidad, documento y registro */
+.bp-pill.bp-badge--default {
+  color: #64748b;
+  background-color: rgba(100, 116, 139, 0.14);
+}
+
+/* Estados de solicitud */
+.bp-pill.bp-status-badge--draft {
+  color: #64748b;
+  background-color: rgba(100, 116, 139, 0.14);
+}
+
+.bp-pill.bp-status-badge--docs-submitted {
+  color: #2563eb;
+  background-color: rgba(37, 99, 235, 0.14);
+}
+
+.bp-pill.bp-status-badge--docs-rejected {
+  color: #dc2626;
+  background-color: rgba(220, 38, 38, 0.14);
+}
+
+.bp-pill.bp-status-badge--docs-approved {
+  color: #0891b2;
+  background-color: rgba(8, 145, 178, 0.14);
+}
+
+.bp-pill.bp-status-badge--suministro-activo {
+  color: #059669;
+  background-color: rgba(5, 150, 105, 0.16);
+}
+
+.bp-pill.bp-status-badge--anulada {
+  color: #6b7280;
+  background-color: rgba(107, 114, 128, 0.16);
+}
+
+/* Modalidades de beneficio */
+.bp-pill.bp-type-badge--tercera-edad {
+  color: #059669;
+  background-color: rgba(16, 185, 129, 0.14);
+}
+
+.bp-pill.bp-type-badge--discapacidad {
+  color: #7c3aed;
+  background-color: rgba(139, 92, 246, 0.14);
+}
+
+/* Estados de documento */
+.bp-pill.bp-doc-badge--aprobado {
+  color: #059669;
+  background-color: rgba(5, 150, 105, 0.14);
+}
+
+.bp-pill.bp-doc-badge--rechazado {
+  color: #dc2626;
+  background-color: rgba(220, 38, 38, 0.14);
+}
+
+.bp-pill.bp-doc-badge--cargado {
+  color: #2563eb;
+  background-color: rgba(37, 99, 235, 0.14);
+}
+
+.bp-pill.bp-doc-badge--pendiente {
+  color: #d97706;
+  background-color: rgba(217, 119, 6, 0.14);
+}
+
+/* Estados de registro en padrón */
+.bp-pill.bp-record-badge--activo {
+  color: #059669;
+  background-color: rgba(5, 150, 105, 0.16);
+}
+
+.bp-pill.bp-record-badge--revocado {
+  color: #dc2626;
+  background-color: rgba(220, 38, 38, 0.14);
+}
+
+.bp-pill.bp-record-badge--vencido {
+  color: #d97706;
+  background-color: rgba(217, 119, 6, 0.14);
+}

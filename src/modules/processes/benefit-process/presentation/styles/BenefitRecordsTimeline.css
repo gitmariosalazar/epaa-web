@@ -1,0 +1,32 @@
+/* BenefitRecordsTimeline.css — Estilos del historial de beneficios de la acometida */
+.bp-timeline-item.bp-records-timeline__item--discapacidad {
+  border-left-color: #7c3aed;
+}
+
+.bp-timeline-item.bp-records-timeline__item--tercera-edad {
+  border-left-color: #059669;
+}
+
+.bp-timeline-item.bp-records-timeline__item--inactive {
+  border-left-color: #94a3b8;
+}
+
+.bp-records-timeline__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.bp-records-timeline__title-group {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  flex-wrap: wrap;
+}
+
+.bp-records-timeline__meta-icon {
+  vertical-align: middle;
+  margin-right: 4px;
+}

@@ -1,0 +1,24 @@
+/* BenefitRecordsPage.css — Estilos de la página de padrón e historial de beneficios */
+.bp-records__filter--type {
+  min-width: 180px;
+}
+
+.bp-records__filter--status {
+  min-width: 160px;
+}
+
+.bp-records__filter--connection {
+  min-width: 190px;
+}
+
+.bp-records__filter--client {
+  min-width: 180px;
+}
+
+.bp-card__body.bp-records__table-body {
+  padding: 0;
+}
+
+.bp-records__client-name {
+  font-weight: 600;
+}

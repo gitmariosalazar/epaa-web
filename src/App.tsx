@@ -32,6 +32,8 @@ import { VersionChecker } from '@/shared/presentation/components/VersionChecker/
 import { TramitesProvider } from '@/modules/tramites/presentation/context/TramitesContext';
 import { SolicitudesProvider } from '@/modules/processes/solicitudes/presentation/context/SolicitudesContext';
 import { OwnerProcessProvider } from '@/modules/processes/owner-process/presentation/context/OwnerProcessContext';
+import { SuspensionProcessProvider } from '@/modules/processes/suspension/presentation/context/SuspensionProcessContext';
+import { BenefitProcessProvider } from '@/modules/processes/benefit-process/presentation/context/BenefitProcessContext';
 import { NetworkOperationsProvider } from '@/modules/network-operations/presentation/context/NetworkOperationsContext';
 import { IncidentProvider } from '@/modules/incidents/presentation/context/IncidentContext';
 import { CircularProgress } from './shared/presentation/components/CircularProgress';
@@ -286,15 +288,60 @@ const SuspensionPage = lazyNamed(
     import('@/modules/processes/suspension/presentation/pages/SuspensionPage'),
   'SuspensionPage'
 );
-const BeneficioTerceraEdadPage = lazyNamed(
+const SuspensionRequestsListPage = lazyNamed(
   () =>
-    import('@/modules/processes/beneficio-tercera-edad/presentation/pages/BeneficioTerceraEdadPage'),
-  'BeneficioTerceraEdadPage'
+    import('@/modules/processes/suspension/presentation/pages/SuspensionRequestsListPage'),
+  'SuspensionRequestsListPage'
 );
-const BeneficioDiscapacidadPage = lazyNamed(
+const SuspensionNewRequestPage = lazyNamed(
   () =>
-    import('@/modules/processes/beneficio-discapacidad/presentation/pages/BeneficioDiscapacidadPage'),
-  'BeneficioDiscapacidadPage'
+    import('@/modules/processes/suspension/presentation/pages/SuspensionNewRequestPage'),
+  'SuspensionNewRequestPage'
+);
+const SuspensionRequestDetailPage = lazyNamed(
+  () =>
+    import('@/modules/processes/suspension/presentation/pages/SuspensionRequestDetailPage'),
+  'SuspensionRequestDetailPage'
+);
+const DirectSuspensionPage = lazyNamed(
+  () =>
+    import('@/modules/processes/suspension/presentation/pages/DirectSuspensionPage'),
+  'DirectSuspensionPage'
+);
+const SuspensionKardexPage = lazyNamed(
+  () =>
+    import('@/modules/processes/suspension/presentation/pages/SuspensionKardexPage'),
+  'SuspensionKardexPage'
+);
+const BenefitRequestsListPage = lazyNamed(
+  () =>
+    import('@/modules/processes/benefit-process/presentation/pages/BenefitRequestsListPage'),
+  'BenefitRequestsListPage'
+);
+const BenefitNewRequestPage = lazyNamed(
+  () =>
+    import('@/modules/processes/benefit-process/presentation/pages/BenefitNewRequestPage'),
+  'BenefitNewRequestPage'
+);
+const BenefitRequestDetailPage = lazyNamed(
+  () =>
+    import('@/modules/processes/benefit-process/presentation/pages/BenefitRequestDetailPage'),
+  'BenefitRequestDetailPage'
+);
+const DirectBenefitPage = lazyNamed(
+  () =>
+    import('@/modules/processes/benefit-process/presentation/pages/DirectBenefitPage'),
+  'DirectBenefitPage'
+);
+const BenefitRecordsPage = lazyNamed(
+  () =>
+    import('@/modules/processes/benefit-process/presentation/pages/BenefitRecordsPage'),
+  'BenefitRecordsPage'
+);
+const BenefitRequirementsPage = lazyNamed(
+  () =>
+    import('@/modules/processes/benefit-process/presentation/pages/BenefitRequirementsPage'),
+  'BenefitRequirementsPage'
 );
 const SolicitudNuevaPage = lazyNamed(
   () =>
@@ -936,6 +983,84 @@ function App() {
                         }
                       />
 
+                      {/* Módulo de Suspensión de Servicio Temporal y Definitiva (Trámite 7) */}
+                      <Route
+                        path="/suspension-process/*"
+                        element={
+                          <SuspensionProcessProvider>
+                            <Routes>
+                              <Route
+                                index
+                                element={
+                                  <Navigate to="/suspension-process/list" replace />
+                                }
+                              />
+                              <Route
+                                path="list"
+                                element={<SuspensionRequestsListPage />}
+                              />
+                              <Route
+                                path="new"
+                                element={<SuspensionNewRequestPage />}
+                              />
+                              <Route
+                                path="requests/:requestId"
+                                element={<SuspensionRequestDetailPage />}
+                              />
+                              <Route
+                                path="direct"
+                                element={<DirectSuspensionPage />}
+                              />
+                              <Route
+                                path="kardex"
+                                element={<SuspensionKardexPage />}
+                              />
+                            </Routes>
+                          </SuspensionProcessProvider>
+                        }
+                      />
+
+                      {/* Módulo de Beneficios Sociales: Tercera Edad (Trámite 5) y Discapacidad (Trámite 6) */}
+                      <Route
+                        path="/benefit-process/*"
+                        element={
+                          <BenefitProcessProvider>
+                            <Routes>
+                              <Route
+                                index
+                                element={
+                                  <Navigate to="/benefit-process/list" replace />
+                                }
+                              />
+                              <Route
+                                path="list"
+                                element={<BenefitRequestsListPage />}
+                              />
+                              <Route
+                                path="new"
+                                element={<BenefitNewRequestPage />}
+                              />
+                              <Route
+                                path="requests/:requestId"
+                                element={<BenefitRequestDetailPage />}
+                              />
+                              <Route
+                                path="direct"
+                                element={<DirectBenefitPage />}
+                              />
+                              <Route
+                                path="records"
+                                element={<BenefitRecordsPage />}
+                              />
+                              <Route
+                                path="requirements"
+                                element={<BenefitRequirementsPage />}
+                              />
+                            </Routes>
+                          </BenefitProcessProvider>
+                        }
+                      />
+
                       {/* Módulo de Requisitos por Trámite (Procedures) */}
                       <Route
                         path="/procedures/cambio-titular"
@@ -946,12 +1071,28 @@ function App() {
                         element={<SuspensionPage />}
                       />
                       <Route
+                        path="/procedures/benefits"
+                        element={
+                          <BenefitProcessProvider>
+                            <BenefitRequirementsPage />
+                          </BenefitProcessProvider>
+                        }
+                      />
+                      <Route
                         path="/procedures/tercera-edad"
-                        element={<BeneficioTerceraEdadPage />}
+                        element={
+                          <BenefitProcessProvider>
+                            <BenefitRequirementsPage initialType="TERCERA_EDAD" />
+                          </BenefitProcessProvider>
+                        }
                       />
                       <Route
                         path="/procedures/discapacidad"
-                        element={<BeneficioDiscapacidadPage />}
+                        element={
+                          <BenefitProcessProvider>
+                            <BenefitRequirementsPage initialType="DISCAPACIDAD" />
+                          </BenefitProcessProvider>
+                        }
                       />
                       <Route
                         path="/procedures/acometidas"

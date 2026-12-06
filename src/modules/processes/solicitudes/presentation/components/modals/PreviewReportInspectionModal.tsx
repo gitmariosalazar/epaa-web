@@ -48,7 +48,7 @@ export const PreviewReportInspectionModal: React.FC<PreviewReportInspectionModal
       if (tipoOrden === 'INSPECCION') {
         const data = await repository.getWorkOrderInspectionDetailByOrderCodeOrRequestNumber(orderCode);
         if (!data) throw new Error('No se encontró el reporte de inspección');
-        
+
         let requestByClient = null;
         if (data.request?.requestNumber) {
           requestByClient = await solicitudRepository.getRequestDetailByRequestIdOrNumber(data.request.requestNumber);
@@ -61,7 +61,7 @@ export const PreviewReportInspectionModal: React.FC<PreviewReportInspectionModal
       } else if (tipoOrden === 'INSTALACION') {
         const data = await repository.getWorkOrderInstallationDetailByOrderCodeOrRequestNumber(orderCode);
         if (!data) throw new Error('No se encontró el reporte de instalación');
-        
+
         let requestByClient = null;
         if (data.request?.requestNumber) {
           requestByClient = await solicitudRepository.getRequestDetailByRequestIdOrNumber(data.request.requestNumber);
@@ -121,7 +121,7 @@ export const PreviewReportInspectionModal: React.FC<PreviewReportInspectionModal
           <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', flex: 1, flexDirection: 'column', gap: '10px', color: 'var(--error)' }}>
             <AlertCircle size={32} />
             <span>{error}</span>
-            <Button variant="outline" size="sm" onClick={loadReport} color="primary">Reintentar</Button>
+            <Button variant="outline" size="xs" onClick={loadReport} color="primary">Reintentar</Button>
           </div>
         )}
 
@@ -134,12 +134,13 @@ export const PreviewReportInspectionModal: React.FC<PreviewReportInspectionModal
         )}
 
         <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px', paddingTop: '10px', borderTop: '1px solid var(--border)' }}>
-          <Button variant="outline" onClick={onClose} color="error">Cancelar</Button>
+          <Button variant="dashed" size='xs' onClick={onClose} color="error">Cancelar</Button>
           <Button
             leftIcon={<Download size={16} />}
             onClick={handleDownload}
             disabled={!previewUrl || loading}
             color="primary"
+            size='xs'
           >
             Descargar PDF
           </Button>

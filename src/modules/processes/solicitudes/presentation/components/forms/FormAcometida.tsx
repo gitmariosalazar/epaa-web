@@ -1,12 +1,15 @@
 import React from 'react';
 import { Input } from '@/shared/presentation/components/Input/Input';
 import { Select } from '@/shared/presentation/components/Input/Select';
+import type { SolicitudConnectionType } from '../../../domain/dto/submit-with-documents.request';
+import { TextArea } from '@/shared/presentation/components/TextArea/TextArea';
 
 export interface FormAcometidaData {
   parroquia: string;
   barrio: string;
   calle_principal: string;
   calle_secundaria: string;
+  tipo_acometida: SolicitudConnectionType | '';
   referencia: string;
   tipo_uso: string;
   diametro_solicitado: string;
@@ -18,6 +21,7 @@ export const INITIAL_FORM_ACOMETIDA: FormAcometidaData = {
   barrio: '',
   calle_principal: '',
   calle_secundaria: '',
+  tipo_acometida: '',
   referencia: '',
   tipo_uso: '',
   diametro_solicitado: '',
@@ -48,6 +52,7 @@ export const FormAcometida: React.FC<FormAcometidaProps> = ({ data, onChange, er
           onChange={update('barrio')}
           required
           error={errors?.barrio}
+          size='small'
         />
         <Input
           id="sol-calle-principal"
@@ -57,6 +62,7 @@ export const FormAcometida: React.FC<FormAcometidaProps> = ({ data, onChange, er
           onChange={update('calle_principal')}
           required
           error={errors?.calle_principal}
+          size='small'
         />
         <Input
           id="sol-calle-secundaria"
@@ -64,7 +70,21 @@ export const FormAcometida: React.FC<FormAcometidaProps> = ({ data, onChange, er
           placeholder="Ej: Calle Rocafuerte"
           value={data.calle_secundaria || ''}
           onChange={update('calle_secundaria')}
+          size='small'
         />
+        <Select
+          id="sol-tipo-acometida"
+          label="Tipo de Acometida"
+          required
+          value={data.tipo_acometida || ''}
+          onChange={update('tipo_acometida')}
+          size="small"
+          error={errors?.tipo_acometida}
+        >
+          <option value="">Seleccione el tipo de acometida...</option>
+          <option value="AGUA_POTABLE">Agua Potable</option>
+          <option value="ALCANTARILLADO">Alcantarillado</option>
+        </Select>
         <Input
           id="sol-referencia"
           label="Referencia"
@@ -72,6 +92,7 @@ export const FormAcometida: React.FC<FormAcometidaProps> = ({ data, onChange, er
           value={data.referencia || ''}
           onChange={update('referencia')}
           className="solicitud-grid-2__full"
+          size='small'
         />
       </div>
 
@@ -114,9 +135,8 @@ export const FormAcometida: React.FC<FormAcometidaProps> = ({ data, onChange, er
         <div className="input-component solicitud-grid-2__full">
           <label className="input__label">Observaciones Adicionales</label>
           <div className="input__container">
-            <textarea
+            <TextArea
               id="sol-observaciones"
-              className="input__field solicitud-textarea"
               placeholder="Información adicional sobre el predio o la solicitud..."
               value={data.observaciones || ''}
               onChange={update('observaciones')}

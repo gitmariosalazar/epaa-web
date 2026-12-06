@@ -94,10 +94,10 @@ export const NaturalPersonEditForm: React.FC<NaturalPersonEditFormProps> = ({
           marginTop: '1.5rem'
         }}
       >
-        <Button type="button" variant="ghost" onClick={onCancel}>
+        <Button type="button" variant="dashed" size='xs' onClick={onCancel}>
           Cancelar
         </Button>
-        <Button type="submit" variant="primary" leftIcon={<Save size={16} />}>
+        <Button type="submit" variant="primary" size='xs' leftIcon={<Save size={16} />}>
           Guardar Cambios
         </Button>
       </div>

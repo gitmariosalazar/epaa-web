@@ -1,0 +1,258 @@
+/* BenefitNewRequestPage.css — Estilos de la página de nueva solicitud de beneficio */
+.bp-card__body.bp-new-request__success-body {
+  align-items: center;
+  text-align: center;
+  padding: 2rem;
+}
+
+.bp-new-request__success-title {
+  margin: 0;
+}
+
+.bp-new-request__success-desc {
+  margin: 0;
+  color: var(--text-secondary, #64748b);
+  max-width: 520px;
+}
+
+.bp-new-request__success-actions {
+  display: flex;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+}
+
+.bp-new-request__type-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.bp-new-request__type-summary {
+  font-size: 0.8rem;
+  color: var(--text-secondary, #64748b);
+}
+
+.bp-new-request__search-field {
+  flex: 1;
+  min-width: 240px;
+}
+
+.bp-new-request__conn-hint {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--text-secondary, #64748b);
+}
+
+.bp-conn-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 0.75rem;
+}
+
+.bp-conn-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  padding: 0.9rem 1rem;
+  border-radius: 12px;
+  border: 2px solid var(--border-color, #e2e8f0);
+  background: var(--surface, #ffffff);
+  color: var(--text-main, #0f172a);
+  text-align: left;
+  cursor: pointer;
+  transition:
+    border-color 0.16s ease,
+    box-shadow 0.16s ease,
+    background 0.16s ease;
+}
+
+.bp-conn-card:hover {
+  border-color: #10b981;
+}
+
+.bp-conn-card.is-selected {
+  border-color: #10b981;
+  background: rgba(16, 185, 129, 0.08);
+  box-shadow: 0 4px 14px rgba(16, 185, 129, 0.14);
+}
+
+.bp-conn-card__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.bp-conn-card__title {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.88rem;
+  font-weight: 800;
+}
+
+.bp-conn-card__meta {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.25rem 0.6rem;
+  font-size: 0.75rem;
+  color: var(--text-secondary, #475569);
+}
+
+.bp-conn-card__address {
+  font-size: 0.75rem;
+  color: var(--text-secondary, #64748b);
+  display: flex;
+  gap: 0.3rem;
+}
+
+.bp-conn-card__address-icon {
+  flex-shrink: 0;
+}
+
+.bp-new-request__docs-progress {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  padding: 0.75rem 0.95rem;
+  border-radius: 12px;
+  border: 1px solid var(--border-color, #e2e8f0);
+  background: var(--surface-subtle, #f8fafc);
+  transition:
+    border-color 0.22s ease,
+    background-color 0.22s ease;
+}
+
+.bp-new-request__docs-progress--complete {
+  border-color: rgba(16, 185, 129, 0.45);
+  background: rgba(16, 185, 129, 0.08);
+}
+
+.bp-new-request__docs-progress-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.bp-new-request__docs-progress-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--text-secondary, #475569);
+}
+
+.bp-new-request__docs-progress--complete .bp-new-request__docs-progress-label {
+  color: #047857;
+}
+
+.bp-new-request__docs-progress-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.18rem 0.6rem;
+  border-radius: 999px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: var(--text-secondary, #475569);
+  background: var(--surface, #ffffff);
+  border: 1px solid var(--border-color, #e2e8f0);
+}
+
+.bp-new-request__docs-progress--complete .bp-new-request__docs-progress-status {
+  color: #047857;
+  background: rgba(16, 185, 129, 0.16);
+  border-color: rgba(16, 185, 129, 0.35);
+}
+
+.bp-new-request__docs-progress-bar {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 100%;
+  height: 7px;
+  border: none;
+  border-radius: 999px;
+  overflow: hidden;
+  background: var(--border-color, #e2e8f0);
+}
+
+.bp-new-request__docs-progress-bar::-webkit-progress-bar {
+  background: var(--border-color, #e2e8f0);
+  border-radius: 999px;
+}
+
+.bp-new-request__docs-progress-bar::-webkit-progress-value {
+  background: linear-gradient(90deg, #10b981, #059669);
+  border-radius: 999px;
+  transition: width 0.3s ease;
+}
+
+.bp-new-request__docs-progress-bar::-moz-progress-bar {
+  background: linear-gradient(90deg, #10b981, #059669);
+  border-radius: 999px;
+}
+
+.bp-new-request__docs-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.bp-new-request__submit-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.6rem;
+}
+
+/* Dark Mode — Progreso del expediente */
+:root.dark .bp-new-request__docs-progress--complete,
+.dark .bp-new-request__docs-progress--complete,
+[data-theme='dark'] .bp-new-request__docs-progress--complete {
+  border-color: rgba(52, 211, 153, 0.45);
+  background: rgba(16, 185, 129, 0.14);
+}
+
+:root.dark
+  .bp-new-request__docs-progress--complete
+  .bp-new-request__docs-progress-label,
+.dark
+  .bp-new-request__docs-progress--complete
+  .bp-new-request__docs-progress-label,
+[data-theme='dark']
+  .bp-new-request__docs-progress--complete
+  .bp-new-request__docs-progress-label {
+  color: #6ee7b7;
+}
+
+:root.dark
+  .bp-new-request__docs-progress--complete
+  .bp-new-request__docs-progress-status,
+.dark
+  .bp-new-request__docs-progress--complete
+  .bp-new-request__docs-progress-status,
+[data-theme='dark']
+  .bp-new-request__docs-progress--complete
+  .bp-new-request__docs-progress-status {
+  color: #6ee7b7;
+  background: rgba(16, 185, 129, 0.22);
+  border-color: rgba(52, 211, 153, 0.4);
+}
+
+:root.dark .bp-new-request__docs-progress-bar::-webkit-progress-value,
+.dark .bp-new-request__docs-progress-bar::-webkit-progress-value,
+[data-theme='dark'] .bp-new-request__docs-progress-bar::-webkit-progress-value {
+  background: linear-gradient(90deg, #34d399, #10b981);
+}
+
+:root.dark .bp-new-request__docs-progress-bar::-moz-progress-bar,
+.dark .bp-new-request__docs-progress-bar::-moz-progress-bar,
+[data-theme='dark'] .bp-new-request__docs-progress-bar::-moz-progress-bar {
+  background: linear-gradient(90deg, #34d399, #10b981);
+}

@@ -80,65 +80,65 @@ const PaymentReceiptPreviewModalContent: React.FC<
   isRejectingPayment = false,
   handleRejectPayment
 }) => {
-  const [localFile, setLocalFile] = useState<File | null>(null);
-  const [forceUpload, setForceUpload] = useState<boolean>(false);
-  const [showRejectForm, setShowRejectForm] = useState<boolean>(false);
-  const [rejectReason, setRejectReason] = useState<string>('');
+    const [localFile, setLocalFile] = useState<File | null>(null);
+    const [forceUpload, setForceUpload] = useState<boolean>(false);
+    const [showRejectForm, setShowRejectForm] = useState<boolean>(false);
+    const [rejectReason, setRejectReason] = useState<string>('');
 
-  // Derive object URL for locally uploaded file and revoke it on change/unmount
-  const localPreviewUrl = useMemo(
-    () => (localFile ? URL.createObjectURL(localFile) : null),
-    [localFile]
-  );
+    // Derive object URL for locally uploaded file and revoke it on change/unmount
+    const localPreviewUrl = useMemo(
+      () => (localFile ? URL.createObjectURL(localFile) : null),
+      [localFile]
+    );
 
-  useEffect(() => {
-    if (!localPreviewUrl) return;
-    return () => URL.revokeObjectURL(localPreviewUrl);
-  }, [localPreviewUrl]);
+    useEffect(() => {
+      if (!localPreviewUrl) return;
+      return () => URL.revokeObjectURL(localPreviewUrl);
+    }, [localPreviewUrl]);
 
-  // ── Document preview & download (delegated to dedicated hooks) ───────────────
+    // ── Document preview & download (delegated to dedicated hooks) ───────────────
 
-  const {
-    blobUrl: previewBlobUrl,
-    mimeType: previewMimeType,
-    loading: loadingPreview,
-    error: previewError
-  } = useDocumentPreview(documento?.id || undefined, documento?.url);
+    const {
+      blobUrl: previewBlobUrl,
+      mimeType: previewMimeType,
+      loading: loadingPreview,
+      error: previewError
+    } = useDocumentPreview(documento?.id || undefined, documento?.url);
 
-  const { download, isDownloading } = useDocumentDownload();
+    const { download, isDownloading } = useDocumentDownload();
 
-  const isPdf = localFile
-    ? localFile.type.includes('pdf')
-    : (previewMimeType?.includes('pdf') ?? false);
-  const isImage = localFile
-    ? localFile.type.startsWith('image/')
-    : (previewMimeType?.startsWith('image/') ?? false);
+    const isPdf = localFile
+      ? localFile.type.includes('pdf')
+      : (previewMimeType?.includes('pdf') ?? false);
+    const isImage = localFile
+      ? localFile.type.startsWith('image/')
+      : (previewMimeType?.startsWith('image/') ?? false);
 
-  const activePreviewUrl = localPreviewUrl || previewBlobUrl;
+    const activePreviewUrl = localPreviewUrl || previewBlobUrl;
 
-  const handleDownload = (e: React.MouseEvent) => {
-    e.preventDefault();
-    if (!documento) return;
-    const filename =
-      documento.url?.split('/').pop()?.split('.')[0] || 'comprobante';
-    download(documento.id, documento.url, filename);
-  };
+    const handleDownload = (e: React.MouseEvent) => {
+      e.preventDefault();
+      if (!documento) return;
+      const filename =
+        documento.url?.split('/').pop()?.split('.')[0] || 'comprobante';
+      download(documento.id, documento.url, filename);
+    };
 
-  const hasDocument = (!!documento || !!localFile) && !forceUpload;
+    const hasDocument = (!!documento || !!localFile) && !forceUpload;
 
-  const onRejectSubmit = () => {
-    if (handleRejectPayment && rejectReason.trim()) {
-      handleRejectPayment(rejectReason);
-    }
-  };
+    const onRejectSubmit = () => {
+      if (handleRejectPayment && rejectReason.trim()) {
+        handleRejectPayment(rejectReason);
+      }
+    };
 
-  const formattedAmount =
-    montofactura != null && !Number.isNaN(Number(montofactura))
-      ? Number(montofactura).toFixed(2)
-      : null;
+    const formattedAmount =
+      montofactura != null && !Number.isNaN(Number(montofactura))
+        ? Number(montofactura).toFixed(2)
+        : null;
 
-  return (
-    <div className="prm-layout">
+    return (
+      <div className="prm-layout">
         {/* ── LEFT: Document preview ── */}
         <div className="prm-preview">
           <div className="prm-meta-bar">
@@ -260,8 +260,8 @@ const PaymentReceiptPreviewModalContent: React.FC<
                 <small className="prm-empty-hint">{previewError}</small>
                 <Button
                   type="button"
-                  size="sm"
-                  variant="outline"
+                  size="xs"
+                  variant="dashed"
                   onClick={() => setForceUpload(true)}
                   leftIcon={<Upload size={14} />}
                 >
@@ -274,8 +274,8 @@ const PaymentReceiptPreviewModalContent: React.FC<
                 <p>Vista previa no disponible.</p>
                 <Button
                   type="button"
-                  size="sm"
-                  variant="outline"
+                  size="xs"
+                  variant="dashed"
                   onClick={() => setForceUpload(true)}
                   leftIcon={<Upload size={14} />}
                 >
@@ -362,8 +362,9 @@ const PaymentReceiptPreviewModalContent: React.FC<
                     )
                   }
                   isLoading={isConfirmingPayment}
-                  color="primary"
-                  size="sm"
+                  color="green"
+                  size="xs"
+                  variant='dashed'
                   fullWidth
                 >
                   {isConfirmingPayment
@@ -376,9 +377,9 @@ const PaymentReceiptPreviewModalContent: React.FC<
                     type="button"
                     disabled={isConfirmingPayment}
                     onClick={() => setShowRejectForm(true)}
-                    color="error"
-                    variant="outline"
-                    size="sm"
+                    color="red"
+                    variant="dashed"
+                    size="xs"
                     fullWidth
                   >
                     Rechazar Comprobante
@@ -419,7 +420,7 @@ const PaymentReceiptPreviewModalContent: React.FC<
                     onClick={onRejectSubmit}
                     isLoading={isRejectingPayment}
                     color="error"
-                    size="sm"
+                    size="xs"
                     fullWidth
                   >
                     {isRejectingPayment ? 'Rechazando...' : 'Rechazar'}
@@ -430,8 +431,8 @@ const PaymentReceiptPreviewModalContent: React.FC<
           </div>
         </div>
       </div>
-  );
-};
+    );
+  };
 
 // ─── Component ─────────────────────────────────────────────────────────────────
 

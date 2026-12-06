@@ -1,0 +1,6 @@
+/* RevokeBenefitModal.css — Estilos del modal de revocación de beneficio */
+.bp-revoke-modal__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+}

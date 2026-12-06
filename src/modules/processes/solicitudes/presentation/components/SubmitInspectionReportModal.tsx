@@ -2,7 +2,7 @@ import React from 'react';
 import { Button } from '@/shared/presentation/components/Button/Button';
 import { Modal } from '@/shared/presentation/components/Modal/Modal';
 import { InspectionDetailsPanel } from './inspection-details/InspectionDetailsPanel';
-import { FileText, DollarSign, MapPin, Clock, CheckCircle } from 'lucide-react';
+import { FileText, DollarSign, MapPin, Clock, CheckCircle, Lock } from 'lucide-react';
 import { useSubmitInspectionReportViewModel } from '../hooks/useSubmitInspectionReportViewModel';
 import '../styles/ActionModal.css';
 import '../styles/SubmitInspectionReportModal.css';
@@ -16,6 +16,7 @@ interface SubmitInspectionReportModalProps {
   workOrderId: string;
   codigoOrden?: string;
   technicianId: string;
+  initialConnectionDiameter?: string | null;
   onSuccess: () => void;
   allowInconsistentSuccess?: boolean;
 }
@@ -43,6 +44,7 @@ export const SubmitInspectionReportModal: React.FC<
     workOrderId,
     codigoOrden,
     technicianId,
+    initialConnectionDiameter,
     onSuccess,
     allowInconsistentSuccess
   } = props;
@@ -53,6 +55,7 @@ export const SubmitInspectionReportModal: React.FC<
     workOrderId,
     codigoOrden,
     technicianId,
+    initialConnectionDiameter,
     isOpen,
     onSuccess,
     allowInconsistentSuccess,
@@ -117,12 +120,37 @@ export const SubmitInspectionReportModal: React.FC<
           />
         </div>
         <div className="action-modal__field">
-          <label className="action-modal__label">Diámetro de Conexión</label>
+          <label className="action-modal__label submit-inspection-report-modal__label-row">
+            <span className="submit-inspection-report-modal__label-text">
+              {state.isDiameterFromSolicitud && <Lock size={12} />}
+              Diámetro de Conexión
+            </span>
+            {state.isDiameterFromSolicitud && (
+              <span className="submit-inspection-report-modal__source-badge">
+                De la solicitud
+              </span>
+            )}
+          </label>
           <input
             type="text"
-            className="action-modal__input"
-            placeholder='Ej: 1/2"'
+            className={`action-modal__input${state.isDiameterFromSolicitud ? ' submit-inspection-report-modal__input--readonly' : ''}`}
+            placeholder={
+              state.loadingSolicitudDiameter
+                ? 'Cargando de la solicitud...'
+                : 'Ej: 1/2"'
+            }
             value={state.connectionDiameter}
+            readOnly={
+              state.isDiameterFromSolicitud || state.loadingSolicitudDiameter
+            }
+            aria-readonly={
+              state.isDiameterFromSolicitud || state.loadingSolicitudDiameter
+            }
+            title={
+              state.isDiameterFromSolicitud
+                ? 'Tomado automáticamente de la solicitud'
+                : undefined
+            }
             onChange={(e) => setters.setConnectionDiameter(e.target.value)}
           />
         </div>
@@ -200,18 +228,20 @@ export const SubmitInspectionReportModal: React.FC<
       footer={
         <div className="submit-inspection-report-modal__footer">
           <Button
-            variant="ghost"
+            variant="dashed"
             type="button"
+            size='xs'
             onClick={onClose}
             disabled={state.loading}
           >
             Cancelar
           </Button>
           <Button
-            variant="primary"
+            variant="dashed"
+            size='xs'
             type="button"
             onClick={handlers.handleSubmit}
-            disabled={state.loading}
+            disabled={state.loading || state.loadingSolicitudDiameter}
             leftIcon={
               state.loading ? (
                 <Clock size={15} className="spin-icon" />

@@ -83,10 +83,10 @@ export const LegalPersonEditForm: React.FC<LegalPersonEditFormProps> = ({
           marginTop: '1.5rem'
         }}
       >
-        <Button type="button" variant="ghost" onClick={onCancel}>
+        <Button type="button" variant="outline" size='xs' onClick={onCancel}>
           Cancelar
         </Button>
-        <Button type="submit" variant="primary" leftIcon={<Save size={16} />}>
+        <Button type="submit" variant="dashed" size='xs' leftIcon={<Save size={16} />}>
           Guardar Cambios
         </Button>
       </div>

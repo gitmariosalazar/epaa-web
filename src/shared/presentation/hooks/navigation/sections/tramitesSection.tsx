@@ -9,10 +9,10 @@ import {
   LayoutDashboard,
   FileText,
   History,
-  Zap
+  Zap,
+  Award
 } from 'lucide-react';
 import { MdOutlineWaterDrop } from 'react-icons/md';
-import { FaWheelchair } from 'react-icons/fa';
 import type { NavSection } from '@/shared/domain/models/Navigation';
 import { generateTramiteMenu } from '../builders/tramiteMenuBuilder';
 import { Search } from 'lucide-react';
@@ -65,27 +65,70 @@ export const getTramitesSection = (): NavSection => ({
             }
           ]
         },
-        generateTramiteMenu(
-          <XCircle size={18} />,
-          'Suspensión',
-          'suspension_servicio',
-          { general: '/procedures/suspension' },
-          true
-        ),
-        generateTramiteMenu(
-          <Heart size={18} />,
-          'Tercera Edad',
-          'beneficio_tercera_edad',
-          { general: '/procedures/tercera-edad' },
-          true
-        ),
-        generateTramiteMenu(
-          <FaWheelchair size={16} />,
-          'Discapacidad',
-          'beneficio_discapacidad',
-          { general: '/procedures/discapacidad' },
-          true
-        ),
+        // Suspensión de Servicio (Trámite 7): módulo 100% operativo (Temporal y Definitiva)
+        {
+          icon: <XCircle size={18} />,
+          label: 'Suspensión',
+          subItems: [
+            {
+              icon: <FileText size={16} />,
+              label: 'Requisitos',
+              to: '/procedures/suspension'
+            },
+            {
+              icon: <FilePlus2 size={16} />,
+              label: 'Nueva Solicitud',
+              to: '/suspension-process/new'
+            },
+            {
+              icon: <ListIcon size={16} />,
+              label: 'Solicitudes',
+              to: '/suspension-process/list'
+            },
+            {
+              icon: <Zap size={16} />,
+              label: 'Suspensión Directa',
+              to: '/suspension-process/direct'
+            },
+            {
+              icon: <History size={16} />,
+              label: 'Kardex Histórico',
+              to: '/suspension-process/kardex'
+            }
+          ]
+        },
+        // Beneficios Sociales unificado (Tercera Edad Trámite 5 y Discapacidad Trámite 6)
+        {
+          icon: <Heart size={18} />,
+          label: 'Beneficios',
+          subItems: [
+            {
+              icon: <FileText size={16} />,
+              label: 'Requisitos',
+              to: '/procedures/benefits'
+            },
+            {
+              icon: <FilePlus2 size={16} />,
+              label: 'Nueva Solicitud',
+              to: '/benefit-process/new'
+            },
+            {
+              icon: <ListIcon size={16} />,
+              label: 'Solicitudes',
+              to: '/benefit-process/list'
+            },
+            {
+              icon: <Zap size={16} />,
+              label: 'Aplicación Directa',
+              to: '/benefit-process/direct'
+            },
+            {
+              icon: <Award size={16} />,
+              label: 'Padrón de Beneficios',
+              to: '/benefit-process/records'
+            }
+          ]
+        },
         {
           icon: <Wrench size={18} />,
           label: 'Órdenes de Trabajo',

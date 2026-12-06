@@ -50,8 +50,14 @@ export const buildSolicitudFormData = ({
   const personTypeVal = form.tipo_persona === 'JURIDICA' ? 'JURIDICA' : 'NATURAL';
   formData.append('personType', personTypeVal);
 
+  const selectedConnectionType = form.detalles?.tipo_acometida;
   const connectionTypeVal =
-    tramite.categoria === 'alcantarillado' ? 'ALCANTARILLADO' : 'AGUA_POTABLE';
+    selectedConnectionType === 'AGUA_POTABLE' ||
+    selectedConnectionType === 'ALCANTARILLADO'
+      ? selectedConnectionType
+      : tramite.categoria === 'alcantarillado'
+        ? 'ALCANTARILLADO'
+        : 'AGUA_POTABLE';
   formData.append('connectionType', connectionTypeVal);
 
   const useType = (form.detalles?.tipo_uso || '').toLowerCase();

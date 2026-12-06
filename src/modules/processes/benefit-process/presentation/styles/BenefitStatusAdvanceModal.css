@@ -1,0 +1,6 @@
+/* BenefitStatusAdvanceModal.css — Estilos del modal de avance/activación de estado */
+.bp-advance-modal__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+}

@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { PageLayout } from '@/shared/presentation/components/Layout/PageLayout';
 import { Button } from '@/shared/presentation/components/Button/Button';
@@ -12,7 +12,6 @@ import {
   CheckCircle2,
   FileText,
   Gauge,
-  Hash,
   MapPin,
   Search,
   Send,
@@ -22,7 +21,6 @@ import {
   Users,
 } from 'lucide-react';
 import type {
-  CurrentOwnerResponseDto,
   OwnerChangeChannel,
   OwnerClientLookupResultDto,
   OwnerPersonType,
@@ -30,10 +28,13 @@ import type {
   SubmitOwnerChangeResponseDto,
 } from '../../domain/dto/owner-process.dto';
 import { useOwnerProcessContext } from '../context/OwnerProcessContext';
+import { useOwnerConnectionLookup } from '../hooks/useOwnerConnectionLookup';
 import {
   OWNER_CHANNEL_LABELS,
   OWNER_PERSON_TYPE_LABELS,
 } from '../config/ownerProcessConfig';
+import { OwnerConnectionSelector } from '../components/OwnerConnectionSelector';
+import { OwnerDocumentUploadCard } from '../components/OwnerDocumentUploadCard';
 import { extractOwnerProcessErrorMessage } from '../../infrastructure/mappers/owner-process-error.helper';
 import '../styles/OwnerProcess.css';
 
@@ -42,7 +43,6 @@ type WizardStep = 1 | 2 | 3 | 4;
 export const OwnerProcessNewPage: React.FC = () => {
   const navigate = useNavigate();
   const {
-    getCurrentOwnerUseCase,
     lookupOwnerClientUseCase,
     getRequirementsUseCase,
     submitRequestUseCase,
@@ -50,11 +50,17 @@ export const OwnerProcessNewPage: React.FC = () => {
 
   const [step, setStep] = useState<WizardStep>(1);
 
-  // Step 1: Acometida & titular vigente
-  const [connectionQuery, setConnectionQuery] = useState('');
-  const [currentOwner, setCurrentOwner] =
-    useState<CurrentOwnerResponseDto | null>(null);
-  const [searchingConnection, setSearchingConnection] = useState(false);
+  // Step 1: Búsqueda y selección de acometida & titular vigente (SRP/DIP vía hook dedicado)
+  const {
+    connectionQuery,
+    setConnectionQuery,
+    matchedConnections,
+    currentOwner,
+    isSearching: searchingConnection,
+    isLoadingSelectedOwner,
+    searchConnections,
+    selectConnectionOption,
+  } = useOwnerConnectionLookup();
 
   // Step 2: Nuevo titular & datos del trámite
   const [personType, setPersonType] = useState<OwnerPersonType>('NATURAL');
@@ -74,7 +80,7 @@ export const OwnerProcessNewPage: React.FC = () => {
   const [requirements, setRequirements] = useState<
     OwnerRequirementResponseDto[]
   >([]);
-  const [loadingRequirements, setLoadingRequirements] = useState(false);
+  const [loadingRequirements, setLoadingRequirements] = useState(true);
   const [filesByCode, setFilesByCode] = useState<Record<string, File>>({});
 
   // Step 4: Submit
@@ -84,7 +90,6 @@ export const OwnerProcessNewPage: React.FC = () => {
 
   useEffect(() => {
     let cancelled = false;
-    setLoadingRequirements(true);
     getRequirementsUseCase
       .execute(personType)
       .then((list) => {
@@ -109,40 +114,6 @@ export const OwnerProcessNewPage: React.FC = () => {
       cancelled = true;
     };
   }, [personType, getRequirementsUseCase]);
-
-  const handleSearchConnection = async () => {
-    const q = connectionQuery.trim();
-    if (!q) {
-      MessageToastCustom(
-        'warning',
-        'Ingrese un código de acometida o clave catastral (ej. 14-293).',
-        'Dato requerido',
-      );
-      return;
-    }
-    setSearchingConnection(true);
-    try {
-      const owner = await getCurrentOwnerUseCase.execute(q);
-      setCurrentOwner(owner);
-      MessageToastCustom(
-        'success',
-        `Acometida ${owner.connectionId} encontrada. Titular actual: ${owner.currentClientName}.`,
-        'Acometida localizada',
-      );
-    } catch (err: unknown) {
-      setCurrentOwner(null);
-      MessageToastCustom(
-        'error',
-        extractOwnerProcessErrorMessage(
-          err,
-          'No se encontró la acometida especificada.',
-        ),
-        'Acometida no encontrada',
-      );
-    } finally {
-      setSearchingConnection(false);
-    }
-  };
 
   const handleSearchClient = async () => {
     const id = newClientId.trim();
@@ -187,8 +158,8 @@ export const OwnerProcessNewPage: React.FC = () => {
 
   const isSameOwner = Boolean(
     currentOwner &&
-      newClientId.trim() &&
-      currentOwner.currentClientId.trim() === newClientId.trim(),
+    newClientId.trim() &&
+    currentOwner.currentClientId.trim() === newClientId.trim(),
   );
 
   const uploadedEntries = useMemo(() => {
@@ -212,28 +183,23 @@ export const OwnerProcessNewPage: React.FC = () => {
   const allMandatoryUploaded =
     requirements.length > 0 && missingMandatoryRequirements.length === 0;
 
-  const handleSelectFile = (
-    req: OwnerRequirementResponseDto,
-    file: File | null,
-  ) => {
-    if (file && req.maxSizeMb > 0 && file.size > req.maxSizeMb * 1024 * 1024) {
-      MessageToastCustom(
-        'warning',
-        `El archivo "${file.name}" supera el límite de ${req.maxSizeMb} MB.`,
-        'Tamaño excedido',
-      );
-      return;
-    }
+  const handleAttachFile = useCallback(
+    (documentTypeCode: string, file: File) => {
+      setFilesByCode((prev) => ({
+        ...prev,
+        [documentTypeCode]: file
+      }));
+    },
+    []
+  );
+
+  const handleRemoveFile = useCallback((documentTypeCode: string) => {
     setFilesByCode((prev) => {
       const next = { ...prev };
-      if (file) {
-        next[req.documentTypeCode] = file;
-      } else {
-        delete next[req.documentTypeCode];
-      }
+      delete next[documentTypeCode];
       return next;
     });
-  };
+  }, []);
 
   const canGoStep2 = Boolean(currentOwner);
   const canGoStep3 = Boolean(
@@ -359,7 +325,7 @@ export const OwnerProcessNewPage: React.FC = () => {
 
               <div className="op-modal-footer__actions">
                 <Button
-                  size="sm"
+                  size="xs"
                   variant="primary"
                   onClick={() =>
                     navigate(`/owner-process/requests/${createdResult.requestId}`)
@@ -368,8 +334,8 @@ export const OwnerProcessNewPage: React.FC = () => {
                   Abrir expediente y validar documentos
                 </Button>
                 <Button
-                  size="sm"
-                  variant="outline"
+                  size="xs"
+                  variant="dashed"
                   onClick={() => navigate('/owner-process/list')}
                 >
                   Ir al listado
@@ -388,8 +354,8 @@ export const OwnerProcessNewPage: React.FC = () => {
         <header className="op-header">
           <div className="op-header__left">
             <Button
-              size="sm"
-              variant="outline"
+              size="xs"
+              variant="dashed"
               onClick={() => navigate('/owner-process/list')}
               leftIcon={<ArrowLeft size={14} />}
             >
@@ -420,9 +386,8 @@ export const OwnerProcessNewPage: React.FC = () => {
           ].map((s) => (
             <div
               key={s.num}
-              className={`op-wizard-step ${
-                step === s.num ? 'is-active' : step > s.num ? 'is-done' : ''
-              }`}
+              className={`op-wizard-step ${step === s.num ? 'is-active' : step > s.num ? 'is-done' : ''
+                }`}
             >
               <span>{s.label}</span>
             </div>
@@ -432,100 +397,32 @@ export const OwnerProcessNewPage: React.FC = () => {
         {/* STEP 1 */}
         {step === 1 && (
           <section className="op-card">
-            <div className="op-card__header">
-              <div className="op-card__header-left">
-                <Search size={16} />
-                <h2 className="op-card__title">
-                  Paso 1: Seleccionar Acometida a Transferir
-                </h2>
-              </div>
-            </div>
-            <div className="op-card__body op-stack">
-              <div className="op-search-row">
-                <Input
-                  label="Código de Acometida o Clave Catastral *"
-                  size="small"
-                  leftIcon={<Hash size={14} />}
-                  value={connectionQuery}
-                  onChange={(e) => setConnectionQuery(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter') {
-                      e.preventDefault();
-                      void handleSearchConnection();
-                    }
-                  }}
-                  placeholder="Ej. 14-293"
-                />
-                <Button
-                  size="sm"
-                  variant="primary"
-                  isLoading={searchingConnection}
-                  onClick={() => void handleSearchConnection()}
-                  leftIcon={<Search size={14} />}
-                >
-                  Buscar acometida
-                </Button>
-              </div>
-
-              {currentOwner && (
-                <div className="op-owner-box">
-                  <span className="op-owner-box__tag">
-                    Titular vigente verificado en catastro
-                  </span>
-                  <span className="op-owner-box__name">
-                    {currentOwner.currentClientName}
-                  </span>
-                  <div className="op-info-grid" style={{ marginTop: '0.5rem' }}>
-                    <div className="op-info-item">
-                      <span className="op-info-item__label">Acometida</span>
-                      <span className="op-info-item__value">
-                        {currentOwner.connectionId}
-                      </span>
-                    </div>
-                    <div className="op-info-item">
-                      <span className="op-info-item__label">
-                        Cédula/RUC Actual
-                      </span>
-                      <span className="op-info-item__value">
-                        {currentOwner.currentClientId}
-                      </span>
-                    </div>
-                    <div className="op-info-item">
-                      <span className="op-info-item__label">
-                        Clave Catastral
-                      </span>
-                      <span className="op-info-item__value">
-                        {currentOwner.cadastralKey}
-                      </span>
-                    </div>
-                    <div className="op-info-item">
-                      <span className="op-info-item__label">Medidor</span>
-                      <span className="op-info-item__value">
-                        {currentOwner.meterNumber ?? 'Sin medidor'}
-                      </span>
-                    </div>
-                    <div className="op-info-item">
-                      <span className="op-info-item__label">Sector / Cuenta</span>
-                      <span className="op-info-item__value">
-                        {currentOwner.sector} / {currentOwner.account}
-                      </span>
-                    </div>
-                  </div>
+            <OwnerConnectionSelector
+              title="Paso 1: Seleccionar Acometida a Transferir"
+              query={connectionQuery}
+              onQueryChange={setConnectionQuery}
+              onSearch={() => void searchConnections()}
+              isSearching={searchingConnection}
+              matchedConnections={matchedConnections}
+              currentOwner={currentOwner}
+              isLoadingSelectedOwner={isLoadingSelectedOwner}
+              onSelectConnection={(connectionId) =>
+                void selectConnectionOption(connectionId)
+              }
+              footer={
+                <div className="op-modal-footer op-modal-footer--end">
+                  <Button
+                    size="xs"
+                    variant="primary"
+                    disabled={!canGoStep2}
+                    onClick={() => setStep(2)}
+                    rightIcon={<ArrowRight size={14} />}
+                  >
+                    Continuar al Paso 2
+                  </Button>
                 </div>
-              )}
-
-              <div className="op-modal-footer op-modal-footer--end">
-                <Button
-                  size="sm"
-                  variant="primary"
-                  disabled={!canGoStep2}
-                  onClick={() => setStep(2)}
-                  rightIcon={<ArrowRight size={14} />}
-                >
-                  Continuar al Paso 2
-                </Button>
-              </div>
-            </div>
+              }
+            />
           </section>
         )}
 
@@ -548,6 +445,7 @@ export const OwnerProcessNewPage: React.FC = () => {
                   value={personType}
                   onChange={(e) => {
                     setPersonType(e.target.value as OwnerPersonType);
+                    setLoadingRequirements(true);
                     setLookedUpClient(null);
                   }}
                 >
@@ -588,10 +486,11 @@ export const OwnerProcessNewPage: React.FC = () => {
                     setLookedUpClient(null);
                   }}
                   placeholder="Ej. 1102548963 o 1091745689001"
+                  width={'25%'}
                 />
                 <Button
-                  size="sm"
-                  variant="outline"
+                  size="xs"
+                  variant="dashed"
                   isLoading={searchingClient}
                   onClick={() => void handleSearchClient()}
                   leftIcon={<Search size={14} />}
@@ -664,15 +563,15 @@ export const OwnerProcessNewPage: React.FC = () => {
 
               <div className="op-modal-footer">
                 <Button
-                  size="sm"
-                  variant="outline"
+                  size="xs"
+                  variant="dashed"
                   onClick={() => setStep(1)}
                   leftIcon={<ArrowLeft size={14} />}
                 >
                   Paso anterior
                 </Button>
                 <Button
-                  size="sm"
+                  size="xs"
                   variant="primary"
                   disabled={!canGoStep3}
                   onClick={() => setStep(3)}
@@ -697,9 +596,8 @@ export const OwnerProcessNewPage: React.FC = () => {
                 </h2>
               </div>
               <span
-                className={`op-pill ${
-                  allMandatoryUploaded ? 'op-pill--success' : 'op-pill--warn'
-                }`}
+                className={`op-pill ${allMandatoryUploaded ? 'op-pill--success' : 'op-pill--warn'
+                  }`}
               >
                 Adjuntados: {uploadedEntries.length} / {requirements.length}
               </span>
@@ -733,79 +631,35 @@ export const OwnerProcessNewPage: React.FC = () => {
               {loadingRequirements ? (
                 <div className="op-empty-box">Cargando requisitos...</div>
               ) : (
-                requirements.map((req) => {
-                  const chosen = filesByCode[req.documentTypeCode];
-                  return (
-                    <div key={req.requirementId} className="op-resubmit-card">
-                      <div className="op-doc-row__title">
-                        <span>
-                          {req.order}. {req.documentTypeName}
-                        </span>
-                        {chosen ? (
-                          <span className="op-pill op-pill--success">
-                            Cargado
-                          </span>
-                        ) : req.isMandatory ? (
-                          <span className="op-pill op-pill--danger">
-                            Obligatorio
-                          </span>
-                        ) : null}
-                        {req.cost > 0 && (
-                          <span className="op-pill op-pill--warn">
-                            Valorado: ${req.cost.toFixed(2)}
-                          </span>
-                        )}
-                      </div>
-                      <span className="op-doc-row__sub">
-                        {req.description}
-                        {req.note ? ` · ${req.note}` : ''} · Permitidos:{' '}
-                        {req.allowedExtensions.join(', ').toUpperCase()} (máx.{' '}
-                        {req.maxSizeMb} MB)
-                      </span>
-                      <div className="op-search-row">
-                        <label className="op-file-drop">
-                          <Upload size={15} />
-                          <span>
-                            {chosen
-                              ? `Adjuntado: ${chosen.name} (${(chosen.size / 1024).toFixed(1)} KB)`
-                              : 'Seleccionar archivo del expediente'}
-                          </span>
-                          <input
-                            type="file"
-                            accept={req.allowedExtensions
-                              .map((ext) => `.${ext}`)
-                              .join(',')}
-                            onChange={(e) =>
-                              handleSelectFile(req, e.target.files?.[0] ?? null)
-                            }
-                          />
-                        </label>
-                        {chosen && (
-                          <Button
-                            size="xs"
-                            variant="outline"
-                            onClick={() => handleSelectFile(req, null)}
-                          >
-                            Quitar
-                          </Button>
-                        )}
-                      </div>
-                    </div>
-                  );
-                })
+                <div className="op-doc-list">
+                  {requirements.map((req, index) => (
+                    <OwnerDocumentUploadCard
+                      key={req.requirementId}
+                      requirement={req}
+                      index={index}
+                      stepNumber={req.order > 0 ? req.order : index + 1}
+                      file={filesByCode[req.documentTypeCode]}
+                      disabled={isSubmitting}
+                      onSelectFile={(file) =>
+                        handleAttachFile(req.documentTypeCode, file)
+                      }
+                      onRemoveFile={() => handleRemoveFile(req.documentTypeCode)}
+                    />
+                  ))}
+                </div>
               )}
 
               <div className="op-modal-footer">
                 <Button
-                  size="sm"
-                  variant="outline"
+                  size="xs"
+                  variant="dashed"
                   onClick={() => setStep(2)}
                   leftIcon={<ArrowLeft size={14} />}
                 >
                   Paso anterior
                 </Button>
                 <Button
-                  size="sm"
+                  size="xs"
                   variant="primary"
                   disabled={!allMandatoryUploaded}
                   onClick={() => setStep(4)}
@@ -881,15 +735,15 @@ export const OwnerProcessNewPage: React.FC = () => {
 
               <div className="op-modal-footer">
                 <Button
-                  size="sm"
-                  variant="outline"
+                  size="xs"
+                  variant="dashed"
                   onClick={() => setStep(3)}
                   leftIcon={<ArrowLeft size={14} />}
                 >
                   Volver a documentos
                 </Button>
                 <Button
-                  size="sm"
+                  size="xs"
                   variant="primary"
                   isLoading={isSubmitting}
                   onClick={() => void handleSubmit()}

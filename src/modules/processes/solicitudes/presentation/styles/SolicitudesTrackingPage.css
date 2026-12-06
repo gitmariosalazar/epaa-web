@@ -4,18 +4,58 @@
 
 /* ── Page body ── */
 .trk-page-body {
+  display: flex;
+  flex-direction: column;
   padding: 0.75rem;
   background: var(--background);
   border-radius: 0.875rem;
   flex: 1;
   min-height: 0;
+  overflow: hidden;
+}
+
+/* ── DataList container ── */
+.trk-datalist-container {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 0%;
+  min-height: 0;
+  height: 100%;
+  gap: 0.75rem;
+  width: 100%;
+  overflow: hidden;
+}
+
+.trk-datalist-container .table-body-wrapper {
+  flex: 1 1 0%;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding-right: 2px;
+}
+
+.trk-datalist-container .table-pagination-container {
+  flex-shrink: 0;
+  margin-top: auto;
+  border: 1px solid var(--border-color);
+  border-radius: 0.875rem;
+  background: var(--surface);
+  flex-wrap: wrap;
+  gap: 0.75rem 1rem;
+}
+
+.trk-datalist-container .empty-state-cell {
+  flex: 1;
+  width: 100%;
+  min-height: 240px !important;
 }
 
 /* ── Cards list ── */
 .trk-list {
   display: flex;
   flex-direction: column;
-  gap: 0.875rem;
+  flex: 1 0 auto;
+  gap: 0.5rem;
 }
 
 /* ── Empty state ── */
@@ -58,101 +98,283 @@
 .trk-toolbar {
   display: flex;
   align-items: center;
-  gap: 0.75rem;
-  padding: 0.875rem 1.25rem;
+  justify-content: space-between;
+  gap: 0.75rem 1rem;
+  padding: 0.5rem 0.5rem;
   background: var(--surface);
   border: 1px solid var(--border-color);
   border-radius: 0.875rem;
+  box-shadow: var(--shadow-sm);
+  flex-wrap: wrap;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.trk-toolbar__filters {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  flex: 1 1 460px;
+  min-width: 0;
   flex-wrap: wrap;
 }
 
 .trk-toolbar__search {
-  flex: 1;
-  min-width: 220px;
   position: relative;
+  flex: 1 1 240px;
+  max-width: 440px;
+  min-width: 0;
 }
 
-.trk-toolbar__search input {
-  width: 100%;
-  padding: 0.5rem 0.875rem 0.5rem 2.5rem;
-  background: var(--background);
-  border: 1px solid var(--border-color);
-  border-radius: 0.5rem;
-  color: var(--text-main);
-  font-size: 0.875rem;
-  outline: none;
-  transition: border-color 0.2s;
-}
-
-.trk-toolbar__search input::placeholder {
-  color: var(--text-muted);
-}
-
-.trk-toolbar__search input:focus {
-  border-color: var(--accent);
-}
-
-.trk-toolbar__search-icon {
+.trk-toolbar__search-clear {
   position: absolute;
-  left: 0.75rem;
+  right: 0.45rem;
   top: 50%;
   transform: translateY(-50%);
+  width: 22px;
+  height: 22px;
+  border-radius: 9999px;
+  border: none;
+  background: transparent;
   color: var(--text-muted);
-  pointer-events: none;
-}
-
-.trk-toolbar__select {
-  padding: 0.5rem 0.875rem;
-  background: var(--background);
-  border: 1px solid var(--border-color);
-  border-radius: 0.5rem;
-  color: var(--text-main);
-  font-size: 0.8rem;
-  outline: none;
-  cursor: pointer;
-  transition: border-color 0.2s;
-  min-width: 150px;
-}
-
-.trk-toolbar__select:focus {
-  border-color: var(--accent);
-}
-
-.trk-toolbar__btn {
   display: inline-flex;
   align-items: center;
-  gap: 0.4rem;
-  padding: 0.5rem 1rem;
-  border-radius: 0.5rem;
-  font-size: 0.8rem;
-  font-weight: 600;
+  justify-content: center;
   cursor: pointer;
-  border: 1px solid var(--border-color);
-  background: transparent;
-  color: var(--text-secondary);
-  transition: all 0.18s;
-  white-space: nowrap;
+  padding: 0;
+  z-index: 12;
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease;
 }
 
-.trk-toolbar__btn:hover {
+.trk-toolbar__search-clear:hover {
   background: var(--surface-hover);
   color: var(--text-main);
 }
 
+.trk-toolbar__search-clear:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.trk-toolbar__select-wrap {
+  flex: 0 1 215px;
+  min-width: 175px;
+}
+
+/* Uniform toolbar control styling for shared Input & Select */
+.trk-toolbar .input--small .input__field {
+  height: 36px;
+  font-size: 0.8125rem;
+  border-radius: var(--radius-md);
+  background-color: var(--background);
+  border-color: var(--border-color);
+  padding-top: 0.25rem;
+  padding-bottom: 0.25rem;
+}
+
+.trk-toolbar input.input__field {
+  cursor: text;
+}
+
+.trk-toolbar .input--small .input__field::placeholder {
+  color: var(--text-muted);
+}
+
+.trk-toolbar .input--small .input__field:hover {
+  border-color: var(--border-hover, var(--text-muted));
+}
+
+.trk-toolbar .input--small .input__field:focus,
+.trk-toolbar .input__container--focused .input__field {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 14%, transparent);
+}
+
+.trk-toolbar .trk-toolbar__search-input--has-value .input__field {
+  padding-right: 2rem;
+}
+
+.trk-toolbar .trk-toolbar__step-select--active .input__field {
+  border-color: color-mix(in srgb, var(--accent) 55%, var(--border-color));
+  background-color: color-mix(in srgb, var(--accent) 6%, var(--background));
+}
+
+.trk-toolbar .trk-toolbar__step-select--active .input__icon-left {
+  color: var(--accent);
+}
+
+/* Uniform height for toolbar buttons */
+.trk-toolbar .trk-toolbar__clear-btn,
+.trk-toolbar .trk-toolbar__refresh-btn {
+  --btn-h: 36px;
+  height: 36px;
+  flex-shrink: 0;
+}
+
+/* Right actions group */
+.trk-toolbar__actions {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  flex-shrink: 0;
+  margin-left: auto;
+}
+
 .trk-toolbar__divider {
   width: 1px;
-  height: 28px;
+  height: 22px;
   background: var(--border-color);
   flex-shrink: 0;
 }
 
 .trk-toolbar__count {
-  margin-left: auto;
-  font-size: 0.78rem;
-  color: var(--text-muted);
-  white-space: nowrap;
-  display: flex;
+  display: inline-flex;
   align-items: center;
+  gap: 0.375rem;
+  height: 32px;
+  padding: 0 0.75rem;
+  border-radius: 9999px;
+  background: var(--background);
+  border: 1px solid var(--border-color);
+  font-size: 0.78rem;
+  color: var(--text-secondary);
+  white-space: nowrap;
+  transition:
+    background-color 0.18s ease,
+    border-color 0.18s ease,
+    color 0.18s ease;
+}
+
+.trk-toolbar__count--filtered {
+  background: color-mix(in srgb, var(--accent) 10%, var(--background));
+  border-color: color-mix(in srgb, var(--accent) 35%, transparent);
+  color: var(--accent);
+}
+
+.trk-toolbar__count-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--text-muted);
+  flex-shrink: 0;
+}
+
+.trk-toolbar__count--filtered .trk-toolbar__count-dot {
+  background: var(--accent);
+}
+
+.trk-toolbar__count-value {
+  font-weight: 700;
+  color: var(--text-main);
+}
+
+.trk-toolbar__count--filtered .trk-toolbar__count-value {
+  color: var(--accent);
+}
+
+.trk-toolbar__count-label {
+  font-weight: 500;
+}
+
+/* Refresh spin animation */
+.trk-spin {
+  animation: trk-spin 0.8s linear infinite;
+}
+
+@keyframes trk-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* ── Responsive breakpoints ── */
+@media (max-width: 900px) {
+  .trk-toolbar {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.625rem;
+  }
+
+  .trk-toolbar__filters {
+    flex: none;
+    width: 100%;
+  }
+
+  .trk-toolbar__search {
+    flex: 1 1 240px;
+    max-width: none;
+  }
+
+  .trk-toolbar__select-wrap {
+    flex: 0 1 220px;
+    min-width: 170px;
+  }
+
+  .trk-toolbar__actions {
+    width: 100%;
+    margin-left: 0;
+    justify-content: space-between;
+    padding-top: 0.625rem;
+    border-top: 1px solid var(--border-color);
+  }
+
+  .trk-toolbar__divider {
+    display: none;
+  }
+}
+
+@media (max-width: 640px) {
+  .trk-page-body {
+    padding: 0.5rem;
+  }
+
+  .trk-toolbar {
+    padding: 0.75rem;
+    border-radius: 0.75rem;
+  }
+
+  .trk-toolbar__filters {
+    gap: 0.5rem;
+  }
+
+  .trk-toolbar__search {
+    flex: 1 1 100%;
+  }
+
+  .trk-toolbar__select-wrap {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+
+  .trk-toolbar .input--small .input__field,
+  .trk-toolbar .trk-toolbar__clear-btn,
+  .trk-toolbar .trk-toolbar__refresh-btn {
+    --btn-h: 38px;
+    height: 38px;
+  }
+
+  .trk-datalist-container .table-pagination-container {
+    padding: 0.625rem 0.75rem;
+    justify-content: center;
+    border-radius: 0.75rem;
+  }
+}
+
+@media (max-width: 380px) {
+  .trk-toolbar {
+    padding: 0.625rem;
+  }
+
+  .trk-toolbar__actions {
+    gap: 0.5rem;
+  }
+
+  .trk-toolbar__count {
+    padding: 0 0.6rem;
+    font-size: 0.74rem;
+  }
 }
 
 /* ── Legacy (keep for backward compat if needed) ── */

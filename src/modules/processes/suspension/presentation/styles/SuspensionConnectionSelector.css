@@ -1,0 +1,132 @@
+/* SuspensionConnectionSelector.css — Selector de acometida (Light & Dark) */
+.sp-card__header:has(.sp-search-row) {
+  flex-wrap: wrap;
+  padding: 0.75rem 1.15rem;
+}
+
+.sp-card__header:last-child {
+  border-bottom: none;
+}
+
+.sp-card__header .sp-card__header-left {
+  flex-shrink: 0;
+}
+
+.sp-card__header .sp-search-row {
+  width: auto;
+  flex: 1 1 320px;
+  max-width: 560px;
+  margin-left: auto;
+}
+
+.sp-conn-selector__search-field {
+  flex: 1 1 260px;
+  min-width: 240px;
+}
+
+.sp-conn-selector__hint {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--text-secondary, #64748b);
+}
+
+.sp-conn-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 0.75rem;
+}
+
+.sp-conn-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  padding: 0.9rem 1rem;
+  border-radius: 12px;
+  border: 2px solid var(--border-color, #e2e8f0);
+  background: var(--surface, #ffffff);
+  color: var(--text-main, #0f172a);
+  text-align: left;
+  cursor: pointer;
+  transition:
+    border-color 0.16s ease,
+    box-shadow 0.16s ease,
+    background-color 0.16s ease,
+    transform 0.14s ease;
+}
+
+.sp-conn-card:hover:not(:disabled) {
+  border-color: #10b981;
+  transform: translateY(-1px);
+}
+
+.sp-conn-card:disabled {
+  opacity: 0.65;
+  cursor: wait;
+}
+
+.sp-conn-card.is-selected {
+  border-color: #10b981;
+  background: rgba(16, 185, 129, 0.08);
+  box-shadow: 0 4px 14px rgba(16, 185, 129, 0.14);
+}
+
+.sp-conn-card__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.sp-conn-card__title {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.88rem;
+  font-weight: 800;
+  color: var(--text-main, #0f172a);
+}
+
+.sp-conn-card__selected-icon {
+  color: #059669;
+  flex-shrink: 0;
+}
+
+.sp-conn-card__meta {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.25rem 0.6rem;
+  font-size: 0.75rem;
+  color: var(--text-secondary, #475569);
+}
+
+.sp-conn-card__address {
+  font-size: 0.75rem;
+  color: var(--text-secondary, #64748b);
+  display: flex;
+  align-items: flex-start;
+  gap: 0.3rem;
+}
+
+.sp-conn-card__address-icon {
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+/* Dark Mode */
+:root.dark .sp-conn-card.is-selected,
+.dark .sp-conn-card.is-selected,
+[data-theme='dark'] .sp-conn-card.is-selected {
+  border-color: #34d399;
+  background: rgba(16, 185, 129, 0.14);
+  box-shadow: 0 4px 16px rgba(16, 185, 129, 0.2);
+}
+
+:root.dark .sp-conn-card__selected-icon,
+.dark .sp-conn-card__selected-icon,
+[data-theme='dark'] .sp-conn-card__selected-icon {
+  color: #34d399;
+}

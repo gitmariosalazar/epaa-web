@@ -34,13 +34,19 @@ export type {
   FileRepository,
   FileCategory
 } from './domain/repositories/FileRepository';
+export type {
+  DocumentPreviewTransport,
+  MaterializedDocumentPreview
+} from './domain/repositories/DocumentPreviewTransport';
 
 // ── Application ────────────────────────────────────────────────────────────────
 export { PreviewFileUseCase } from './application/usecases/PreviewFileUseCase';
 export { DownloadFileUseCase } from './application/usecases/DownloadFileUseCase';
+export { MaterializeDocumentPreviewUseCase } from './application/usecases/MaterializeDocumentPreviewUseCase';
 
 // ── Infrastructure ─────────────────────────────────────────────────────────────
 export { FileRepositoryImpl } from './infrastructure/repositories/FileRepositoryImpl';
+export { HttpDocumentPreviewTransport } from './infrastructure/repositories/HttpDocumentPreviewTransport';
 
 // ── Presentation ───────────────────────────────────────────────────────────────
 export { useFilePreview } from './presentation/hooks/useFilePreview';

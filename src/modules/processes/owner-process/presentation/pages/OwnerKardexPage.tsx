@@ -10,17 +10,18 @@ import {
   History,
   Search,
   ShieldCheck,
-  UserCheck,
+  UserCheck
 } from 'lucide-react';
 import type {
   CurrentOwnerResponseDto,
-  OwnerHistoryEntryResponseDto,
+  OwnerHistoryEntryResponseDto
 } from '../../domain/dto/owner-process.dto';
 import { useOwnerProcessContext } from '../context/OwnerProcessContext';
 import { OwnerKardexTimeline } from '../components/OwnerKardexTimeline';
 import { formatOwnerDate } from '../config/ownerProcessConfig';
 import { extractOwnerProcessErrorMessage } from '../../infrastructure/mappers/owner-process-error.helper';
 import '../styles/OwnerProcess.css';
+import { InputCadastralKey } from '@/shared/presentation/components/Input/InputCadastralKey';
 
 type SearchMode = 'connection' | 'client';
 
@@ -33,7 +34,7 @@ export const OwnerKardexPage: React.FC = () => {
   const {
     getCurrentOwnerUseCase,
     getHistoryByConnectionUseCase,
-    getHistoryByClientUseCase,
+    getHistoryByClientUseCase
   } = useOwnerProcessContext();
 
   const [mode, setMode] = useState<SearchMode>('connection');
@@ -58,7 +59,7 @@ export const OwnerKardexPage: React.FC = () => {
       if (mode === 'connection') {
         const [owner, history] = await Promise.all([
           getCurrentOwnerUseCase.execute(q),
-          getHistoryByConnectionUseCase.execute(q),
+          getHistoryByConnectionUseCase.execute(q)
         ]);
         setCurrentOwner(owner);
         setEntries(history);
@@ -73,9 +74,9 @@ export const OwnerKardexPage: React.FC = () => {
         'error',
         extractOwnerProcessErrorMessage(
           err,
-          'No se encontraron registros para el criterio ingresado.',
+          'No se encontraron registros para el criterio ingresado.'
         ),
-        'Sin resultados',
+        'Sin resultados'
       );
     } finally {
       setIsLoading(false);
@@ -88,8 +89,8 @@ export const OwnerKardexPage: React.FC = () => {
         <header className="op-header">
           <div className="op-header__left">
             <Button
-              size="sm"
-              variant="outline"
+              size="xs"
+              variant="dashed"
               onClick={() => navigate('/owner-process/list')}
               leftIcon={<ArrowLeft size={14} />}
             >
@@ -112,7 +113,7 @@ export const OwnerKardexPage: React.FC = () => {
         </header>
 
         <section className="op-card">
-          <div className="op-card__body op-stack">
+          <div className="op-card__body op-stack op-card__body--with-tabs">
             <div className="op-tabs">
               <button
                 type="button"
@@ -139,32 +140,37 @@ export const OwnerKardexPage: React.FC = () => {
             </div>
 
             <div className="op-search-row">
-              <Input
-                label={
-                  mode === 'connection'
-                    ? 'Código de Acometida o Clave Catastral'
-                    : 'Cédula o RUC del Cliente'
-                }
-                size="small"
-                leftIcon={
-                  mode === 'connection' ? (
-                    <Hash size={14} />
-                  ) : (
-                    <UserCheck size={14} />
-                  )
-                }
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter') {
-                    e.preventDefault();
-                    void handleSearch();
-                  }
-                }}
-                placeholder={
-                  mode === 'connection' ? 'Ej. 14-293' : 'Ej. 1102548963'
-                }
-              />
+              {mode === 'connection' ? (
+                <InputCadastralKey
+                  label={'Código de Acometida o Clave Catastral'}
+                  size="small"
+                  leftIcon={<Hash size={14} />}
+                  value={query}
+                  onChange={(e) => setQuery(e)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      e.preventDefault();
+                      void handleSearch();
+                    }
+                  }}
+                  placeholder={'Ej. 14-293'}
+                />
+              ) : (
+                <Input
+                  label={'Cédula o RUC del Cliente'}
+                  size="small"
+                  leftIcon={<UserCheck size={14} />}
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      e.preventDefault();
+                      void handleSearch();
+                    }
+                  }}
+                  placeholder={'Ej. 1102548963'}
+                />
+              )}
               <Button
                 size="sm"
                 variant="primary"

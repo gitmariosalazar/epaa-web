@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { PageLayout } from '@/shared/presentation/components/Layout/PageLayout';
 import { Button } from '@/shared/presentation/components/Button/Button';
@@ -9,44 +9,49 @@ import {
   AlertTriangle,
   ArrowLeft,
   ArrowRight,
+  Check,
+  CheckCircle2,
   FileText,
   Gauge,
-  Hash,
   Search,
   ShieldCheck,
-  Upload,
   UserCheck,
-  Zap,
+  Zap
 } from 'lucide-react';
 import type {
   CurrentOwnerResponseDto,
   OwnerClientLookupResultDto,
   OwnerHistoryEntryResponseDto,
   OwnerPersonType,
+  OwnerRequirementResponseDto
 } from '../../domain/dto/owner-process.dto';
 import { useOwnerProcessContext } from '../context/OwnerProcessContext';
+import { useOwnerConnectionLookup } from '../hooks/useOwnerConnectionLookup';
+import { OWNER_PERSON_TYPE_LABELS } from '../config/ownerProcessConfig';
+import { OwnerConnectionSelector } from '../components/OwnerConnectionSelector';
+import { OwnerDocumentUploadCard } from '../components/OwnerDocumentUploadCard';
 import { OwnerKardexTimeline } from '../components/OwnerKardexTimeline';
 import { extractOwnerProcessErrorMessage } from '../../infrastructure/mappers/owner-process-error.helper';
 import '../styles/OwnerProcess.css';
+import '../styles/DirectOwnerChangePage.css';
+
+type DirectStep = 1 | 2;
 
 /**
- * Cambio Directo de Propietario en Ventanilla / Administración.
+ * Cambio Directo de Propietario en Ventanilla / Administración (2 Pasos).
  * Invoca atómicamente `POST /owner-process/connections/:connectionId/change-owner`
- * -> `public.fn_cambiar_propietario_acometida` (con bloqueo pesimista FOR UPDATE).
+ * -> `public.fn_cambiar_propietario_acometida` con expediente documental completo.
  */
 export const DirectOwnerChangePage: React.FC = () => {
   const navigate = useNavigate();
   const {
-    getCurrentOwnerUseCase,
     lookupOwnerClientUseCase,
+    getRequirementsUseCase,
     executeDirectChangeUseCase,
-    getHistoryByConnectionUseCase,
+    getHistoryByConnectionUseCase
   } = useOwnerProcessContext();
 
-  const [connectionQuery, setConnectionQuery] = useState('');
-  const [currentOwner, setCurrentOwner] =
-    useState<CurrentOwnerResponseDto | null>(null);
-  const [searchingConnection, setSearchingConnection] = useState(false);
+  const [step, setStep] = useState<DirectStep>(1);
 
   const [personType, setPersonType] = useState<OwnerPersonType>('NATURAL');
   const [newClientId, setNewClientId] = useState('');
@@ -58,7 +63,12 @@ export const DirectOwnerChangePage: React.FC = () => {
   const [supportDocument, setSupportDocument] = useState('');
   const [cutoffReading, setCutoffReading] = useState('');
   const [observation, setObservation] = useState('');
-  const [supportFile, setSupportFile] = useState<File | null>(null);
+
+  const [requirements, setRequirements] = useState<
+    OwnerRequirementResponseDto[]
+  >([]);
+  const [loadingRequirements, setLoadingRequirements] = useState(true);
+  const [filesByCode, setFilesByCode] = useState<Record<string, File>>({});
 
   const [isExecuting, setIsExecuting] = useState(false);
   const [updatedHistory, setUpdatedHistory] = useState<
@@ -67,28 +77,54 @@ export const DirectOwnerChangePage: React.FC = () => {
   const [lastResult, setLastResult] =
     useState<OwnerHistoryEntryResponseDto | null>(null);
 
-  const handleSearchConnection = async () => {
-    if (!connectionQuery.trim()) return;
-    setSearchingConnection(true);
-    try {
-      const owner = await getCurrentOwnerUseCase.execute(connectionQuery);
-      setCurrentOwner(owner);
-      const history = await getHistoryByConnectionUseCase.execute(
-        owner.connectionId,
-      );
-      setUpdatedHistory(history);
+  const handleOwnerResolved = useCallback(
+    (owner: CurrentOwnerResponseDto) => {
       setLastResult(null);
-    } catch (err: unknown) {
-      setCurrentOwner(null);
-      setUpdatedHistory([]);
-      MessageToastCustom(
-        'error',
-        extractOwnerProcessErrorMessage(err, 'Acometida no encontrada.'),
-        'Error de búsqueda',
-      );
-    } finally {
-      setSearchingConnection(false);
-    }
+      getHistoryByConnectionUseCase
+        .execute(owner.connectionId)
+        .then(setUpdatedHistory)
+        .catch(() => setUpdatedHistory([]));
+    },
+    [getHistoryByConnectionUseCase]
+  );
+
+  const {
+    connectionQuery,
+    setConnectionQuery,
+    matchedConnections,
+    currentOwner,
+    isSearching: searchingConnection,
+    isLoadingSelectedOwner,
+    searchConnections,
+    selectConnectionOption,
+    refreshSelectedOwner
+  } = useOwnerConnectionLookup({
+    onOwnerResolved: handleOwnerResolved
+  });
+
+  useEffect(() => {
+    let cancelled = false;
+    getRequirementsUseCase
+      .execute(personType)
+      .then((list) => {
+        if (!cancelled) setRequirements(list);
+      })
+      .catch(() => {
+        if (!cancelled) setRequirements([]);
+      })
+      .finally(() => {
+        if (!cancelled) setLoadingRequirements(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [personType, getRequirementsUseCase]);
+
+  const handlePersonTypeChange = (nextType: OwnerPersonType) => {
+    setPersonType(nextType);
+    setLookedUpClient(null);
+    setFilesByCode({});
+    setLoadingRequirements(true);
   };
 
   const handleSearchClient = async () => {
@@ -97,14 +133,14 @@ export const DirectOwnerChangePage: React.FC = () => {
     try {
       const client = await lookupOwnerClientUseCase.execute(
         newClientId,
-        personType,
+        personType
       );
       setLookedUpClient(client);
       if (!client) {
         MessageToastCustom(
           'warning',
           'No se encontró el cliente en el padrón con esa identificación.',
-          'Cliente no encontrado',
+          'Cliente no encontrado'
         );
       }
     } finally {
@@ -114,12 +150,84 @@ export const DirectOwnerChangePage: React.FC = () => {
 
   const isSameOwner = Boolean(
     currentOwner &&
-      newClientId.trim() &&
-      currentOwner.currentClientId.trim() === newClientId.trim(),
+    newClientId.trim() &&
+    currentOwner.currentClientId.trim() === newClientId.trim()
   );
+
+  const docProgress = useMemo(() => {
+    const mandatory = requirements.filter((r) => r.isMandatory);
+    const missingMandatory = mandatory.filter(
+      (r) => !filesByCode[r.documentTypeCode]
+    );
+    const totalCount =
+      mandatory.length > 0 ? mandatory.length : requirements.length;
+    const uploadedMandatory = mandatory.length - missingMandatory.length;
+    const uploadedTotal = requirements.filter((r) =>
+      Boolean(filesByCode[r.documentTypeCode])
+    ).length;
+    const isComplete =
+      !loadingRequirements &&
+      requirements.length > 0 &&
+      (mandatory.length > 0
+        ? missingMandatory.length === 0
+        : uploadedTotal === requirements.length);
+
+    return {
+      mandatoryCount: mandatory.length,
+      uploadedMandatory,
+      uploadedTotal,
+      totalRequirements: requirements.length,
+      missingMandatory,
+      progressValue: mandatory.length > 0 ? uploadedMandatory : uploadedTotal,
+      progressMax: Math.max(totalCount, 1),
+      isComplete
+    };
+  }, [requirements, filesByCode, loadingRequirements]);
+
+  const handleFileChange = (docCode: string, file: File | null) => {
+    setFilesByCode((prev) => {
+      const next = { ...prev };
+      if (file) next[docCode] = file;
+      else delete next[docCode];
+      return next;
+    });
+  };
+
+  const canGoStep2 = Boolean(
+    currentOwner && newClientId.trim() && !isSameOwner
+  );
+
+  const handleContinueStep2 = () => {
+    if (!currentOwner || !newClientId.trim() || isSameOwner) return;
+    const parsedReading =
+      cutoffReading.trim() !== '' ? Number(cutoffReading) : null;
+    if (
+      parsedReading !== null &&
+      (!Number.isFinite(parsedReading) || parsedReading < 0)
+    ) {
+      MessageToastCustom(
+        'warning',
+        'La lectura de corte debe ser mayor o igual a 0.',
+        'Lectura inválida'
+      );
+      return;
+    }
+    setStep(2);
+  };
 
   const handleExecute = async () => {
     if (!currentOwner || !newClientId.trim() || isSameOwner) return;
+
+    if (!docProgress.isComplete) {
+      MessageToastCustom(
+        'warning',
+        `Faltan documentos obligatorios: ${docProgress.missingMandatory
+          .map((r) => r.documentTypeName)
+          .join(', ')}.`,
+        'Expediente incompleto'
+      );
+      return;
+    }
 
     const parsedReading =
       cutoffReading.trim() !== '' ? Number(cutoffReading) : null;
@@ -130,10 +238,17 @@ export const DirectOwnerChangePage: React.FC = () => {
       MessageToastCustom(
         'warning',
         'La lectura de corte debe ser mayor o igual a 0.',
-        'Lectura inválida',
+        'Lectura inválida'
       );
       return;
     }
+
+    const orderedEntries = requirements
+      .filter((req) => Boolean(filesByCode[req.documentTypeCode]))
+      .map((req) => ({
+        code: req.documentTypeCode,
+        file: filesByCode[req.documentTypeCode]
+      }));
 
     setIsExecuting(true);
     try {
@@ -144,34 +259,38 @@ export const DirectOwnerChangePage: React.FC = () => {
         supportDocument: supportDocument.trim() || undefined,
         cutoffReading: parsedReading,
         observation: observation.trim() || undefined,
-        documentTypeCode: 'ESCRITURA_PROPIEDAD',
-        file: supportFile,
+        files: orderedEntries.map((item) => item.file),
+        documentTypeCodes: orderedEntries.map((item) => item.code)
       });
 
       setLastResult(record);
       MessageToastCustom(
         'success',
         `Cambio de propietario ejecutado en acometida ${record.connectionId}. Nuevo titular: ${record.currentClientName}.`,
-        'Traspaso completado',
+        'Traspaso completado'
       );
 
-      const [refreshedOwner, refreshedHistory] = await Promise.all([
-        getCurrentOwnerUseCase.execute(currentOwner.connectionId),
-        getHistoryByConnectionUseCase.execute(currentOwner.connectionId),
+      const [, refreshedHistory] = await Promise.all([
+        refreshSelectedOwner(currentOwner.connectionId),
+        getHistoryByConnectionUseCase.execute(currentOwner.connectionId)
       ]);
-      setCurrentOwner(refreshedOwner);
       setUpdatedHistory(refreshedHistory);
       setNewClientId('');
       setLookedUpClient(null);
-      setSupportFile(null);
+      setProcedureNumber('');
+      setSupportDocument('');
+      setCutoffReading('');
+      setObservation('');
+      setFilesByCode({});
+      setStep(1);
     } catch (err: unknown) {
       MessageToastCustom(
         'error',
         extractOwnerProcessErrorMessage(
           err,
-          'No se pudo ejecutar el cambio directo de propietario.',
+          'No se pudo ejecutar el cambio directo de propietario.'
         ),
-        'Error en traspaso',
+        'Error en traspaso'
       );
     } finally {
       setIsExecuting(false);
@@ -184,8 +303,8 @@ export const DirectOwnerChangePage: React.FC = () => {
         <header className="op-header">
           <div className="op-header__left">
             <Button
-              size="sm"
-              variant="outline"
+              size="xs"
+              variant="dashed"
               onClick={() => navigate('/owner-process/list')}
               leftIcon={<ArrowLeft size={14} />}
             >
@@ -200,8 +319,8 @@ export const DirectOwnerChangePage: React.FC = () => {
               </h1>
               <p className="op-header__subtitle">
                 Transferencia atómica inmediata vía{' '}
-                <code>public.fn_cambiar_propietario_acometida</code> con bloqueo
-                pesimista y respaldo documental en MinIO
+                <code>public.fn_cambiar_propietario_acometida</code> con
+                expediente documental completo en MinIO
               </p>
             </div>
           </div>
@@ -211,211 +330,365 @@ export const DirectOwnerChangePage: React.FC = () => {
           <div className="op-alert op-alert--success">
             <ShieldCheck size={18} />
             <span>
-              <strong>Traspaso aplicado:</strong> {lastResult.previousClientName}{' '}
-              → <strong>{lastResult.currentClientName}</strong> en acometida{' '}
+              <strong>Traspaso aplicado:</strong>{' '}
+              {lastResult.previousClientName} →{' '}
+              <strong>{lastResult.currentClientName}</strong> en acometida{' '}
               <strong>{lastResult.connectionId}</strong>.
             </span>
           </div>
         )}
 
+        {/* Stepper de 2 pasos */}
+        <div className="op-direct__wizard-steps">
+          <div
+            className={`op-direct__wizard-step ${step === 1 ? 'is-active' : 'is-done'
+              }`}
+          >
+            <span className="op-direct__wizard-num">
+              {step > 1 ? <Check size={13} /> : '1'}
+            </span>
+            <span>1. Acometida, Nuevo Titular y Datos</span>
+          </div>
+          <div
+            className={`op-direct__wizard-step ${step === 2 ? 'is-active' : ''
+              }`}
+          >
+            <span className="op-direct__wizard-num">2</span>
+            <span>2. Documentos Requeridos y Confirmación</span>
+          </div>
+        </div>
+
         <div className="op-detail-layout">
           <div className="op-stack">
-            {/* 1. Buscar acometida */}
-            <section className="op-card">
-              <div className="op-card__header">
-                <div className="op-card__header-left">
-                  <Search size={16} />
-                  <h2 className="op-card__title">1. Acometida Objetivo</h2>
-                </div>
-              </div>
-              <div className="op-card__body op-stack">
-                <div className="op-search-row">
-                  <Input
-                    label="Código de Acometida o Clave Catastral *"
-                    size="small"
-                    leftIcon={<Hash size={14} />}
-                    value={connectionQuery}
-                    onChange={(e) => setConnectionQuery(e.target.value)}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter') {
-                        e.preventDefault();
-                        void handleSearchConnection();
-                      }
-                    }}
-                    placeholder="Ej. 14-293"
-                  />
-                  <Button
-                    size="sm"
-                    variant="primary"
-                    isLoading={searchingConnection}
-                    onClick={() => void handleSearchConnection()}
-                    leftIcon={<Search size={14} />}
-                  >
-                    Consultar
-                  </Button>
-                </div>
-
-                {currentOwner && (
-                  <div className="op-owner-box">
-                    <span className="op-owner-box__tag">Titular actual</span>
-                    <span className="op-owner-box__name">
-                      {currentOwner.currentClientName} (
-                      {currentOwner.currentClientId})
-                    </span>
-                    <span className="op-owner-box__id">
-                      Acometida: {currentOwner.connectionId} · Medidor:{' '}
-                      {currentOwner.meterNumber ?? '—'} · Sector{' '}
-                      {currentOwner.sector} / Cuenta {currentOwner.account}
-                    </span>
-                  </div>
-                )}
-              </div>
-            </section>
-
-            {/* 2. Datos del traspaso */}
-            <section className="op-card">
-              <div className="op-card__header">
-                <div className="op-card__header-left">
-                  <UserCheck size={16} />
-                  <h2 className="op-card__title">
-                    2. Nuevo Titular y Respaldo Legal
-                  </h2>
-                </div>
-              </div>
-              <div className="op-card__body op-stack">
-                <div className="op-search-row">
-                  <Select
-                    label="Tipo Persona"
-                    size="small"
-                    width="180px"
-                    value={personType}
-                    onChange={(e) =>
-                      setPersonType(e.target.value as OwnerPersonType)
+            {step === 1 && (
+              <>
+                {/* 1. Buscar y seleccionar acometida */}
+                <section className="op-card">
+                  <OwnerConnectionSelector
+                    title="1. Acometida Objetivo"
+                    query={connectionQuery}
+                    onQueryChange={setConnectionQuery}
+                    onSearch={() => void searchConnections()}
+                    isSearching={searchingConnection}
+                    matchedConnections={matchedConnections}
+                    currentOwner={currentOwner}
+                    isLoadingSelectedOwner={isLoadingSelectedOwner}
+                    onSelectConnection={(id) =>
+                      void selectConnectionOption(id)
                     }
-                  >
-                    <option value="NATURAL">Natural</option>
-                    <option value="JURIDICA">Jurídica</option>
-                  </Select>
-                  <Input
-                    label="Cédula o RUC del Nuevo Titular *"
-                    size="small"
-                    leftIcon={<UserCheck size={14} />}
-                    value={newClientId}
-                    onChange={(e) => {
-                      setNewClientId(e.target.value);
-                      setLookedUpClient(null);
-                    }}
-                    placeholder="Ej. 1102548963"
                   />
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    isLoading={searchingClient}
-                    onClick={() => void handleSearchClient()}
-                    leftIcon={<Search size={14} />}
-                  >
-                    Verificar
-                  </Button>
-                </div>
+                </section>
 
-                {isSameOwner && (
-                  <div className="op-alert op-alert--danger">
-                    <AlertTriangle size={15} />
-                    <span>
-                      El cliente ingresado ya es el titular actual de la
-                      acometida.
+                {/* 2. Nuevo titular y datos */}
+                <section className="op-card">
+                  <div className="op-card__header">
+                    <div className="op-card__header-left">
+                      <UserCheck size={16} />
+                      <h2 className="op-card__title">
+                        Nuevo Titular y Respaldo Legal
+                      </h2>
+                    </div>
+                  </div>
+                  <div className="op-card__body op-stack">
+                    <div className="op-search-row">
+                      <Select
+                        label="Tipo Persona"
+                        size="small"
+                        width="180px"
+                        value={personType}
+                        onChange={(e) =>
+                          handlePersonTypeChange(
+                            e.target.value as OwnerPersonType
+                          )
+                        }
+                      >
+                        <option value="NATURAL">Natural</option>
+                        <option value="JURIDICA">Jurídica</option>
+                      </Select>
+                      <Input
+                        label="Cédula o RUC del Nuevo Titular *"
+                        size="small"
+                        leftIcon={<UserCheck size={14} />}
+                        value={newClientId}
+                        onChange={(e) => {
+                          setNewClientId(e.target.value);
+                          setLookedUpClient(null);
+                        }}
+                        placeholder="Ej. 1102548963"
+                        width="25%"
+                      />
+                      <Button
+                        size="xs"
+                        variant="dashed"
+                        isLoading={searchingClient}
+                        onClick={() => void handleSearchClient()}
+                        leftIcon={<Search size={14} />}
+                      >
+                        Verificar
+                      </Button>
+                    </div>
+
+                    {isSameOwner && (
+                      <div className="op-alert op-alert--danger">
+                        <AlertTriangle size={15} />
+                        <span>
+                          El cliente ingresado ya es el titular actual de la
+                          acometida.
+                        </span>
+                      </div>
+                    )}
+
+                    {lookedUpClient && !isSameOwner && (
+                      <div className="op-alert op-alert--success">
+                        <ShieldCheck size={15} />
+                        <span>
+                          Receptor verificado:{' '}
+                          <strong>{lookedUpClient.fullName}</strong> (
+                          {lookedUpClient.clientId})
+                        </span>
+                      </div>
+                    )}
+
+                    <div className="op-form-grid">
+                      <Input
+                        label="N° de trámite / oficio (opcional)"
+                        size="small"
+                        leftIcon={<FileText size={14} />}
+                        value={procedureNumber}
+                        onChange={(e) => setProcedureNumber(e.target.value)}
+                        placeholder="Ej. TRM-2026-0098"
+                      />
+                      <Input
+                        label="Documento de respaldo / escritura"
+                        size="small"
+                        leftIcon={<FileText size={14} />}
+                        value={supportDocument}
+                        onChange={(e) => setSupportDocument(e.target.value)}
+                        placeholder="Ej. Escritura Notaría 2da / Partida 4589"
+                      />
+                      <Input
+                        label="Lectura de corte (m³)"
+                        type="number"
+                        min="0"
+                        step="0.01"
+                        size="small"
+                        leftIcon={<Gauge size={14} />}
+                        value={cutoffReading}
+                        onChange={(e) => setCutoffReading(e.target.value)}
+                        placeholder="Ej. 145.20"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="op-field-label">Observación</label>
+                      <textarea
+                        className="op-textarea"
+                        rows={2}
+                        value={observation}
+                        onChange={(e) => setObservation(e.target.value)}
+                        placeholder="Ej. Traspaso por compraventa directa verificada en ventanilla..."
+                      />
+                    </div>
+
+                    <div className="op-modal-footer op-modal-footer--end">
+                      <Button
+                        size="xs"
+                        variant="dashed"
+                        disabled={!canGoStep2}
+                        onClick={handleContinueStep2}
+                        rightIcon={<ArrowRight size={14} />}
+                      >
+                        Continuar a Documentos y Confirmación
+                      </Button>
+                    </div>
+                  </div>
+                </section>
+              </>
+            )}
+
+            {step === 2 && currentOwner && (
+              <>
+                <section className="op-card">
+                  <div className="op-card__header">
+                    <div className="op-card__header-left">
+                      <ShieldCheck size={16} />
+                      <h2 className="op-card__title">
+                        Resumen del Traspaso Directo
+                      </h2>
+                    </div>
+                    <span className="op-pill op-pill--neutral">
+                      {OWNER_PERSON_TYPE_LABELS[personType]}
                     </span>
                   </div>
-                )}
+                  <div className="op-card__body op-stack">
+                    <div className="op-owners-compare">
+                      <div className="op-owner-box">
+                        <span className="op-owner-box__tag">
+                          Titular actual
+                        </span>
+                        <span className="op-owner-box__name">
+                          {currentOwner.currentClientName}
+                        </span>
+                        <span className="op-owner-box__id">
+                          ID: {currentOwner.currentClientId}
+                        </span>
+                      </div>
+                      <ArrowRight size={20} />
+                      <div className="op-owner-box op-owner-box--new">
+                        <span className="op-owner-box__tag">Nuevo titular</span>
+                        <span className="op-owner-box__name">
+                          {lookedUpClient?.fullName || newClientId.trim()}
+                        </span>
+                        <span className="op-owner-box__id">
+                          ID: {newClientId.trim()} (
+                          {OWNER_PERSON_TYPE_LABELS[personType]})
+                        </span>
+                      </div>
+                    </div>
 
-                {lookedUpClient && !isSameOwner && (
-                  <div className="op-alert op-alert--success">
-                    <ShieldCheck size={15} />
-                    <span>
-                      Receptor verificado:{' '}
-                      <strong>{lookedUpClient.fullName}</strong> (
-                      {lookedUpClient.clientId})
+                    <div className="op-info-grid">
+                      <div className="op-info-item">
+                        <span className="op-info-item__label">Acometida</span>
+                        <span className="op-info-item__value">
+                          {currentOwner.connectionId} (Clave:{' '}
+                          {currentOwner.cadastralKey})
+                        </span>
+                      </div>
+                      <div className="op-info-item">
+                        <span className="op-info-item__label">
+                          Lectura corte
+                        </span>
+                        <span className="op-info-item__value">
+                          {cutoffReading.trim() ? `${cutoffReading} m³` : '—'}
+                        </span>
+                      </div>
+                      {supportDocument.trim() && (
+                        <div className="op-info-item">
+                          <span className="op-info-item__label">
+                            Respaldo legal
+                          </span>
+                          <span className="op-info-item__value">
+                            {supportDocument.trim()}
+                          </span>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                </section>
+
+                <section className="op-card">
+                  <div className="op-card__header">
+                    <div className="op-card__header-left">
+                      <FileText size={16} />
+                      <h2 className="op-card__title">
+                        2. Documentos Requeridos ({requirements.length})
+                      </h2>
+                    </div>
+                    <span className="op-pill op-pill--neutral">
+                      Expediente obligatorio
                     </span>
                   </div>
-                )}
+                  <div className="op-card__body op-stack">
+                    {loadingRequirements ? (
+                      <div className="op-empty-box">
+                        Cargando requisitos documentales...
+                      </div>
+                    ) : requirements.length === 0 ? (
+                      <div className="op-empty-box">
+                        No se encontraron requisitos configurados.
+                      </div>
+                    ) : (
+                      <>
+                        <div
+                          className={`op-direct__docs-progress ${docProgress.isComplete
+                            ? 'op-direct__docs-progress--complete'
+                            : ''
+                            }`}
+                        >
+                          <div className="op-direct__docs-progress-head">
+                            <span className="op-direct__docs-progress-label">
+                              <CheckCircle2 size={15} />
+                              {docProgress.mandatoryCount > 0 ? (
+                                <span>
+                                  Documentos obligatorios cargados:{' '}
+                                  <strong>
+                                    {docProgress.uploadedMandatory} de{' '}
+                                    {docProgress.mandatoryCount}
+                                  </strong>
+                                </span>
+                              ) : (
+                                <span>
+                                  Documentos cargados:{' '}
+                                  <strong>
+                                    {docProgress.uploadedTotal} de{' '}
+                                    {docProgress.totalRequirements}
+                                  </strong>
+                                </span>
+                              )}
+                            </span>
+                            <span className="op-direct__docs-progress-status">
+                              {docProgress.isComplete ? (
+                                <>
+                                  <CheckCircle2 size={12} /> Expediente completo
+                                </>
+                              ) : (
+                                `${docProgress.uploadedTotal} / ${docProgress.totalRequirements} adjuntos`
+                              )}
+                            </span>
+                          </div>
+                          <progress
+                            className="op-direct__docs-progress-bar"
+                            value={docProgress.progressValue}
+                            max={docProgress.progressMax}
+                            aria-label="Progreso de carga de documentos obligatorios"
+                          />
+                        </div>
 
-                <div className="op-form-grid">
-                  <Input
-                    label="N° de trámite / oficio (opcional)"
-                    size="small"
-                    leftIcon={<FileText size={14} />}
-                    value={procedureNumber}
-                    onChange={(e) => setProcedureNumber(e.target.value)}
-                    placeholder="Ej. TRM-2026-0098"
-                  />
-                  <Input
-                    label="Documento de respaldo / escritura"
-                    size="small"
-                    leftIcon={<FileText size={14} />}
-                    value={supportDocument}
-                    onChange={(e) => setSupportDocument(e.target.value)}
-                    placeholder="Ej. Escritura Notaría 2da / Partida 4589"
-                  />
-                  <Input
-                    label="Lectura de corte (m³)"
-                    type="number"
-                    min="0"
-                    step="0.01"
-                    size="small"
-                    leftIcon={<Gauge size={14} />}
-                    value={cutoffReading}
-                    onChange={(e) => setCutoffReading(e.target.value)}
-                    placeholder="Ej. 145.20"
-                  />
-                </div>
+                        <div className="op-direct__docs-list">
+                          {requirements.map((req, index) => (
+                            <OwnerDocumentUploadCard
+                              key={req.requirementId}
+                              requirement={req}
+                              index={index}
+                              file={filesByCode[req.documentTypeCode]}
+                              disabled={isExecuting}
+                              onSelectFile={(file) =>
+                                handleFileChange(req.documentTypeCode, file)
+                              }
+                              onRemoveFile={() =>
+                                handleFileChange(req.documentTypeCode, null)
+                              }
+                            />
+                          ))}
+                        </div>
+                      </>
+                    )}
 
-                <div>
-                  <label className="op-field-label">
-                    Respaldo digital (PDF / Imagen — opcional, se vincula a la
-                    acometida)
-                  </label>
-                  <label className="op-file-drop">
-                    <Upload size={15} />
-                    <span>
-                      {supportFile
-                        ? `Adjuntado: ${supportFile.name} (${(supportFile.size / 1024).toFixed(1)} KB)`
-                        : 'Seleccionar escritura o documento probatorio'}
-                    </span>
-                    <input
-                      type="file"
-                      accept=".pdf,.jpg,.jpeg,.png"
-                      onChange={(e) =>
-                        setSupportFile(e.target.files?.[0] ?? null)
-                      }
-                    />
-                  </label>
-                </div>
-
-                <div>
-                  <label className="op-field-label">Observación</label>
-                  <textarea
-                    className="op-textarea"
-                    rows={2}
-                    value={observation}
-                    onChange={(e) => setObservation(e.target.value)}
-                    placeholder="Ej. Traspaso por compraventa directa verificada en ventanilla..."
-                  />
-                </div>
-
-                <div className="op-modal-footer op-modal-footer--end">
-                  <Button
-                    size="sm"
-                    variant="primary"
-                    disabled={!currentOwner || !newClientId.trim() || isSameOwner}
-                    isLoading={isExecuting}
-                    onClick={() => void handleExecute()}
-                    rightIcon={<ArrowRight size={14} />}
-                  >
-                    Ejecutar cambio de propietario
-                  </Button>
-                </div>
-              </div>
-            </section>
+                    <div className="op-modal-footer">
+                      <Button
+                        size="xs"
+                        variant="dashed"
+                        disabled={isExecuting}
+                        onClick={() => setStep(1)}
+                        leftIcon={<ArrowLeft size={14} />}
+                      >
+                        Paso anterior
+                      </Button>
+                      <Button
+                        size="xs"
+                        variant="primary"
+                        disabled={isExecuting || !docProgress.isComplete}
+                        isLoading={isExecuting}
+                        onClick={() => void handleExecute()}
+                        leftIcon={<Zap size={14} />}
+                      >
+                        Confirmar y Ejecutar Cambio
+                      </Button>
+                    </div>
+                  </div>
+                </section>
+              </>
+            )}
           </div>
 
           {/* Kardex lateral */}

@@ -358,11 +358,42 @@ export class SolicitudRepositoryImpl implements SolicitudRepository {
     if (!dto.contractId) throw new Error('El ID del contrato es requerido');
     if (!dto.signatureStatus)
       throw new Error('El estado de firma es requerido');
-    if (!dto.signedContractUrl)
-      throw new Error('La URL del contrato firmado es requerida');
     if (!dto.userId) throw new Error('El ID del usuario es requerido');
 
-    await this.client.patch<void>('/contracts/firmar', dto);
+    const normalizedUrl = dto.signedContractUrl?.trim();
+    if (!dto.signedContractFile && !normalizedUrl) {
+      throw new Error(
+        'Debe adjuntar el archivo físico del contrato firmado o indicar su URL'
+      );
+    }
+
+    if (dto.signedContractFile) {
+      const formData = new FormData();
+      formData.append('contractId', dto.contractId);
+      formData.append('signatureStatus', dto.signatureStatus);
+      formData.append('userId', dto.userId);
+      if (dto.solicitudId?.trim()) {
+        formData.append('solicitudId', dto.solicitudId.trim());
+      }
+      if (dto.documentTypeCode?.trim()) {
+        formData.append('documentTypeCode', dto.documentTypeCode.trim());
+      }
+      formData.append('file', dto.signedContractFile);
+
+      await this.client.patch<void>('/contracts/firmar', formData, {
+        headers: {
+          'Content-Type': 'multipart/form-data'
+        }
+      });
+      return;
+    }
+
+    await this.client.patch<void>('/contracts/firmar', {
+      contractId: dto.contractId,
+      signatureStatus: dto.signatureStatus,
+      signedContractUrl: normalizedUrl,
+      userId: dto.userId
+    });
   }
 
   // ── Fase 12 — Emitir OT de instalación ───────────────────────────────────

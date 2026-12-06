@@ -87,8 +87,8 @@ export const OwnerProcessDetailPage: React.FC = () => {
           </div>
           <div>
             <Button
-              size="sm"
-              variant="outline"
+              size="xs"
+              variant="dashed"
               onClick={() => navigate('/owner-process/list')}
               leftIcon={<ArrowLeft size={14} />}
             >
@@ -151,8 +151,8 @@ export const OwnerProcessDetailPage: React.FC = () => {
         <header className="op-header">
           <div className="op-header__left">
             <Button
-              size="sm"
-              variant="outline"
+              size="xs"
+              variant="dashed"
               onClick={() => navigate('/owner-process/list')}
               leftIcon={<ArrowLeft size={14} />}
             >
@@ -174,8 +174,8 @@ export const OwnerProcessDetailPage: React.FC = () => {
           <div className="op-header__actions">
             <OwnerProcessStatusBadge status={request.status} />
             <Button
-              size="sm"
-              variant="outline"
+              size="xs"
+              variant="dashed"
               onClick={() => void refresh()}
               leftIcon={<RefreshCw size={14} />}
             >
@@ -203,15 +203,14 @@ export const OwnerProcessDetailPage: React.FC = () => {
                   return (
                     <div
                       key={step.statusCode}
-                      className={`op-step ${
-                        isRejectedStep
+                      className={`op-step ${isRejectedStep
                           ? 'is-rejected'
                           : isCurrent
                             ? 'is-current'
                             : isDone
                               ? 'is-done'
                               : ''
-                      }`}
+                        }`}
                     >
                       <span className="op-step__num">{step.stepOrder}</span>
                       <span className="op-step__label">{step.label}</span>
@@ -237,13 +236,12 @@ export const OwnerProcessDetailPage: React.FC = () => {
 
         {request.status === 'PAGO_PENDIENTE' && (
           <div
-            className={`op-alert ${
-              paymentReceiptStatus === 'RECHAZADO'
+            className={`op-alert ${paymentReceiptStatus === 'RECHAZADO'
                 ? 'op-alert--danger'
                 : activePaymentReceipt
                   ? 'op-alert--info'
                   : 'op-alert--warning'
-            }`}
+              }`}
           >
             <CreditCard size={18} />
             <div>
@@ -465,7 +463,7 @@ export const OwnerProcessDetailPage: React.FC = () => {
                         </div>
                         <Button
                           size="xs"
-                          variant="outline"
+                          variant="dashed"
                           onClick={() => openDocumentModal(doc.documentId)}
                           leftIcon={<Eye size={13} />}
                         >

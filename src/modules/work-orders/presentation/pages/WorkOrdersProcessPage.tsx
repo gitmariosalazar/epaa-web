@@ -1971,6 +1971,7 @@ export const WorkOrdersProcessPage: React.FC<WorkOrdersProcessPageProps> = ({
           onClose={() => setSubmitInstallationReportOpen(false)}
           orderCode={orden.codigoOrden}
           workOrderId={orden.idOrdenTrabajo}
+          solicitudId={solicitudOrigenId}
           onSubmit={async (cmd) => {
             const repo = new ProcessWorkOrderRepositoryImpl();
             await repo.submitInstallationReport(cmd);

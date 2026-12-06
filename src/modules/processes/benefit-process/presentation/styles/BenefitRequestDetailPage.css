@@ -1,0 +1,160 @@
+/* BenefitRequestDetailPage.css — Estilos de la página de detalle de solicitud de beneficio */
+.bp-detail-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 360px;
+  gap: 1rem;
+  align-items: start;
+}
+
+@media (max-width: 1024px) {
+  .bp-detail-layout {
+    grid-template-columns: 1fr;
+  }
+}
+
+.bp-stepper {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.bp-step {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.4rem 0.72rem;
+  border-radius: 999px;
+  border: 1px solid var(--border-color, #cbd5e1);
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--text-secondary, #64748b);
+}
+
+.bp-step__num {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.7rem;
+  font-weight: 800;
+  background: rgba(148, 163, 184, 0.22);
+}
+
+.bp-step.is-done {
+  border-color: rgba(16, 185, 129, 0.4);
+  background: rgba(16, 185, 129, 0.1);
+  color: #047857;
+}
+
+.bp-step.is-done .bp-step__num {
+  background: #10b981;
+  color: #ffffff;
+}
+
+.bp-step.is-current {
+  border-color: #2563eb;
+  background: rgba(37, 99, 235, 0.12);
+  color: #1d4ed8;
+}
+
+.bp-step.is-current .bp-step__num {
+  background: #2563eb;
+  color: #ffffff;
+}
+
+.bp-step.is-rejected {
+  border-color: #dc2626;
+  background: rgba(220, 38, 38, 0.12);
+  color: #b91c1c;
+}
+
+.bp-step.is-rejected .bp-step__num {
+  background: #dc2626;
+  color: #ffffff;
+}
+
+.bp-detail-observation {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  padding: 0.75rem 0.9rem;
+  border-radius: 10px;
+  border: 1px dashed var(--border-color, #cbd5e1);
+  background: var(--surface-subtle, rgba(148, 163, 184, 0.06));
+}
+
+.bp-detail-observation__text {
+  font-size: 0.85rem;
+}
+
+.bp-phase-btn {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  width: 100%;
+  padding: 0.78rem 0.9rem;
+  border-radius: 12px;
+  border: 1px solid var(--phase-color, #10b981);
+  background: var(--phase-bg, rgba(16, 185, 129, 0.1));
+  color: var(--text-main, #0f172a);
+  text-align: left;
+  cursor: pointer;
+  transition:
+    transform 0.14s ease,
+    filter 0.14s ease;
+}
+
+.bp-phase-btn:hover {
+  transform: translateY(-1px);
+  filter: brightness(0.98);
+}
+
+.bp-phase-btn--validate {
+  --phase-color: #2563eb;
+  --phase-bg: rgba(37, 99, 235, 0.12);
+}
+
+.bp-phase-btn--resubmit {
+  --phase-color: #d97706;
+  --phase-bg: rgba(217, 119, 6, 0.12);
+}
+
+.bp-phase-btn--activate {
+  --phase-color: #059669;
+  --phase-bg: rgba(5, 150, 105, 0.14);
+}
+
+.bp-phase-btn--cancel {
+  --phase-color: #64748b;
+  --phase-bg: rgba(100, 116, 139, 0.12);
+}
+
+.bp-phase-btn__icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--phase-color, #10b981);
+  color: #ffffff;
+  flex-shrink: 0;
+}
+
+.bp-phase-btn__body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.12rem;
+}
+
+.bp-phase-btn__label {
+  font-size: 0.84rem;
+  font-weight: 700;
+}
+
+.bp-phase-btn__desc {
+  font-size: 0.74rem;
+  color: var(--text-secondary, #475569);
+}

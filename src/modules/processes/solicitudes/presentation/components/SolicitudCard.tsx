@@ -314,7 +314,7 @@ export const SolicitudCard: React.FC<SolicitudCardProps> = ({
           >
             {hasDocuments && (
               <Button
-                variant="outline"
+                variant="dashed"
                 color='green'
                 onClick={() => setDocsOpen(true)}
                 leftIcon={<FolderOpen size={14} />}

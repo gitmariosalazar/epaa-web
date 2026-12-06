@@ -100,7 +100,8 @@ export const SolicitudesGlobalFilters: React.FC<
 
           {onRefresh && (
             <Button
-              variant="outline"
+              variant="dashed"
+              size='xs'
               leftIcon={<RefreshCw size={15} />}
               onClick={onRefresh}
               id="btn-refrescar-solicitudes"

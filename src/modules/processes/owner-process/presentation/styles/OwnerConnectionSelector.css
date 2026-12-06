@@ -1,0 +1,135 @@
+/* OwnerConnectionSelector.css — Selector de acometida para cambio de propietario (Light & Dark) */
+.op-card__header:has(.op-search-row) {
+  flex-wrap: wrap;
+}
+
+.op-card__header:last-child {
+  border-bottom: none;
+}
+
+.op-card__header .op-card__header-left {
+  flex-shrink: 0;
+}
+
+.op-card__header .op-search-row {
+  width: auto;
+  flex: 1 1 320px;
+  max-width: 560px;
+  margin-left: auto;
+}
+
+.op-conn-selector__search-field {
+  flex: 1 1 260px;
+  min-width: 240px;
+}
+
+.op-conn-selector__hint {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--text-secondary, #64748b);
+}
+
+.op-conn-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 0.75rem;
+}
+
+.op-conn-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  padding: 0.9rem 1rem;
+  border-radius: 12px;
+  border: 2px solid var(--border-color, #e2e8f0);
+  background: var(--surface, #ffffff);
+  color: var(--text-main, #0f172a);
+  text-align: left;
+  cursor: pointer;
+  transition:
+    border-color 0.16s ease,
+    box-shadow 0.16s ease,
+    background-color 0.16s ease,
+    transform 0.14s ease;
+}
+
+.op-conn-card:hover:not(:disabled) {
+  border-color: #10b981;
+  transform: translateY(-1px);
+}
+
+.op-conn-card:disabled {
+  opacity: 0.65;
+  cursor: wait;
+}
+
+.op-conn-card.is-selected {
+  border-color: #10b981;
+  background: rgba(16, 185, 129, 0.08);
+  box-shadow: 0 4px 14px rgba(16, 185, 129, 0.14);
+}
+
+.op-conn-card__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.op-conn-card__title {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.88rem;
+  font-weight: 800;
+  color: var(--text-main, #0f172a);
+}
+
+.op-conn-card__selected-icon {
+  color: #059669;
+  flex-shrink: 0;
+}
+
+.op-conn-card__meta {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.25rem 0.6rem;
+  font-size: 0.75rem;
+  color: var(--text-secondary, #475569);
+}
+
+.op-conn-card__address {
+  font-size: 0.75rem;
+  color: var(--text-secondary, #64748b);
+  display: flex;
+  align-items: flex-start;
+  gap: 0.3rem;
+}
+
+.op-conn-card__address-icon {
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.op-conn-selector__owner-grid {
+  margin-top: 0.5rem;
+}
+
+/* Dark Mode */
+:root.dark .op-conn-card.is-selected,
+.dark .op-conn-card.is-selected,
+[data-theme='dark'] .op-conn-card.is-selected {
+  border-color: #34d399;
+  background: rgba(16, 185, 129, 0.14);
+  box-shadow: 0 4px 16px rgba(16, 185, 129, 0.2);
+}
+
+:root.dark .op-conn-card__selected-icon,
+.dark .op-conn-card__selected-icon,
+[data-theme='dark'] .op-conn-card__selected-icon {
+  color: #34d399;
+}

@@ -11,6 +11,7 @@ import type {
   ListOwnerChangeRequestsQueryDto,
   OwnerChangeRequestResponseDto,
   OwnerClientLookupResultDto,
+  OwnerConnectionOptionDto,
   OwnerHistoryEntryResponseDto,
   OwnerPersonType,
   OwnerRequirementResponseDto,
@@ -30,6 +31,50 @@ import type {
 } from '../../domain/dto/owner-process.dto';
 import type { OwnerProcessRepository } from '../../domain/repositories/OwnerProcessRepository';
 import { isOwnerProcessNotFoundError } from '../mappers/owner-process-error.helper';
+import {
+  isHttpNotFoundError,
+  mapRawOwnerConnectionOption,
+  type RawOwnerConnectionLookupItem,
+} from '../mappers/owner-connection-lookup.mapper';
+
+interface DirectAttachmentInput {
+  file?: File | null;
+  documentTypeCode?: string;
+  files?: File[];
+  documentTypeCodes?: string[];
+}
+
+function resolvePrimaryAttachment(
+  dto: DirectAttachmentInput,
+  preferredCodes: readonly string[] = [],
+): { file: File; documentTypeCode?: string } | null {
+  if (dto.file) {
+    return {
+      file: dto.file,
+      documentTypeCode: dto.documentTypeCode?.trim() || undefined,
+    };
+  }
+  if (!dto.files || dto.files.length === 0) return null;
+
+  const codes = dto.documentTypeCodes ?? [];
+  for (const preferred of preferredCodes) {
+    const idx = codes.findIndex(
+      (code) => code.trim().toUpperCase() === preferred.toUpperCase(),
+    );
+    if (idx >= 0 && dto.files[idx]) {
+      return {
+        file: dto.files[idx],
+        documentTypeCode: codes[idx]?.trim() || preferred,
+      };
+    }
+  }
+
+  return {
+    file: dto.files[0],
+    documentTypeCode:
+      codes[0]?.trim() || dto.documentTypeCode?.trim() || undefined,
+  };
+}
 
 /**
  * OwnerProcessRepositoryImpl — Implementación HTTP contra client-gateway (`/owner-process/*`).
@@ -242,8 +287,11 @@ export class OwnerProcessRepositoryImpl implements OwnerProcessRepository {
     dto: ExecuteDirectOwnerChangeRequestDto,
   ): Promise<OwnerHistoryEntryResponseDto> {
     const encodedConnectionId = encodeURIComponent(dto.connectionId.trim());
+    const primaryAttachment = resolvePrimaryAttachment(dto, [
+      'ESCRITURA_PROPIEDAD',
+    ]);
 
-    if (dto.file) {
+    if (primaryAttachment) {
       const formData = new FormData();
       formData.append('newClientId', dto.newClientId.trim());
       if (dto.procedureNumber?.trim()) {
@@ -258,13 +306,13 @@ export class OwnerProcessRepositoryImpl implements OwnerProcessRepository {
       if (dto.observation?.trim()) {
         formData.append('observation', dto.observation.trim());
       }
-      if (dto.documentTypeCode?.trim()) {
-        formData.append('documentTypeCode', dto.documentTypeCode.trim());
-      }
       if (dto.requestId?.trim()) {
         formData.append('requestId', dto.requestId.trim());
       }
-      formData.append('file', dto.file);
+      if (primaryAttachment.documentTypeCode) {
+        formData.append('documentTypeCode', primaryAttachment.documentTypeCode);
+      }
+      formData.append('file', primaryAttachment.file);
 
       const response = await this.client.post<
         ApiResponse<OwnerHistoryEntryResponseDto>
@@ -309,6 +357,28 @@ export class OwnerProcessRepositoryImpl implements OwnerProcessRepository {
       `/owner-process/connections/${encodeURIComponent(connectionId)}/current-owner`,
     );
     return response.data.data;
+  }
+
+  async findConnectionsByQuery(
+    query: string,
+  ): Promise<OwnerConnectionOptionDto[]> {
+    const normalized = query.trim();
+    if (!normalized) return [];
+    try {
+      const response = await this.client.get<
+        ApiResponse<RawOwnerConnectionLookupItem[]>
+      >(
+        `/connections/find-connection-by-cadastral-key-or-card-id/${encodeURIComponent(normalized)}`,
+        { params: { limit: 100, offset: 0 } },
+      );
+      const rawItems = response.data?.data ?? [];
+      return rawItems.map(mapRawOwnerConnectionOption);
+    } catch (error: unknown) {
+      if (isHttpNotFoundError(error) || isOwnerProcessNotFoundError(error)) {
+        return [];
+      }
+      throw error;
+    }
   }
 
   async getHistoryByConnection(

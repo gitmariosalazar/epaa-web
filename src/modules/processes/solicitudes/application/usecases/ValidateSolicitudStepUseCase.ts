@@ -50,6 +50,12 @@ export class ValidateSolicitudStepUseCase {
         if (!form.detalles?.calle_principal?.trim()) {
           errors.calle_principal = 'La calle principal es obligatoria.';
         }
+        if (
+          form.detalles?.tipo_acometida !== 'AGUA_POTABLE' &&
+          form.detalles?.tipo_acometida !== 'ALCANTARILLADO'
+        ) {
+          errors.tipo_acometida = 'Debe seleccionar el tipo de acometida.';
+        }
         if (!form.detalles?.tipo_uso) {
           errors.tipo_uso = 'Debe seleccionar el tipo de uso.';
         }

@@ -60,13 +60,13 @@ export const SolicitudSuccess: React.FC<SolicitudSuccessProps> = ({
         </div>
 
         <div className="solicitud-success__actions">
-          <Button variant="primary" onClick={onGoDetail} leftIcon={<List size={14} />}>
+          <Button variant="dashed" size='xs' onClick={onGoDetail} leftIcon={<List size={14} />}>
             Ver Detalle
           </Button>
-          <Button variant="secondary" onClick={onCreateAnother} leftIcon={<VscGitPullRequestNewChanges size={14} />}>
+          <Button variant="dashed" size='xs' onClick={onCreateAnother} leftIcon={<VscGitPullRequestNewChanges size={14} />}>
             Nueva Solicitud
           </Button>
-          <Button variant="outline" onClick={onGoToTramites} leftIcon={<List size={14} />}>
+          <Button variant="dashed" size='xs' onClick={onGoToTramites} leftIcon={<List size={14} />}>
             Ir aTrámites
           </Button>
         </div>

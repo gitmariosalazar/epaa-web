@@ -275,9 +275,16 @@ export const TIPO_PERSONA_LABELS: Record<string, string> = {
 };
 
 export const USO_PREDIO_LABELS: Record<string, string> = {
+  BENEFICENCIA: 'Beneficencia',
   RESIDENCIAL: 'Residencial',
-  COMERCIAL: 'Comercial',
   INDUSTRIAL: 'Industrial',
+  'OFICIAL RESIDENCIAL': 'Oficial Residencial',
+  OFICIAL_RESIDENCIAL: 'Oficial Residencial',
+  'OFICIAL COMERCIAL': 'Oficial Comercial',
+  OFICIAL_COMERCIAL: 'Oficial Comercial',
+  COMERCIAL: 'Comercial',
+  'OFICIAL INDUSTRIAL': 'Oficial Industrial',
+  OFICIAL_INDUSTRIAL: 'Oficial Industrial',
   MIXTO: 'Mixto'
 };
 

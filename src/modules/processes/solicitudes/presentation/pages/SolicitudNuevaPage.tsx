@@ -44,7 +44,11 @@ import { Modal } from '@/shared/presentation/components/Modal/Modal';
 import { ValidateSolicitudStepUseCase } from '../../application/usecases/ValidateSolicitudStepUseCase';
 import { SubmitWithDocumentsUseCase } from '../../application/usecases/SubmitWithDocumentsUseCase';
 import { SolicitudRepositoryImpl } from '../../infrastructure/repositories/SolicitudRepositoryImpl';
-import type { SubmitWithDocumentsRequest, SubmitDocumentItem } from '../../domain/dto/submit-with-documents.request';
+import type {
+  SolicitudConnectionType,
+  SubmitWithDocumentsRequest,
+  SubmitDocumentItem
+} from '../../domain/dto/submit-with-documents.request';
 
 // ── Main page ────────────────────────────────────────────────
 export const SolicitudNuevaPage: React.FC = () => {
@@ -134,7 +138,14 @@ export const SolicitudNuevaPage: React.FC = () => {
         };
       });
 
-      const connectionTypeVal = tramite.categoria === 'alcantarillado' ? 'ALCANTARILLADO' : 'AGUA_POTABLE';
+      const selectedConnectionType = form.detalles?.tipo_acometida;
+      const connectionTypeVal: SolicitudConnectionType =
+        selectedConnectionType === 'AGUA_POTABLE' ||
+        selectedConnectionType === 'ALCANTARILLADO'
+          ? selectedConnectionType
+          : tramite.categoria === 'alcantarillado'
+            ? 'ALCANTARILLADO'
+            : 'AGUA_POTABLE';
 
       const useType = (form.detalles?.tipo_uso || '').toLowerCase();
       let propertyUseVal = 'RESIDENCIAL';
@@ -243,8 +254,8 @@ export const SolicitudNuevaPage: React.FC = () => {
       header={
         <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
           <Button
-            variant="ghost"
-            size="sm"
+            variant="dashed"
+            size="xs"
             leftIcon={<ArrowLeft size={16} />}
             onClick={() => navigate(-1)}
             id="btn-back-wizard"
@@ -269,7 +280,8 @@ export const SolicitudNuevaPage: React.FC = () => {
             {step > 1 && (
               <Button
                 id="btn-prev-step"
-                variant="ghost"
+                variant="dashed"
+                size="xs"
                 onClick={handlePrevStep}
                 leftIcon={<ChevronLeft size={18} />}
               >
@@ -280,7 +292,8 @@ export const SolicitudNuevaPage: React.FC = () => {
             {step < 3 ? (
               <Button
                 id="btn-next-step"
-                variant="primary"
+                variant="dashed"
+                size="xs"
                 onClick={handleNextStep}
                 rightIcon={<ChevronRight size={18} />}
               >
@@ -289,7 +302,8 @@ export const SolicitudNuevaPage: React.FC = () => {
             ) : (
               <Button
                 id="btn-submit-solicitud"
-                variant="success"
+                variant="dashed"
+                size="xs"
                 isLoading={isSubmitting}
                 onClick={handleSubmit}
                 leftIcon={!isSubmitting ? <Check size={18} /> : undefined}
@@ -355,7 +369,7 @@ export const SolicitudNuevaPage: React.FC = () => {
         title="Campos Requeridos Incompletos"
         size="sm"
         footer={
-          <Button variant="primary" onClick={() => setIsModalOpen(false)}>
+          <Button variant="dashed" size="xs" onClick={() => setIsModalOpen(false)}>
             Entendido
           </Button>
         }
