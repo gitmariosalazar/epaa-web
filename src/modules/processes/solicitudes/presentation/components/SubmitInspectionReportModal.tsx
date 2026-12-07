@@ -1,12 +1,29 @@
 import React from 'react';
 import { Button } from '@/shared/presentation/components/Button/Button';
 import { Modal } from '@/shared/presentation/components/Modal/Modal';
-import { InspectionDetailsPanel } from './inspection-details/InspectionDetailsPanel';
-import { FileText, DollarSign, MapPin, Clock, CheckCircle, Lock } from 'lucide-react';
+import { CheckBox } from '@/shared/presentation/components/Input/CheckBox';
+import {
+  FileText,
+  DollarSign,
+  MapPin,
+  Clock,
+  CheckCircle,
+  Lock
+} from 'lucide-react';
+import {
+  REPORT_SERVICE_TYPE_LABELS,
+  REPORT_SERVICE_TYPES,
+  ROAD_SURFACE_TYPE_LABELS,
+  ROAD_SURFACE_TYPES,
+  type ReportServiceType,
+  type RoadSurfaceType
+} from '../../domain/enums/ReportServiceEnums';
 import { useSubmitInspectionReportViewModel } from '../hooks/useSubmitInspectionReportViewModel';
+import { InspectionDetailsPanel } from './inspection-details/InspectionDetailsPanel';
+import { WaterInspectionFields } from './inspection-report/WaterInspectionFields';
+import { SewerInspectionFields } from './inspection-report/SewerInspectionFields';
 import '../styles/ActionModal.css';
 import '../styles/SubmitInspectionReportModal.css';
-import { CheckBox } from '@/shared/presentation/components/Input/CheckBox';
 
 interface SubmitInspectionReportModalProps {
   isOpen: boolean;
@@ -17,6 +34,7 @@ interface SubmitInspectionReportModalProps {
   codigoOrden?: string;
   technicianId: string;
   initialConnectionDiameter?: string | null;
+  initialServiceType?: string | null;
   onSuccess: () => void;
   allowInconsistentSuccess?: boolean;
 }
@@ -31,7 +49,7 @@ const RESULTS = [
     value: 'CONDICIONADA',
     label: 'Condicionada - Viable con condiciones especiales'
   }
-];
+] as const;
 
 export const SubmitInspectionReportModal: React.FC<
   SubmitInspectionReportModalProps
@@ -45,6 +63,7 @@ export const SubmitInspectionReportModal: React.FC<
     codigoOrden,
     technicianId,
     initialConnectionDiameter,
+    initialServiceType,
     onSuccess,
     allowInconsistentSuccess
   } = props;
@@ -56,6 +75,7 @@ export const SubmitInspectionReportModal: React.FC<
     codigoOrden,
     technicianId,
     initialConnectionDiameter,
+    initialServiceType,
     isOpen,
     onSuccess,
     allowInconsistentSuccess,
@@ -63,6 +83,8 @@ export const SubmitInspectionReportModal: React.FC<
   });
 
   if (!isOpen) return null;
+
+  const isFeasible = state.result.toUpperCase() === 'FACTIBLE';
 
   const rightForm = (
     <form
@@ -104,6 +126,63 @@ export const SubmitInspectionReportModal: React.FC<
         </div>
       </div>
 
+      {/* Servicio y condiciones de obra civil (tabla padre) */}
+      <div className="action-modal__row">
+        <div className="action-modal__field">
+          <label className="action-modal__label submit-inspection-report-modal__label-row">
+            <span className="submit-inspection-report-modal__label-text">
+              {state.isServiceTypeFromSolicitud && <Lock size={12} />}
+              Tipo de Servicio
+            </span>
+            {state.isServiceTypeFromSolicitud && (
+              <span className="submit-inspection-report-modal__source-badge">
+                De la solicitud
+              </span>
+            )}
+          </label>
+          {state.isServiceTypeFromSolicitud ? (
+            <input
+              type="text"
+              className="action-modal__input submit-inspection-report-modal__input--readonly"
+              value={REPORT_SERVICE_TYPE_LABELS[state.serviceType]}
+              readOnly
+              aria-readonly="true"
+            />
+          ) : (
+            <select
+              className="action-modal__select"
+              value={state.serviceType}
+              onChange={(e) =>
+                setters.setServiceType(e.target.value as ReportServiceType)
+              }
+            >
+              {REPORT_SERVICE_TYPES.map((type) => (
+                <option key={type} value={type}>
+                  {REPORT_SERVICE_TYPE_LABELS[type]}
+                </option>
+              ))}
+            </select>
+          )}
+        </div>
+
+        <div className="action-modal__field">
+          <label className="action-modal__label">Tipo de Calzada</label>
+          <select
+            className="action-modal__select"
+            value={state.roadSurfaceType}
+            onChange={(e) =>
+              setters.setRoadSurfaceType(e.target.value as RoadSurfaceType)
+            }
+          >
+            {ROAD_SURFACE_TYPES.map((surface) => (
+              <option key={surface} value={surface}>
+                {ROAD_SURFACE_TYPE_LABELS[surface]}
+              </option>
+            ))}
+          </select>
+        </div>
+      </div>
+
       <div className="action-modal__row">
         <div className="action-modal__field">
           <label className="action-modal__label">
@@ -119,42 +198,59 @@ export const SubmitInspectionReportModal: React.FC<
             onChange={(e) => setters.setNetworkDistanceM(e.target.value)}
           />
         </div>
-        <div className="action-modal__field">
-          <label className="action-modal__label submit-inspection-report-modal__label-row">
-            <span className="submit-inspection-report-modal__label-text">
-              {state.isDiameterFromSolicitud && <Lock size={12} />}
-              Diámetro de Conexión
+
+        <div className="action-modal__field" style={{ justifyContent: 'flex-end' }}>
+          <label
+            className="action-modal__radio"
+            style={{ alignItems: 'center', padding: '0.6rem 0.85rem' }}
+          >
+            <CheckBox
+              name="requiresStreetCrossing"
+              value="requiresStreetCrossing"
+              checked={state.requiresStreetCrossing}
+              onCheckedChange={setters.setRequiresStreetCrossing}
+              className="action-modal__custom-checkbox"
+            />
+            <span
+              className="action-modal__radio-title"
+              style={{ margin: 0, fontSize: '0.82rem' }}
+            >
+              Requiere cruce de calle
             </span>
-            {state.isDiameterFromSolicitud && (
-              <span className="submit-inspection-report-modal__source-badge">
-                De la solicitud
-              </span>
-            )}
           </label>
-          <input
-            type="text"
-            className={`action-modal__input${state.isDiameterFromSolicitud ? ' submit-inspection-report-modal__input--readonly' : ''}`}
-            placeholder={
-              state.loadingSolicitudDiameter
-                ? 'Cargando de la solicitud...'
-                : 'Ej: 1/2"'
-            }
-            value={state.connectionDiameter}
-            readOnly={
-              state.isDiameterFromSolicitud || state.loadingSolicitudDiameter
-            }
-            aria-readonly={
-              state.isDiameterFromSolicitud || state.loadingSolicitudDiameter
-            }
-            title={
-              state.isDiameterFromSolicitud
-                ? 'Tomado automáticamente de la solicitud'
-                : undefined
-            }
-            onChange={(e) => setters.setConnectionDiameter(e.target.value)}
-          />
         </div>
       </div>
+
+      {/* Detalle técnico polimórfico según tipo de servicio */}
+      {state.serviceType === 'AGUA_POTABLE' ? (
+        <WaterInspectionFields
+          isFeasible={isFeasible}
+          connectionDiameter={state.connectionDiameter}
+          isDiameterFromSolicitud={state.isDiameterFromSolicitud}
+          loadingSolicitudDiameter={state.loadingSolicitudDiameter}
+          waterMainMaterial={state.waterMainMaterial}
+          estimatedPressurePsi={state.estimatedPressurePsi}
+          onConnectionDiameterChange={setters.setConnectionDiameter}
+          onWaterMainMaterialChange={setters.setWaterMainMaterial}
+          onEstimatedPressurePsiChange={setters.setEstimatedPressurePsi}
+        />
+      ) : (
+        <SewerInspectionFields
+          isFeasible={isFeasible}
+          systemType={state.sewerSystemType}
+          pipeDiameter={state.sewerPipeDiameter}
+          collectorDepthMeters={state.collectorDepthMeters}
+          gravityDischarge={state.gravityDischarge}
+          requiresInspectionBox={state.requiresInspectionBox}
+          collectorMainMaterial={state.collectorMainMaterial}
+          onSystemTypeChange={setters.setSewerSystemType}
+          onPipeDiameterChange={setters.setSewerPipeDiameter}
+          onCollectorDepthMetersChange={setters.setCollectorDepthMeters}
+          onGravityDischargeChange={setters.setGravityDischarge}
+          onRequiresInspectionBoxChange={setters.setRequiresInspectionBox}
+          onCollectorMainMaterialChange={setters.setCollectorMainMaterial}
+        />
+      )}
 
       <div className="action-modal__row">
         <div className="action-modal__field">
@@ -205,7 +301,7 @@ export const SubmitInspectionReportModal: React.FC<
         <textarea
           className="action-modal__textarea submit-inspection-report-modal__textarea--flex"
           placeholder="Detalle cualquier observación relevante de la inspección..."
-          rows={4}
+          rows={3}
           value={state.observations}
           onChange={(e) => setters.setObservations(e.target.value)}
         />
@@ -216,12 +312,15 @@ export const SubmitInspectionReportModal: React.FC<
   return (
     <Modal
       isOpen={isOpen}
-      onClose={onClose}
+      onClose={handlers.handleClose}
       size="full"
       icon={<FileText />}
       title={
         <div className="submit-inspection-report-modal__title-container">
-          <span>Enviar Informe Técnico</span>
+          <span>
+            Enviar Informe Técnico —{' '}
+            {REPORT_SERVICE_TYPE_LABELS[state.serviceType]}
+          </span>
         </div>
       }
       description={`Solicitud ${solicitudNumero || ''} · Fase 8`}
@@ -230,15 +329,15 @@ export const SubmitInspectionReportModal: React.FC<
           <Button
             variant="dashed"
             type="button"
-            size='xs'
-            onClick={onClose}
+            size="xs"
+            onClick={handlers.handleClose}
             disabled={state.loading}
           >
             Cancelar
           </Button>
           <Button
             variant="dashed"
-            size='xs'
+            size="xs"
             type="button"
             onClick={handlers.handleSubmit}
             disabled={state.loading || state.loadingSolicitudDiameter}

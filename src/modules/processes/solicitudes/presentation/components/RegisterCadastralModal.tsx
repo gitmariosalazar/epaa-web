@@ -41,6 +41,7 @@ import {
   type RegisterCadastralViewModelDependencies
 } from '../hooks/useRegisterCadastralViewModel';
 import WorkOrderDetails from './WorkOrderDetails';
+import { InstallationReportSummaryGrid } from './installation-report/InstallationReportSummaryGrid';
 import { GeoSection } from '@/shared/presentation/components/GeoLocation';
 import { InputCadastralKey } from '@/shared/presentation/components/Input/InputCadastralKey';
 
@@ -159,86 +160,7 @@ const RegisterCadastralModalInner: React.FC<RegisterCadastralModalProps> = ({
                   <h4 className="approve-modal__report-title">
                     <FileText size={15} /> Detalles de la Instalación
                   </h4>
-                  <div className="approve-modal__report-grid">
-                    <div>
-                      <strong className="approve-modal__report-label">
-                        ESTADO DE INSTALACIÓN
-                      </strong>
-                      <span
-                        className={
-                          installationReport.result === 'FINALIZADA' ||
-                            installationReport.result === 'COMPLETADO' ||
-                            installationReport.result === 'EXITOSO'
-                            ? 'approve-modal__report-value--success'
-                            : 'approve-modal__report-value--info'
-                        }
-                      >
-                        {installationReport.result}
-                      </span>
-                    </div>
-                    {installationReport.installationDate && (
-                      <div>
-                        <strong className="approve-modal__report-label">
-                          FECHA DE EJECUCIÓN
-                        </strong>
-                        <span className="approve-modal__report-value">
-                          {new Date(
-                            installationReport.installationDate
-                          ).toLocaleDateString()}
-                        </span>
-                      </div>
-                    )}
-                    {installationReport.meterNumber && (
-                      <div>
-                        <strong className="approve-modal__report-label">
-                          N° DE MEDIDOR INSTALADO
-                        </strong>
-                        <span className="approve-modal__report-value">
-                          {installationReport.meterNumber}
-                        </span>
-                      </div>
-                    )}
-                    {installationReport.initialReading != null && (
-                      <div>
-                        <strong className="approve-modal__report-label">
-                          LECTURA INICIAL
-                        </strong>
-                        <span className="approve-modal__report-value">
-                          {installationReport.initialReading} m³
-                        </span>
-                      </div>
-                    )}
-                    {installationReport.securitySeal && (
-                      <div>
-                        <strong className="approve-modal__report-label">
-                          SELLO DE SEGURIDAD
-                        </strong>
-                        <span className="approve-modal__report-value">
-                          {installationReport.securitySeal}
-                        </span>
-                      </div>
-                    )}
-                    {installationReport.connectionDiameter && (
-                      <div>
-                        <strong className="approve-modal__report-label">
-                          DIÁMETRO ACOMETIDA
-                        </strong>
-                        <span className="approve-modal__report-value">
-                          {installationReport.connectionDiameter}
-                        </span>
-                      </div>
-                    )}
-                    {installationReport.finalConditions && (
-                      <div style={{ gridColumn: '1 / -1' }}>
-                        <strong className="approve-modal__report-label">
-                          CONDICIONES FINALES
-                        </strong>
-                        <span className="approve-modal__report-value">
-                          {installationReport.finalConditions}
-                        </span>
-                      </div>
-                    )}
-                  </div>
+                  <InstallationReportSummaryGrid report={installationReport} />
                   {installationReport.observations && (
                     <div className="approve-modal__report-observations">
                       <strong className="approve-modal__report-label">

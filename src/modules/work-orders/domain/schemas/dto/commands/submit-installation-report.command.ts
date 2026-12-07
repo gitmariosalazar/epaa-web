@@ -1,12 +1,5 @@
-export interface SubmitInstallationReportCommand {
-  workOrderId: string;
-  result: string;
-  meterNumber?: string;
-  initialReading?: number;
-  securitySeal?: string;
-  connectionDiameter?: string;
-  geomMeter?: string;
-  finalConditions?: string;
-  observations?: string;
-  clientSignatureUrl?: string;
-}
+export type {
+  SubmitInstallationReportDto as SubmitInstallationReportCommand,
+  WaterInstallationDetailDto,
+  SewerInstallationDetailDto
+} from '@/modules/processes/solicitudes/domain/dto/submit-installation-report.dto';

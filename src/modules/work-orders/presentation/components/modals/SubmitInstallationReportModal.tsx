@@ -3,10 +3,10 @@ import {
   ClipboardCheck,
   CheckCircle2,
   XCircle,
-  Hash,
   Zap,
   CheckSquare,
-  Lock
+  Lock,
+  AlertCircle
 } from 'lucide-react';
 import { WoModalShell } from './WoModalShell';
 import type { SubmitInstallationReportCommand } from '../../../domain/schemas/dto/commands/submit-installation-report.command';
@@ -15,7 +15,13 @@ import {
   type InstallationResult,
   type SubmitInstallationReportViewModelDependencies
 } from '../../hooks/useSubmitInstallationReportViewModel';
-
+import {
+  REPORT_SERVICE_TYPE_LABELS,
+  REPORT_SERVICE_TYPES,
+  type ReportServiceType
+} from '@/modules/processes/solicitudes/domain/enums/ReportServiceEnums';
+import { WaterInstallationFields } from './installation-report/WaterInstallationFields';
+import { SewerInstallationFields } from './installation-report/SewerInstallationFields';
 import { Input } from '@/shared/presentation/components/Input/Input';
 import { Select } from '@/shared/presentation/components/Input/Select';
 import { TextArea } from '@/shared/presentation/components/TextArea/TextArea';
@@ -27,10 +33,12 @@ interface SubmitInstallationReportModalProps {
   onClose: () => void;
   workOrderId: string;
   orderCode: string;
-  /** Optional origin solicitud UUID used to auto-load `diametro_solicitado` */
+  /** Optional origin solicitud UUID used to auto-load `tipoAcometida` & `diametro_solicitado` */
   solicitudId?: string | null;
   /** Optional pre-loaded diameter from solicitud to skip extra lookup */
   initialConnectionDiameter?: string | null;
+  /** Optional pre-loaded service type (`AGUA_POTABLE` | `ALCANTARILLADO`) */
+  initialServiceType?: string | null;
   onSubmit: (cmd: SubmitInstallationReportCommand) => Promise<void>;
   isLoading?: boolean;
   dependencies?: SubmitInstallationReportViewModelDependencies;
@@ -125,6 +133,7 @@ export const SubmitInstallationReportModal: React.FC<
   orderCode,
   solicitudId,
   initialConnectionDiameter,
+  initialServiceType,
   onSubmit,
   isLoading = false,
   dependencies
@@ -134,31 +143,79 @@ export const SubmitInstallationReportModal: React.FC<
     workOrderId,
     solicitudId,
     initialConnectionDiameter,
+    initialServiceType,
     onSubmit,
     onClose,
     dependencies
   });
 
+  const isWater = state.serviceType === 'AGUA_POTABLE';
+
   return (
     <WoModalShell
       isOpen={isOpen}
       onClose={handlers.handleClose}
-      title="Informe de Instalación"
+      title={`Informe de Instalación — ${REPORT_SERVICE_TYPE_LABELS[state.serviceType]}`}
       subtitle={`Orden de Trabajo: ${orderCode}`}
-      maxWidth="800px"
+      maxWidth="840px"
     >
       <form
         onSubmit={handlers.handleSubmit}
-        style={{ backgroundColor: 'var(--surface-color)', padding: 0, margin: 0 }}
+        style={{
+          backgroundColor: 'var(--surface-color)',
+          padding: 0,
+          margin: 0
+        }}
       >
         <div
           style={{
             display: 'flex',
             flexDirection: 'column',
-            gap: '2rem',
-            minHeight: '650px'
+            gap: '1.75rem',
+            minHeight: '560px'
           }}
         >
+          {/* Tipo de Servicio (resuelto automáticamente de la solicitud) */}
+          <section
+            style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}
+          >
+            {state.isServiceTypeFromSolicitud ? (
+              <Input
+                label="Tipo de Servicio (De la solicitud)"
+                type="text"
+                leftIcon={<Lock size={14} />}
+                value={REPORT_SERVICE_TYPE_LABELS[state.serviceType]}
+                readOnly
+                aria-readonly="true"
+                info="Determinado automáticamente según el tipo de acometida de la solicitud."
+              />
+            ) : state.loadingSolicitudData ? (
+              <Input
+                label="Tipo de Servicio"
+                type="text"
+                value=""
+                placeholder="Cargando tipo de servicio de la solicitud..."
+                readOnly
+                aria-readonly="true"
+              />
+            ) : (
+              <Select
+                label="Tipo de Servicio"
+                value={state.serviceType}
+                onChange={(e) =>
+                  setters.setServiceType(e.target.value as ReportServiceType)
+                }
+                required
+              >
+                {REPORT_SERVICE_TYPES.map((type) => (
+                  <option key={type} value={type}>
+                    {REPORT_SERVICE_TYPE_LABELS[type]}
+                  </option>
+                ))}
+              </Select>
+            )}
+          </section>
+
           {/* Resultado de la instalación */}
           <section
             style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}
@@ -194,7 +251,11 @@ export const SubmitInstallationReportModal: React.FC<
                   <CheckCircle2 style={{ width: '24px', height: '24px' }} />
                 }
                 label="Exitosa"
-                description="La instalación se realizó correctamente y el medidor está operativo."
+                description={
+                  isWater
+                    ? 'La instalación de agua potable se realizó correctamente y el medidor está operativo.'
+                    : 'La acometida de alcantarillado y empalme fueron ejecutados correctamente.'
+                }
                 color="#10b981"
               />
               <ResultOption
@@ -209,107 +270,65 @@ export const SubmitInstallationReportModal: React.FC<
             </div>
           </section>
 
-          {/* Datos del Medidor (Solo si fue exitoso) */}
-          {state.result === 'EXITOSO' && (
-            <section
-              style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}
-            >
-              <div
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '0.5rem',
-                  fontWeight: '600',
-                  paddingBottom: '0.5rem',
-                  color: 'var(--text-color)',
-                  borderBottom: '1px solid var(--border-color)'
-                }}
-              >
-                <Hash
-                  style={{ width: '20px', height: '20px', color: '#10b981' }}
-                />
-                <h3 style={{ margin: 0 }}>Datos del Medidor y Conexión</h3>
-              </div>
-
-              <div
-                style={{
-                  display: 'grid',
-                  gridTemplateColumns: '1fr 1fr',
-                  gap: '1.5rem'
-                }}
-              >
-                <Input
-                  label="Número de Medidor"
-                  type="text"
-                  value={state.meterNumber}
-                  onChange={(e) => setters.setMeterNumber(e.target.value)}
-                  placeholder="Ej. MED-2023-0891"
-                  required
-                />
-
-                <Input
-                  label="Lectura Inicial (m³)"
-                  type="number"
-                  min="0"
-                  step="0.01"
-                  value={state.initialReading}
-                  onChange={(e) => setters.setInitialReading(e.target.value)}
-                  placeholder="0.00"
-                  required
-                />
-
-                <Input
-                  label="Sello de Seguridad"
-                  type="text"
-                  value={state.securitySeal}
-                  onChange={(e) => setters.setSecuritySeal(e.target.value)}
-                  placeholder="Código o serie del sello"
-                  required
-                />
-
-                {state.isDiameterFromSolicitud ? (
-                  <Input
-                    label="Diámetro de Conexión (De la solicitud)"
-                    type="text"
-                    leftIcon={<Lock size={14} />}
-                    value={state.connectionDiameter}
-                    readOnly
-                    aria-readonly="true"
-                    info="Tomado automáticamente del detalle de la solicitud para mantener consistencia."
-                    title="Tomado automáticamente de la solicitud (no editable)"
-                    required
-                  />
-                ) : state.loadingSolicitudDiameter ? (
-                  <Input
-                    label="Diámetro de Conexión"
-                    type="text"
-                    value=""
-                    placeholder="Cargando de la solicitud..."
-                    readOnly
-                    aria-readonly="true"
-                  />
-                ) : (
-                  <Select
-                    label="Diámetro de Conexión"
-                    value={state.connectionDiameter}
-                    onChange={(e) =>
-                      setters.setConnectionDiameter(e.target.value)
-                    }
-                    required
-                  >
-                    <option value="" disabled>
-                      Seleccionar diámetro...
-                    </option>
-                    <option value="1/2">1/2&quot;</option>
-                    <option value="3/4">3/4&quot;</option>
-                    <option value="1">1&quot;</option>
-                    <option value="1.5">1 1/2&quot;</option>
-                    <option value="2">2&quot;</option>
-                  </Select>
-                )}
-              </div>
-            </section>
-          )}
+          {/* Detalle técnico específico según tipo de servicio (solo si fue exitoso) */}
+          {state.result === 'EXITOSO' &&
+            (isWater ? (
+              <WaterInstallationFields
+                meterNumber={state.meterNumber}
+                meterBrand={state.meterBrand}
+                meterModel={state.meterModel}
+                initialReading={state.initialReading}
+                securitySeal={state.securitySeal}
+                connectionDiameter={state.connectionDiameter}
+                isDiameterFromSolicitud={state.isDiameterFromSolicitud}
+                loadingSolicitudData={state.loadingSolicitudData}
+                networkPressurePsi={state.networkPressurePsi}
+                meterLocation={state.meterLocation}
+                onMeterNumberChange={setters.setMeterNumber}
+                onMeterBrandChange={setters.setMeterBrand}
+                onMeterModelChange={setters.setMeterModel}
+                onInitialReadingChange={setters.setInitialReading}
+                onSecuritySealChange={setters.setSecuritySeal}
+                onConnectionDiameterChange={setters.setConnectionDiameter}
+                onNetworkPressurePsiChange={setters.setNetworkPressurePsi}
+                onMeterLocationChange={setters.setMeterLocation}
+              />
+            ) : (
+              <SewerInstallationFields
+                sewerSystemType={state.sewerSystemType}
+                sewerPipeDiameter={state.sewerPipeDiameter}
+                pipeMaterial={state.pipeMaterial}
+                connectionLengthMeters={state.connectionLengthMeters}
+                junctionDepthMeters={state.junctionDepthMeters}
+                junctionType={state.junctionType}
+                hasInspectionBox={state.hasInspectionBox}
+                inspectionBoxDimension={state.inspectionBoxDimension}
+                boxCoverMaterial={state.boxCoverMaterial}
+                intervenedSurfaceType={state.intervenedSurfaceType}
+                requiresSurfaceRestoration={state.requiresSurfaceRestoration}
+                junctionLongitude={state.junctionLongitude}
+                junctionLatitude={state.junctionLatitude}
+                onSewerSystemTypeChange={setters.setSewerSystemType}
+                onSewerPipeDiameterChange={setters.setSewerPipeDiameter}
+                onPipeMaterialChange={setters.setPipeMaterial}
+                onConnectionLengthMetersChange={
+                  setters.setConnectionLengthMeters
+                }
+                onJunctionDepthMetersChange={setters.setJunctionDepthMeters}
+                onJunctionTypeChange={setters.setJunctionType}
+                onHasInspectionBoxChange={setters.setHasInspectionBox}
+                onInspectionBoxDimensionChange={
+                  setters.setInspectionBoxDimension
+                }
+                onBoxCoverMaterialChange={setters.setBoxCoverMaterial}
+                onIntervenedSurfaceTypeChange={setters.setIntervenedSurfaceType}
+                onRequiresSurfaceRestorationChange={
+                  setters.setRequiresSurfaceRestoration
+                }
+                onJunctionLongitudeChange={setters.setJunctionLongitude}
+                onJunctionLatitudeChange={setters.setJunctionLatitude}
+              />
+            ))}
 
           {/* Condiciones y Observaciones */}
           <section
@@ -329,14 +348,14 @@ export const SubmitInstallationReportModal: React.FC<
               <CheckSquare
                 style={{ width: '20px', height: '20px', color: '#3b82f6' }}
               />
-              <h3 style={{ margin: 0 }}>Condiciones y Observaciones</h3>
+              <h3 style={{ margin: 0 }}>Ubicación, Condiciones y Observaciones</h3>
             </div>
 
             <div
               style={{
                 display: 'flex',
                 flexDirection: 'column',
-                gap: '1.5rem'
+                gap: '1.25rem'
               }}
             >
               <div
@@ -353,7 +372,9 @@ export const SubmitInstallationReportModal: React.FC<
                     color: 'var(--text-color)'
                   }}
                 >
-                  Ubicación GPS de la Instalación
+                  {isWater
+                    ? 'Ubicación GPS del Medidor'
+                    : 'Ubicación GPS de la Caja de Revisión'}
                 </label>
                 <div
                   style={{
@@ -404,6 +425,26 @@ export const SubmitInstallationReportModal: React.FC<
               />
             </div>
           </section>
+
+          {state.validationError && (
+            <div
+              role="alert"
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: '0.5rem',
+                padding: '0.75rem 1rem',
+                borderRadius: '0.5rem',
+                backgroundColor: 'rgba(239, 68, 68, 0.1)',
+                border: '1px solid rgba(239, 68, 68, 0.3)',
+                color: '#ef4444',
+                fontSize: '0.85rem'
+              }}
+            >
+              <AlertCircle size={16} />
+              <span>{state.validationError}</span>
+            </div>
+          )}
         </div>
 
         {/* Footer */}
@@ -428,7 +469,7 @@ export const SubmitInstallationReportModal: React.FC<
           <Button
             type="submit"
             variant="primary"
-            disabled={isLoading || state.loadingSolicitudDiameter}
+            disabled={isLoading || state.loadingSolicitudData}
             leftIcon={
               !isLoading ? (
                 <ClipboardCheck style={{ width: '20px', height: '20px' }} />

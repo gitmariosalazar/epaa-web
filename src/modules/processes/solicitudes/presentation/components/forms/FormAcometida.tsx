@@ -1,8 +1,14 @@
 import React from 'react';
 import { Input } from '@/shared/presentation/components/Input/Input';
 import { Select } from '@/shared/presentation/components/Input/Select';
-import type { SolicitudConnectionType } from '../../../domain/dto/submit-with-documents.request';
 import { TextArea } from '@/shared/presentation/components/TextArea/TextArea';
+import type { SolicitudConnectionType } from '../../../domain/dto/submit-with-documents.request';
+import {
+  getDiameterOptionsByServiceType,
+  getDiameterPlaceholderByServiceType,
+  isDiameterServiceType,
+  resolveDiameterOnServiceTypeChange
+} from '../../../domain/policies/ConnectionDiameterCatalogPolicy';
 
 export interface FormAcometidaData {
   parroquia: string;
@@ -34,11 +40,45 @@ interface FormAcometidaProps {
   errors?: Record<string, string>;
 }
 
-export const FormAcometida: React.FC<FormAcometidaProps> = ({ data, onChange, errors }) => {
-  const update = (field: keyof FormAcometidaData) => (
-    e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>
+export const FormAcometida: React.FC<FormAcometidaProps> = ({
+  data,
+  onChange,
+  errors
+}) => {
+  const diameterOptions = getDiameterOptionsByServiceType(data.tipo_acometida);
+  const diameterPlaceholder = getDiameterPlaceholderByServiceType(
+    data.tipo_acometida
+  );
+  const isDiameterDisabled = diameterOptions.length === 0;
+
+  const update =
+    (field: keyof FormAcometidaData) =>
+    (
+      e: React.ChangeEvent<
+        HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement
+      >
+    ) => {
+      onChange({ ...data, [field]: e.target.value });
+    };
+
+  const handleConnectionTypeChange = (
+    e: React.ChangeEvent<HTMLSelectElement>
   ) => {
-    onChange({ ...data, [field]: e.target.value });
+    const rawValue = e.target.value;
+    const nextServiceType: SolicitudConnectionType | '' = isDiameterServiceType(
+      rawValue
+    )
+      ? rawValue
+      : '';
+
+    onChange({
+      ...data,
+      tipo_acometida: nextServiceType,
+      diametro_solicitado: resolveDiameterOnServiceTypeChange(
+        nextServiceType,
+        data.diametro_solicitado || ''
+      )
+    });
   };
 
   return (
@@ -52,7 +92,7 @@ export const FormAcometida: React.FC<FormAcometidaProps> = ({ data, onChange, er
           onChange={update('barrio')}
           required
           error={errors?.barrio}
-          size='small'
+          size="small"
         />
         <Input
           id="sol-calle-principal"
@@ -62,7 +102,7 @@ export const FormAcometida: React.FC<FormAcometidaProps> = ({ data, onChange, er
           onChange={update('calle_principal')}
           required
           error={errors?.calle_principal}
-          size='small'
+          size="small"
         />
         <Input
           id="sol-calle-secundaria"
@@ -70,14 +110,14 @@ export const FormAcometida: React.FC<FormAcometidaProps> = ({ data, onChange, er
           placeholder="Ej: Calle Rocafuerte"
           value={data.calle_secundaria || ''}
           onChange={update('calle_secundaria')}
-          size='small'
+          size="small"
         />
         <Select
           id="sol-tipo-acometida"
           label="Tipo de Acometida"
           required
           value={data.tipo_acometida || ''}
-          onChange={update('tipo_acometida')}
+          onChange={handleConnectionTypeChange}
           size="small"
           error={errors?.tipo_acometida}
         >
@@ -92,11 +132,14 @@ export const FormAcometida: React.FC<FormAcometidaProps> = ({ data, onChange, er
           value={data.referencia || ''}
           onChange={update('referencia')}
           className="solicitud-grid-2__full"
-          size='small'
+          size="small"
         />
       </div>
 
-      <div className="solicitud-form-section__header" style={{ marginTop: 'var(--spacing-lg)' }}>
+      <div
+        className="solicitud-form-section__header"
+        style={{ marginTop: 'var(--spacing-lg)' }}
+      >
         <h3>Detalles del Servicio</h3>
       </div>
       <div className="solicitud-grid-2">
@@ -121,15 +164,16 @@ export const FormAcometida: React.FC<FormAcometidaProps> = ({ data, onChange, er
           required
           value={data.diametro_solicitado || ''}
           onChange={update('diametro_solicitado')}
+          disabled={isDiameterDisabled}
           size="small"
           error={errors?.diametro_solicitado}
         >
-          <option value="">Seleccione el diámetro...</option>
-          <option value="1/2">½ pulgada</option>
-          <option value="3/4">¾ pulgada</option>
-          <option value="1">1 pulgada</option>
-          <option value="1.5">1½ pulgadas</option>
-          <option value="2">2 pulgadas</option>
+          <option value="">{diameterPlaceholder}</option>
+          {diameterOptions.map((option) => (
+            <option key={option.value} value={option.value}>
+              {option.label}
+            </option>
+          ))}
         </Select>
 
         <div className="input-component solicitud-grid-2__full">

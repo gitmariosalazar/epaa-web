@@ -57,10 +57,10 @@ export const WorkOrderCard: React.FC<WorkOrderCardProps> = ({
 
   const fechaStr = orden.fechaCreacion
     ? new Date(orden.fechaCreacion).toLocaleDateString('es-EC', {
-        day: '2-digit',
-        month: 'short',
-        year: 'numeric'
-      })
+      day: '2-digit',
+      month: 'short',
+      year: 'numeric'
+    })
     : '—';
 
   const ejecutorLabel = false
@@ -95,9 +95,11 @@ export const WorkOrderCard: React.FC<WorkOrderCardProps> = ({
 
         <div className="wo-card__body">
           <div className="wo-card__top">
-            <span className="wo-card__num">{orden.codigoOrden}</span>
+            <Tooltip followCursor={false} content="Código de la OT" position="bottom" themeColor="info">
+              <span className="wo-card__num">{orden.codigoOrden}</span>
+            </Tooltip>
 
-            <Tooltip
+            <Tooltip followCursor={false}
               content="Estado de la OT"
               position="bottom"
               themeColor="info"
@@ -111,7 +113,7 @@ export const WorkOrderCard: React.FC<WorkOrderCardProps> = ({
               />
             </Tooltip>
 
-            <Tooltip
+            <Tooltip followCursor={false}
               content="Tipo de Orden"
               position="bottom"
               themeColor="info"
@@ -125,7 +127,7 @@ export const WorkOrderCard: React.FC<WorkOrderCardProps> = ({
               />
             </Tooltip>
 
-            <Tooltip content="Prioridad" position="bottom" themeColor="info">
+            <Tooltip followCursor={false} content="Prioridad" position="bottom" themeColor="info">
               <ColorChip
                 label={prioridadConfig.label}
                 variant="soft"
@@ -200,7 +202,7 @@ export const WorkOrderCard: React.FC<WorkOrderCardProps> = ({
           </Button>
 
           {onPrintPdf && (
-            <Tooltip
+            <Tooltip followCursor={false}
               content="Imprimir Orden de Trabajo"
               position="bottom"
               themeColor="info"

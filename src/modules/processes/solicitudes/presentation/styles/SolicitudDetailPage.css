@@ -184,6 +184,7 @@
   gap: 1.25rem;
   background-color: var(--surface-hover, var(--bg-card));
   border-radius: var(--border-radius, 4px);
+  padding: 0 0.5rem;
 }
 
 .sol-detail-header-nav__info {

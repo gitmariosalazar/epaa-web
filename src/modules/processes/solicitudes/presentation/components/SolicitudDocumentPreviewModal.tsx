@@ -498,22 +498,22 @@ const SolicitudDocumentPreviewModalContent: React.FC<
                 Decisión de Validación
               </label>
               <div className="sdp-validation-buttons">
-                <button
+                <Button
                   type="button"
                   className={`sdp-validation-btn sdp-validation-btn--approve${activeDecision.status === 'APROBADO' ? ' active' : ''}`}
                   onClick={() => handleStatusChange('APROBADO')}
                 >
                   <CheckCircle size={15} />
                   <span>Aprobar</span>
-                </button>
-                <button
+                </Button>
+                <Button
                   type="button"
                   className={`sdp-validation-btn sdp-validation-btn--reject${activeDecision.status === 'RECHAZADO' ? ' active' : ''}`}
                   onClick={() => handleStatusChange('RECHAZADO')}
                 >
                   <XCircle size={15} />
                   <span>Rechazar</span>
-                </button>
+                </Button>
               </div>
 
               <div className="sdp-observation-section">

@@ -16,6 +16,7 @@ import '../styles/ApproveInspectionReportModal.css';
 import { Alert } from '@/shared/presentation/components/Alert';
 import type { EvidenceAttachmentResponse, MaterialResponse, WorkerResponse, WorkOrderObservationResponse } from '../../domain/dto/WorkOrderReportResponse';
 import WorkOrderDetails from './WorkOrderDetails';
+import { InspectionReportSummaryGrid } from './inspection-report/InspectionReportSummaryGrid';
 import { Divider } from '@/shared/presentation/components/divider/Divider';
 import { MdMessage } from 'react-icons/md';
 
@@ -44,11 +45,14 @@ const ApproveInspectionReportModalInner: React.FC<ApproveInspectionReportModalPr
   useEffect(() => {
     if (isOpen && solicitudNumero) {
       fetchInspectionReport(solicitudNumero);
-      // Reset state
-      setApproved(null);
-      setRejectionReason('');
     }
   }, [isOpen, solicitudNumero, fetchInspectionReport]);
+
+  const handleClose = () => {
+    setApproved(null);
+    setRejectionReason('');
+    onClose();
+  };
 
   if (!isOpen) return null;
 
@@ -87,9 +91,13 @@ const ApproveInspectionReportModalInner: React.FC<ApproveInspectionReportModalPr
           : 'El informe fue rechazado. La solicitud pasa a estado rechazada técnica.'
       );
       onSuccess();
-      onClose();
-    } catch (err: any) {
-      MessageToastCustom('error', 'Error', err.message || 'No se pudo procesar el dictamen.');
+      handleClose();
+    } catch (err: unknown) {
+      const errorMessage =
+        err instanceof Error && err.message
+          ? err.message
+          : 'No se pudo procesar el dictamen.';
+      MessageToastCustom('error', 'Error', errorMessage);
     } finally {
       setLoading(false);
     }
@@ -109,7 +117,7 @@ const ApproveInspectionReportModalInner: React.FC<ApproveInspectionReportModalPr
 
   const modalFooter = (
     <div className="approve-modal__footer-container">
-      <Button variant="dashed" type="button" size='xs' onClick={onClose} disabled={loading}>
+      <Button variant="dashed" type="button" size='xs' onClick={handleClose} disabled={loading}>
         Cancelar
       </Button>
       <Button
@@ -126,7 +134,7 @@ const ApproveInspectionReportModalInner: React.FC<ApproveInspectionReportModalPr
   );
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} title={modalTitle} footer={modalFooter} size="lg">
+    <Modal isOpen={isOpen} onClose={handleClose} title={modalTitle} footer={modalFooter} size="lg">
       <form id="approve-form" onSubmit={handleSubmit} className="approve-modal__form">
         <Alert
           type='info'
@@ -150,38 +158,7 @@ const ApproveInspectionReportModalInner: React.FC<ApproveInspectionReportModalPr
             <h4 className="approve-modal__report-title">
               <FileText size={15} /> Detalles del Informe
             </h4>
-            <div className="approve-modal__report-grid">
-              <div>
-                <strong className="approve-modal__report-label">RESULTADO TÉCNICO</strong>
-                <span className={inspectionReport.result === 'FACTIBLE' ? 'approve-modal__report-value--success' : 'approve-modal__report-value--error'}>
-                  {inspectionReport.result}
-                </span>
-              </div>
-              {inspectionReport.networkDistanceMeters != null && (
-                <div>
-                  <strong className="approve-modal__report-label">DISTANCIA A LA RED</strong>
-                  <span className="approve-modal__report-value">{inspectionReport.networkDistanceMeters} m</span>
-                </div>
-              )}
-              {inspectionReport.connectionDiameter && (
-                <div>
-                  <strong className="approve-modal__report-label">DIÁMETRO ACOMETIDA</strong>
-                  <span className="approve-modal__report-value">{inspectionReport.connectionDiameter}</span>
-                </div>
-              )}
-              {inspectionReport.terrainConditions && (
-                <div>
-                  <strong className="approve-modal__report-label">TIPO DE TERRENO</strong>
-                  <span className="approve-modal__report-value">{inspectionReport.terrainConditions}</span>
-                </div>
-              )}
-              {inspectionReport.totalCost != null && (
-                <div>
-                  <strong className="approve-modal__report-label">COSTO ESTIMADO (OBRA)</strong>
-                  <span className="approve-modal__report-value">${Number(inspectionReport.totalCost).toFixed(2)}</span>
-                </div>
-              )}
-            </div>
+            <InspectionReportSummaryGrid report={inspectionReport} />
             {inspectionReport.observations && (
               <div className="approve-modal__report-observations">
                 <strong className="approve-modal__report-label">OBSERVACIONES DEL TÉCNICO</strong>

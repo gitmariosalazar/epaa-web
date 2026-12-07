@@ -8,7 +8,7 @@
   display: flex;
   align-items: center;
   gap: 3px;
-  padding: 2px 4px;
+  padding: 3px 5px;
 }
 
 .wo-mini-stepper:hover {
@@ -25,6 +25,7 @@
 }
 
 .wo-mini-step-circle {
+  position: relative;
   width: 20px;
   height: 20px;
   border-radius: 50%;
@@ -34,6 +35,24 @@
   font-size: 10px;
   transition: all 0.2s ease;
   flex-shrink: 0;
+}
+
+.wo-mini-step-badge {
+  position: absolute;
+  top: -3px;
+  right: -3px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #10b981;
+  color: #ffffff;
+  border: 1.5px solid var(--surface);
+  box-shadow: 0 1px 3px rgba(16, 185, 129, 0.45);
+  z-index: 3;
+  pointer-events: none;
 }
 
 .wo-mini-step--completed {

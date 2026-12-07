@@ -79,7 +79,12 @@ export const WorkOrderProcessSteps: React.FC<WorkOrderProcessStepsProps> = ({
                 themeColor={isActive ? 'warning' : isCompleted ? 'success' : 'slate'}
               >
                 <div className={`wo-mini-step-circle ${statusClass}`}>
-                  {isCompleted ? <Check size={10} strokeWidth={3} /> : <StepIcon size={11} />}
+                  <StepIcon size={11} />
+                  {isCompleted && (
+                    <span className="wo-mini-step-badge" aria-hidden="true">
+                      <Check size={6.5} strokeWidth={3.5} />
+                    </span>
+                  )}
                 </div>
               </Tooltip>
               {idx < WORK_ORDER_STEPS.length - 1 && (

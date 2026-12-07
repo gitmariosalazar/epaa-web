@@ -508,6 +508,12 @@
   bottom: 0;
 }
 
+.wo-list-card__icon {
+  display: flexbox;
+  justify-content: center;
+  align-items: center;
+}
+
 .wo-list-card__type-icon {
   width: 40px;
   height: 40px;
@@ -538,7 +544,7 @@
 }
 
 .wo-list-card__code {
-  font-size: 0.92rem;
+  font-size: 0.82rem;
   font-weight: 700;
   color: var(--text-main);
   font-variant-numeric: tabular-nums;

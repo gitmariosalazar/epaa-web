@@ -1,6 +1,61 @@
+import type {
+  BoxCoverMaterial,
+  JunctionType,
+  MeterLocation,
+  PipeMaterial,
+  ReportServiceType,
+  RoadSurfaceType,
+  SewerCollectorMaterial,
+  SewerSystemType,
+  WaterMainMaterial
+} from '../enums/ReportServiceEnums';
+
 export interface GeoPointResponse {
   latitude: number;
   longitude: number;
+}
+
+export interface WaterInspectionDetailViewResponse {
+  connectionDiameter: string;
+  waterMainMaterial: WaterMainMaterial | null;
+  estimatedPressurePsi: number | null;
+}
+
+export interface SewerInspectionDetailViewResponse {
+  systemType: SewerSystemType;
+  pipeDiameter: string;
+  collectorDepthMeters: number;
+  gravityDischarge: boolean;
+  requiresInspectionBox: boolean;
+  collectorMainMaterial: SewerCollectorMaterial | null;
+}
+
+export interface WaterInstallationDetailViewResponse {
+  meterNumber: string;
+  meterBrand: string | null;
+  meterModel: string | null;
+  initialReading: number;
+  securitySeal: string;
+  connectionDiameter: string;
+  networkPressurePsi: number | null;
+  meterLocation: MeterLocation | null;
+  location: GeoPointResponse | null;
+}
+
+export interface SewerInstallationDetailViewResponse {
+  systemType: SewerSystemType;
+  pipeDiameter: string;
+  pipeMaterial: PipeMaterial;
+  connectionLengthMeters: number;
+  junctionDepthMeters: number | null;
+  junctionType: JunctionType | null;
+  hasInspectionBox: boolean;
+  inspectionBoxDimension: string | null;
+  boxCoverMaterial: BoxCoverMaterial | null;
+  intervenedSurfaceType: RoadSurfaceType;
+  requiresSurfaceRestoration: boolean;
+  inspectionBoxLocation: GeoPointResponse | null;
+  junctionPointLocation: GeoPointResponse | null;
 }
 
 export interface ApproverResponse {
@@ -92,6 +147,9 @@ export interface WorkOrderDetailResponse {
 
 export interface InspectionReportResponse {
   id: string;
+  serviceType?: ReportServiceType;
+  roadSurfaceType?: RoadSurfaceType;
+  requiresStreetCrossing?: boolean;
   result: string;
   networkDistanceMeters: number | null;
   connectionDiameter: string | null;
@@ -101,6 +159,8 @@ export interface InspectionReportResponse {
   materialsCost: number | null;
   laborCost: number | null;
   totalCost: number | null;
+  waterDetail?: WaterInspectionDetailViewResponse | null;
+  sewerDetail?: SewerInspectionDetailViewResponse | null;
   isApproved: boolean | null;
   rejectionReason: string | null;
   approvalDate: string | null;
@@ -113,6 +173,7 @@ export interface InspectionReportResponse {
 
 export interface InstallationReportResponse {
   id: string;
+  serviceType?: ReportServiceType;
   result: string;
   installationDate: string;
   meterNumber: string | null;
@@ -120,6 +181,8 @@ export interface InstallationReportResponse {
   securitySeal: string | null;
   connectionDiameter: string | null;
   location: GeoPointResponse | null;
+  waterDetail?: WaterInstallationDetailViewResponse | null;
+  sewerDetail?: SewerInstallationDetailViewResponse | null;
   finalConditions: string | null;
   observations: string | null;
   clientSignatureUrl: string | null;

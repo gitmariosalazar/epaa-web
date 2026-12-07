@@ -25,10 +25,10 @@
   display: flex;
   width: auto;
   align-items: center;
-  gap: 0.5rem;
+  gap: 0.25rem;
 }
 
 .sol-detail-header-nav__analist__label {
-  font-size: 0.875rem;
+  font-size: 0.75rem;
   color: var(--text-main);
 }

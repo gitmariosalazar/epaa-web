@@ -36,13 +36,12 @@ import {
   FolderOpen,
   Info,
   Home,
-  LucideClipboardType,
   Mail,
   Phone,
   ListIcon
 } from 'lucide-react';
 import { Tooltip } from '@/shared/presentation/components/common/Tooltip/Tooltip';
-import { RiKey2Fill } from 'react-icons/ri';
+import { RiKey2Fill, RiSettingsFill } from 'react-icons/ri';
 import { Button } from '@/shared/presentation/components/Button/Button';
 
 // ── Icon per tipo acometida ────────────────────────────────────────────────
@@ -159,9 +158,11 @@ export const SolicitudCard: React.FC<SolicitudCardProps> = ({
           <div className="sol-card__body">
             {/* Row 1: number + chips */}
             <div className="sol-card__top">
-              <span className="sol-card__num">{solicitud.solicitudNumero}</span>
+              <Tooltip followCursor={false} content="Numero de Solicitud" position="bottom" themeColor="info">
+                <span className="sol-card__num">{solicitud.solicitudNumero}</span>
+              </Tooltip>
 
-              <Tooltip
+              <Tooltip followCursor={false}
                 content='Estado de la Solicitud'
                 position='bottom'
                 themeColor='info'
@@ -176,7 +177,7 @@ export const SolicitudCard: React.FC<SolicitudCardProps> = ({
                 />
               </Tooltip>
 
-              <Tooltip
+              <Tooltip followCursor={false}
                 content='Tipo de Solicitud'
                 position='bottom'
                 themeColor='info'
@@ -187,11 +188,11 @@ export const SolicitudCard: React.FC<SolicitudCardProps> = ({
                   size="xs"
                   color="var(--text-secondary)"
                   borderRadius={5}
-                  icon={<LucideClipboardType size={12} color="#0893b2ff" />}
+                  icon={tipoLabel === 'Agua Potable' ? <Droplets size={12} color="#085AB2" /> : <RiSettingsFill size={12} color="#B2AF08" />}
                 />
               </Tooltip>
 
-              <Tooltip
+              <Tooltip followCursor={false}
                 content='Tipo de Cliente'
                 position='bottom'
                 themeColor='info'
@@ -207,7 +208,7 @@ export const SolicitudCard: React.FC<SolicitudCardProps> = ({
               </Tooltip>
 
               {solicitud.diasEnProceso != null && (
-                <Tooltip
+                <Tooltip followCursor={false}
                   content='Días en Proceso'
                   position='bottom'
                   themeColor='info'
@@ -226,7 +227,7 @@ export const SolicitudCard: React.FC<SolicitudCardProps> = ({
 
             {/* Row 2: meta */}
             <div className="sol-card__meta">
-              <Tooltip
+              <Tooltip followCursor={false}
                 content='Titular de la Solicitud'
                 position='bottom'
                 themeColor='info'
@@ -241,11 +242,10 @@ export const SolicitudCard: React.FC<SolicitudCardProps> = ({
                 />
               </Tooltip>
               {solicitud.direccion && (
-                <Tooltip
+                <Tooltip followCursor={false}
                   content='Dirección'
                   position='bottom'
                   themeColor='info'
-                  followCursor
                 >
                   <ColorChip
                     label={solicitud.direccion === 'null' || solicitud.direccion === null || solicitud.direccion.trim() === '' ? 'Sin Asignar' : solicitud.direccion}
@@ -258,7 +258,7 @@ export const SolicitudCard: React.FC<SolicitudCardProps> = ({
                 </Tooltip>
               )}
               {solicitud.claveCatastral && (
-                <Tooltip
+                <Tooltip followCursor={false}
                   content='Clave Catastral'
                   position='bottom'
                   themeColor='info'
@@ -275,7 +275,7 @@ export const SolicitudCard: React.FC<SolicitudCardProps> = ({
                 </Tooltip>
               )}
 
-              <Tooltip
+              <Tooltip followCursor={false}
                 content='Fecha de Solicitud'
                 position='bottom'
                 themeColor='info'
@@ -290,7 +290,7 @@ export const SolicitudCard: React.FC<SolicitudCardProps> = ({
                 />
               </Tooltip>
 
-              <Tooltip
+              <Tooltip followCursor={false}
                 content='Tarifa (Uso)'
                 position='bottom'
                 themeColor='info'

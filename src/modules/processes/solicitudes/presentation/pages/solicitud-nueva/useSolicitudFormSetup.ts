@@ -65,7 +65,11 @@ export const useSolicitudFormSetup = (
     ) {
       setForm((prev) => ({
         ...prev,
-        detalles: { ...INITIAL_FORM_ACOMETIDA }
+        detalles: {
+          ...INITIAL_FORM_ACOMETIDA,
+          tipo_acometida:
+            tramite.categoria === 'alcantarillado' ? 'ALCANTARILLADO' : ''
+        }
       }));
       return;
     }

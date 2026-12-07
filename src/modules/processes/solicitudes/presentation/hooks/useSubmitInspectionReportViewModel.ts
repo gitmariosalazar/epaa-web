@@ -1,6 +1,15 @@
 import { useState, useEffect, useCallback } from 'react';
 import { SubmitInspectionReportUseCase } from '../../application/usecases/SubmitInspectionReportUseCase';
 import { GetRequestDetailByRequestIdOrNumberUseCase } from '../../application/usecases/GetRequestDetailByRequestIdOrNumberUseCase';
+import {
+  normalizeReportServiceType,
+  type ReportServiceType,
+  type RoadSurfaceType,
+  type SewerCollectorMaterial,
+  type SewerSystemType,
+  type WaterMainMaterial
+} from '../../domain/enums/ReportServiceEnums';
+import { buildSubmitInspectionReportDto } from '../../domain/policies/InspectionReportFormPolicy';
 import { extractSolicitudConnectionDiameter } from '../../domain/policies/SolicitudConnectionDiameterPolicy';
 import { SolicitudRepositoryImpl } from '../../infrastructure/repositories/SolicitudRepositoryImpl';
 import { ProcessWorkOrderRepositoryImpl } from '@/modules/work-orders/infrastructure/repositories/ProcessWorkOrderRepositoryImpl';
@@ -16,11 +25,34 @@ interface UseSubmitInspectionReportViewModelProps {
   codigoOrden?: string;
   technicianId: string;
   initialConnectionDiameter?: string | null;
+  initialServiceType?: string | null;
   isOpen: boolean;
   onSuccess: () => void;
   onClose: () => void;
   allowInconsistentSuccess?: boolean;
 }
+
+interface FetchedSolicitudSnapshot {
+  readonly solicitudId: string;
+  readonly diameter: string;
+  readonly serviceType: ReportServiceType | null;
+}
+
+const getErrorMessage = (error: unknown, fallback: string): string => {
+  if (error instanceof Error && error.message.trim()) {
+    return error.message;
+  }
+  if (
+    error &&
+    typeof error === 'object' &&
+    'message' in error &&
+    typeof error.message === 'string' &&
+    error.message.trim()
+  ) {
+    return error.message;
+  }
+  return fallback;
+};
 
 export const useSubmitInspectionReportViewModel = ({
   solicitudId,
@@ -29,12 +61,12 @@ export const useSubmitInspectionReportViewModel = ({
   codigoOrden,
   technicianId,
   initialConnectionDiameter,
+  initialServiceType,
   isOpen,
   onSuccess,
   onClose,
   allowInconsistentSuccess = false
 }: UseSubmitInspectionReportViewModelProps) => {
-  // Dependency injection can be improved in a real DI setup, but for now we instantiate here
   const [solicitudRepo] = useState(() => new SolicitudRepositoryImpl());
   const [useCase] = useState(
     () => new SubmitInspectionReportUseCase(solicitudRepo)
@@ -44,37 +76,82 @@ export const useSubmitInspectionReportViewModel = ({
   );
   const [woRepo] = useState(() => new ProcessWorkOrderRepositoryImpl());
 
-  const [result, setResult] = useState('VIABLE');
+  // Common parent fields
+  const [result, setResult] = useState('FACTIBLE');
+  const [manualServiceType, setManualServiceType] =
+    useState<ReportServiceType>('AGUA_POTABLE');
+  const [roadSurfaceType, setRoadSurfaceType] =
+    useState<RoadSurfaceType>('TIERRA');
+  const [requiresStreetCrossing, setRequiresStreetCrossing] = useState(false);
   const [networkDistanceM, setNetworkDistanceM] = useState('');
-  const [manualConnectionDiameter, setManualConnectionDiameter] = useState('');
-  const [fetchedDiameterState, setFetchedDiameterState] = useState<{
-    solicitudId: string;
-    diameter: string;
-  } | null>(null);
   const [observations, setObservations] = useState('');
   const [terrainConditions, setTerrainConditions] = useState('');
   const [materialCost, setMaterialCost] = useState('');
   const [laborCost, setLaborCost] = useState('');
-  const [loading, setLoading] = useState(false);
 
-  const [detalle, setDetalle] = useState<OrdenTrabajoDetalle | null>(null);
-  const [loadingDetalle, setLoadingDetalle] = useState(false);
+  // Water detail fields (AGUA_POTABLE)
+  const [manualConnectionDiameter, setManualConnectionDiameter] = useState('');
+  const [waterMainMaterial, setWaterMainMaterial] = useState<
+    WaterMainMaterial | ''
+  >('');
+  const [estimatedPressurePsi, setEstimatedPressurePsi] = useState('');
+
+  // Sewer detail fields (ALCANTARILLADO)
+  const [sewerSystemType, setSewerSystemType] =
+    useState<SewerSystemType>('SANITARIO');
+  const [sewerPipeDiameter, setSewerPipeDiameter] = useState('');
+  const [collectorDepthMeters, setCollectorDepthMeters] = useState('');
+  const [gravityDischarge, setGravityDischarge] = useState(true);
+  const [requiresInspectionBox, setRequiresInspectionBox] = useState(true);
+  const [collectorMainMaterial, setCollectorMainMaterial] = useState<
+    SewerCollectorMaterial | ''
+  >('');
+
+  const [fetchedSnapshot, setFetchedSnapshot] =
+    useState<FetchedSolicitudSnapshot | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [detalleSnapshot, setDetalleSnapshot] = useState<{
+    readonly targetCodigo: string;
+    readonly detalle: OrdenTrabajoDetalle | null;
+  } | null>(null);
 
   const normalizedInitialDiameter = initialConnectionDiameter?.trim() ?? '';
-  const fetchedSolicitudDiameter =
-    solicitudId && fetchedDiameterState?.solicitudId === solicitudId
-      ? fetchedDiameterState.diameter
-      : '';
-  const solicitudDiameter =
-    normalizedInitialDiameter || fetchedSolicitudDiameter;
+  const normalizedInitialServiceType =
+    normalizeReportServiceType(initialServiceType);
+
+  const snapshotMatches =
+    Boolean(solicitudId) && fetchedSnapshot?.solicitudId === solicitudId;
+  const fetchedDiameter = snapshotMatches
+    ? (fetchedSnapshot?.diameter ?? '')
+    : '';
+  const fetchedServiceType = snapshotMatches
+    ? (fetchedSnapshot?.serviceType ?? null)
+    : null;
+
+  const solicitudServiceType =
+    normalizedInitialServiceType ?? fetchedServiceType;
+  const isServiceTypeFromSolicitud = solicitudServiceType !== null;
+  const serviceType: ReportServiceType =
+    solicitudServiceType ?? manualServiceType;
+
+  const solicitudDiameter = normalizedInitialDiameter || fetchedDiameter;
   const isDiameterFromSolicitud = Boolean(solicitudDiameter);
-  const loadingSolicitudDiameter = Boolean(
+  const needsSolicitudLookup = Boolean(
     isOpen &&
-      !normalizedInitialDiameter &&
       solicitudId &&
-      fetchedDiameterState?.solicitudId !== solicitudId
+      (!normalizedInitialDiameter || !normalizedInitialServiceType) &&
+      !snapshotMatches
   );
+  const loadingSolicitudDiameter = needsSolicitudLookup;
   const connectionDiameter = solicitudDiameter || manualConnectionDiameter;
+
+  const setServiceType = useCallback(
+    (value: ReportServiceType) => {
+      if (isServiceTypeFromSolicitud) return;
+      setManualServiceType(value);
+    },
+    [isServiceTypeFromSolicitud]
+  );
 
   const setConnectionDiameter = useCallback(
     (value: string) => {
@@ -84,131 +161,160 @@ export const useSubmitInspectionReportViewModel = ({
     [isDiameterFromSolicitud]
   );
 
-  // Reset form when closed
-  useEffect(() => {
-    if (!isOpen) {
-      setResult('VIABLE');
-      setNetworkDistanceM('');
-      setManualConnectionDiameter('');
-      setTerrainConditions('');
-      setObservations('');
-      setMaterialCost('');
-      setLaborCost('');
-      setDetalle(null);
-    }
-  }, [isOpen]);
+  const targetCodigo =
+    codigoOrden || (solicitudNumero.startsWith('OT-') ? solicitudNumero : null);
+  const detalleMatches =
+    Boolean(targetCodigo) && detalleSnapshot?.targetCodigo === targetCodigo;
+  const detalle = detalleMatches ? (detalleSnapshot?.detalle ?? null) : null;
+  const loadingDetalle = Boolean(isOpen && targetCodigo && !detalleMatches);
 
-  // Auto-load connection diameter from solicitud when not passed via props
+  const resetForm = useCallback(() => {
+    setResult('FACTIBLE');
+    setManualServiceType('AGUA_POTABLE');
+    setRoadSurfaceType('TIERRA');
+    setRequiresStreetCrossing(false);
+    setNetworkDistanceM('');
+    setManualConnectionDiameter('');
+    setWaterMainMaterial('');
+    setEstimatedPressurePsi('');
+    setSewerSystemType('SANITARIO');
+    setSewerPipeDiameter('');
+    setCollectorDepthMeters('');
+    setGravityDischarge(true);
+    setRequiresInspectionBox(true);
+    setCollectorMainMaterial('');
+    setTerrainConditions('');
+    setObservations('');
+    setMaterialCost('');
+    setLaborCost('');
+  }, []);
+
+  const handleClose = useCallback(() => {
+    resetForm();
+    onClose();
+  }, [onClose, resetForm]);
+
+  // Auto-load connection diameter and service type from solicitud when not passed via props
   useEffect(() => {
-    if (!isOpen || normalizedInitialDiameter || !solicitudId) return;
-    if (fetchedDiameterState?.solicitudId === solicitudId) return;
+    if (!needsSolicitudLookup) return;
 
     let cancelled = false;
     getRequestDetailUseCase
       .execute(solicitudId)
       .then((solicitudData) => {
         if (cancelled) return;
-        const extracted = extractSolicitudConnectionDiameter(solicitudData);
-        setFetchedDiameterState({ solicitudId, diameter: extracted });
+        setFetchedSnapshot({
+          solicitudId,
+          diameter: extractSolicitudConnectionDiameter(solicitudData),
+          serviceType: normalizeReportServiceType(solicitudData?.tipoAcometida)
+        });
       })
       .catch((error: unknown) => {
         console.error(error);
         if (!cancelled) {
-          setFetchedDiameterState({ solicitudId, diameter: '' });
+          setFetchedSnapshot({
+            solicitudId,
+            diameter: '',
+            serviceType: null
+          });
         }
       });
 
     return () => {
       cancelled = true;
     };
-  }, [
-    isOpen,
-    normalizedInitialDiameter,
-    solicitudId,
-    fetchedDiameterState?.solicitudId,
-    getRequestDetailUseCase
-  ]);
+  }, [needsSolicitudLookup, solicitudId, getRequestDetailUseCase]);
 
-  // Load details
+  // Load work order details
   useEffect(() => {
-    if (!isOpen) return;
+    if (!isOpen || !targetCodigo || detalleMatches) return;
 
-    const targetCodigo =
-      codigoOrden ||
-      (solicitudNumero.startsWith('OT-') ? solicitudNumero : null);
+    let cancelled = false;
+    woRepo
+      .getOrdenTrabajoDetalleByNumeroOrden(targetCodigo)
+      .then((res) => {
+        if (cancelled) return;
+        setDetalleSnapshot({ targetCodigo, detalle: res });
+        if (res) {
+          const sumMateriales =
+            res.materiales?.reduce((acc, m) => acc + (m.subtotal || 0), 0) || 0;
+          const sumAdicionales =
+            res.costosAdicionales?.reduce(
+              (acc, c) => acc + (c.total || 0),
+              0
+            ) || 0;
 
-    if (targetCodigo) {
-      setLoadingDetalle(true);
-      woRepo
-        .getOrdenTrabajoDetalleByNumeroOrden(targetCodigo)
-        .then((res) => {
-          setDetalle(res);
-          if (res) {
-            const sumMateriales =
-              res.materiales?.reduce((acc, m) => acc + (m.subtotal || 0), 0) ||
-              0;
-            const sumAdicionales =
-              res.costosAdicionales?.reduce(
-                (acc, c) => acc + (c.total || 0),
-                0
-              ) || 0;
-
-            if (sumMateriales > 0) {
-              setMaterialCost(String(sumMateriales));
-            } else if (res.costoTotalMateriales > 0) {
-              setMaterialCost(String(res.costoTotalMateriales));
-            }
-
-            if (sumAdicionales > 0) {
-              setLaborCost(String(sumAdicionales));
-            } else if (res.costoTotalAdicionales > 0) {
-              setLaborCost(String(res.costoTotalAdicionales));
-            }
+          if (sumMateriales > 0) {
+            setMaterialCost(String(sumMateriales));
+          } else if (res.costoTotalMateriales > 0) {
+            setMaterialCost(String(res.costoTotalMateriales));
           }
-        })
-        .catch(console.error)
-        .finally(() => setLoadingDetalle(false));
-    }
-  }, [isOpen, codigoOrden, solicitudNumero, woRepo]);
+
+          if (sumAdicionales > 0) {
+            setLaborCost(String(sumAdicionales));
+          } else if (res.costoTotalAdicionales > 0) {
+            setLaborCost(String(res.costoTotalAdicionales));
+          }
+        }
+      })
+      .catch((error: unknown) => {
+        console.error(error);
+        if (!cancelled) {
+          setDetalleSnapshot({ targetCodigo, detalle: null });
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [isOpen, targetCodigo, detalleMatches, woRepo]);
 
   const handleSubmit = useCallback(
     async (e: React.FormEvent) => {
       e.preventDefault();
-      if (!workOrderId) {
-        MessageToastCustom(
-          'error',
-          'Error',
-          'No se encontró el ID de la orden de trabajo. Recargue la página.'
-        );
+
+      const buildResult = buildSubmitInspectionReportDto({
+        workOrderId,
+        solicitudId,
+        technicianId,
+        serviceType,
+        roadSurfaceType,
+        requiresStreetCrossing,
+        result,
+        networkDistanceM,
+        terrainConditions,
+        observations,
+        materialCost,
+        laborCost,
+        completedStatus: 'INSPECCION_EJECUTADA',
+        connectionDiameter,
+        waterMainMaterial,
+        estimatedPressurePsi,
+        sewerSystemType,
+        sewerPipeDiameter,
+        collectorDepthMeters,
+        gravityDischarge,
+        requiresInspectionBox,
+        collectorMainMaterial
+      });
+
+      if (!buildResult.ok) {
+        MessageToastCustom('error', 'Validación', buildResult.error);
         return;
       }
 
       setLoading(true);
       try {
-        await useCase.execute({
-          workOrderId,
-          solicitudId,
-          technicianId,
-          result,
-          networkDistanceM: networkDistanceM
-            ? Number(networkDistanceM)
-            : undefined,
-          connectionDiameter: connectionDiameter.trim() || undefined,
-          terrainConditions: terrainConditions.trim() || undefined,
-          observations: observations.trim() || undefined,
-          materialCost: materialCost ? Number(materialCost) : undefined,
-          laborCost: laborCost ? Number(laborCost) : undefined,
-          completedStatus: 'INSPECCION_EJECUTADA'
-        });
+        await useCase.execute(buildResult.dto);
         MessageToastCustom(
           'success',
           'Informe Enviado',
           'El informe técnico fue subido y está en revisión.'
         );
         onSuccess();
-        onClose();
-      } catch (err: any) {
-        const message = String(err?.message ?? 'No se pudo enviar el informe.');
+        handleClose();
+      } catch (err: unknown) {
+        const message = getErrorMessage(err, 'No se pudo enviar el informe.');
         const looksInconsistent =
           /transici|estado|already|duplicate|duplicad|ya existe|P0001/i.test(
             message
@@ -221,7 +327,7 @@ export const useSubmitInspectionReportViewModel = ({
             'El backend devolvió una respuesta inconsistente. Se actualizará el estado de la OT.'
           );
           onSuccess();
-          onClose();
+          handleClose();
         } else {
           MessageToastCustom('error', 'Error', message);
         }
@@ -233,27 +339,50 @@ export const useSubmitInspectionReportViewModel = ({
       useCase,
       workOrderId,
       solicitudId,
+      technicianId,
+      serviceType,
+      roadSurfaceType,
+      requiresStreetCrossing,
       result,
       networkDistanceM,
-      connectionDiameter,
       terrainConditions,
       observations,
       materialCost,
       laborCost,
-      technicianId,
+      connectionDiameter,
+      waterMainMaterial,
+      estimatedPressurePsi,
+      sewerSystemType,
+      sewerPipeDiameter,
+      collectorDepthMeters,
+      gravityDischarge,
+      requiresInspectionBox,
+      collectorMainMaterial,
       allowInconsistentSuccess,
       onSuccess,
-      onClose
+      handleClose
     ]
   );
 
   return {
     state: {
       result,
+      serviceType,
+      isServiceTypeFromSolicitud,
+      roadSurfaceType,
+      requiresStreetCrossing,
       networkDistanceM,
       connectionDiameter,
       isDiameterFromSolicitud,
       loadingSolicitudDiameter,
+      waterMainMaterial,
+      estimatedPressurePsi,
+      sewerSystemType,
+      sewerPipeDiameter,
+      collectorDepthMeters,
+      gravityDischarge,
+      requiresInspectionBox,
+      collectorMainMaterial,
       terrainConditions,
       observations,
       materialCost,
@@ -264,14 +393,26 @@ export const useSubmitInspectionReportViewModel = ({
     },
     setters: {
       setResult,
+      setServiceType,
+      setRoadSurfaceType,
+      setRequiresStreetCrossing,
       setNetworkDistanceM,
       setConnectionDiameter,
+      setWaterMainMaterial,
+      setEstimatedPressurePsi,
+      setSewerSystemType,
+      setSewerPipeDiameter,
+      setCollectorDepthMeters,
+      setGravityDischarge,
+      setRequiresInspectionBox,
+      setCollectorMainMaterial,
       setTerrainConditions,
       setObservations,
       setMaterialCost,
       setLaborCost
     },
     handlers: {
+      handleClose,
       handleSubmit
     }
   };

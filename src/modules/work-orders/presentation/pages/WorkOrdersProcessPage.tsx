@@ -55,6 +55,7 @@ import { CreateQualityControlUseCase } from '../../application/usecases/CreateQu
 import { ExecuteAutoStepUseCase } from '../../application/usecases/ExecuteAutoStepUseCase';
 import { CompleteWorkOrderFlowUseCase } from '../../application/usecases/CompleteWorkOrderFlowUseCase';
 import { RegisterSatisfactionSurveyUseCase } from '../../application/usecases/RegisterSatisfactionSurveyUseCase';
+import { SubmitInstallationReportUseCase } from '../../application/usecases/SubmitInstallationReportUseCase';
 import { ProcessWorkOrderRepositoryImpl } from '../../infrastructure/repositories/ProcessWorkOrderRepositoryImpl';
 import {
   WorkOrderAutomationPolicy,
@@ -71,6 +72,7 @@ import { ProcessWorkOrderRequest } from '../../domain/schemas/dto/request/proces
 // ── Domain types ───────────────────────────────────────────────────────────────
 import type { OrdenTrabajoDetalle } from '../../domain/schemas/dto/response/work-orders.get.response';
 import type { OrdenTrabajoTracking } from '../../domain/schemas/dto/response/work-orders.get.response';
+import type { SubmitInstallationReportCommand } from '../../domain/schemas/dto/commands/submit-installation-report.command';
 
 // ── Sub-components ─────────────────────────────────────────────────────────────
 import { WorkOrderHeroCard } from '../components/detail/WorkOrderHeroCard';
@@ -393,6 +395,10 @@ export const WorkOrdersProcessPage: React.FC<WorkOrdersProcessPageProps> = ({
   );
   const surveyUseCase = useMemo(
     () => new RegisterSatisfactionSurveyUseCase(repo),
+    [repo]
+  );
+  const submitInstallationReportUseCase = useMemo(
+    () => new SubmitInstallationReportUseCase(repo),
     [repo]
   );
 
@@ -1956,6 +1962,7 @@ export const WorkOrdersProcessPage: React.FC<WorkOrdersProcessPageProps> = ({
           onClose={() => setSubmitReportOpen(false)}
           solicitudId={solicitudOrigenId ?? ''}
           solicitudNumero={orden.codigoOrden}
+          codigoOrden={orden.codigoOrden}
           workOrderId={orden.idOrdenTrabajo}
           technicianId={currentUserId}
           allowInconsistentSuccess
@@ -1972,11 +1979,23 @@ export const WorkOrdersProcessPage: React.FC<WorkOrdersProcessPageProps> = ({
           orderCode={orden.codigoOrden}
           workOrderId={orden.idOrdenTrabajo}
           solicitudId={solicitudOrigenId}
-          onSubmit={async (cmd) => {
-            const repo = new ProcessWorkOrderRepositoryImpl();
-            await repo.submitInstallationReport(cmd);
-            setSubmitInstallationReportOpen(false);
-            void handleInstallationReportSuccess();
+          isLoading={isModalLoading}
+          onSubmit={async (cmd: SubmitInstallationReportCommand) => {
+            setIsModalLoading(true);
+            try {
+              await submitInstallationReportUseCase.execute(cmd);
+              setSubmitInstallationReportOpen(false);
+              void handleInstallationReportSuccess();
+            } catch (err: unknown) {
+              const message =
+                err instanceof Error && err.message.trim()
+                  ? err.message
+                  : 'No se pudo enviar el informe de instalación.';
+              MessageToastCustom('error', 'Error', message);
+              throw err;
+            } finally {
+              setIsModalLoading(false);
+            }
           }}
         />
       )}

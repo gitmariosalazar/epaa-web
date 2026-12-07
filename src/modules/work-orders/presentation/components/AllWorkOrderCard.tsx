@@ -30,6 +30,7 @@ import { MdOutlineDescription } from 'react-icons/md';
 import { FaPrint } from 'react-icons/fa';
 import { WorkOrderProcessSteps } from './WorkOrderProcessSteps';
 import { DepartmentHelper } from '../utils/DepartmentHelper';
+import { truncateText } from '@/shared/utils/text/truncate-text';
 
 // ── Priority label/color map ─────────────────────────────────────────────────
 const PRIORITY_MAP: Record<number, { label: string; color: string }> = {
@@ -79,14 +80,11 @@ export const AllWorkOrderCard: React.FC<AllWorkOrderCardProps> = ({
 
   const fechaStr = orden.creationDate
     ? new Date(orden.creationDate).toLocaleDateString('es-EC', {
-        day: '2-digit',
-        month: 'short',
-        year: 'numeric'
-      })
+      day: '2-digit',
+      month: 'short',
+      year: 'numeric'
+    })
     : '—';
-
-  console.log(orden);
-  console.log(orden.assignedUserId);
 
   return (
     <article
@@ -103,22 +101,29 @@ export const AllWorkOrderCard: React.FC<AllWorkOrderCardProps> = ({
       {/* ── Main row ────────────────────────────────────────────────────────── */}
       <div className="wo-list-card__main">
         {/* Icon */}
-        <div
-          className="wo-list-card__type-icon"
-          style={{ background: estadoConfig.iconBg }}
-        >
-          <Wrench size={20} style={{ color: estadoConfig.iconColor }} />
+        <div className='wo-list-card__icon'>
+          <div
+            className="wo-list-card__type-icon"
+            style={{ background: estadoConfig.iconBg }}
+          >
+            <Wrench size={20} style={{ color: estadoConfig.iconColor }} />
+          </div>
         </div>
 
         {/* Body */}
         <div className="wo-list-card__body">
           {/* Top row: code + badges */}
           <div className="wo-list-card__top">
-            <span className="wo-list-card__code">{orden.orderCode}</span>
-            <Tooltip
+            <Tooltip followCursor={false} content={
+              <>
+                Codigo de Orden de Trabajo: <span className="wo-list-card__code">{orden.orderCode}</span>
+              </>
+            } position="top" themeColor="info">
+              <span className="wo-list-card__code">{truncateText(orden.orderCode, 15)}</span>
+            </Tooltip>
+            <Tooltip followCursor={false}
               content={`Estado de la OT: ${estadoConfig.label}`}
               position="top"
-              followCursor={false}
               themeColor={estadoConfig.color ? 'info' : 'slate'}
             >
               <ColorChip
@@ -129,11 +134,10 @@ export const AllWorkOrderCard: React.FC<AllWorkOrderCardProps> = ({
               />
             </Tooltip>
 
-            <Tooltip
+            <Tooltip followCursor={false}
               content={`Prioridad de la OT: ${priorityInfo.label}`}
               position="top"
               themeColor={priorityInfo.color ? 'info' : 'slate'}
-              followCursor={false}
             >
               <ColorChip
                 label={priorityInfo.label}
@@ -143,11 +147,10 @@ export const AllWorkOrderCard: React.FC<AllWorkOrderCardProps> = ({
               />
             </Tooltip>
             {orden.assignedUserId && (
-              <Tooltip
+              <Tooltip followCursor={false}
                 content={`Asignado a: ${orden.assignedNames ?? 'Sin asignar'}`}
                 position="top"
                 themeColor={orden.assignedUsername ? 'info' : 'slate'}
-                followCursor={false}
               >
                 <ColorChip
                   label={orden.assignedUsername ?? 'Sin asignar'}
@@ -162,8 +165,7 @@ export const AllWorkOrderCard: React.FC<AllWorkOrderCardProps> = ({
 
           {/* Client + work type */}
           <div className="wo-list-card__meta">
-            <Tooltip
-              followCursor={false}
+            <Tooltip followCursor={false}
               content={
                 orden.personType === 'JURIDICA'
                   ? 'Cliente: Persona Jurídica'
@@ -230,10 +232,9 @@ export const AllWorkOrderCard: React.FC<AllWorkOrderCardProps> = ({
             Ver detalle
           </Button>
 
-          <Tooltip
+          <Tooltip followCursor={false}
             content={'Imprimir detalle de orden de trabajo'}
             position="top"
-            followCursor={false}
           >
             <Button
               onClick={() => onPrintPdf?.(orden)}
@@ -246,10 +247,9 @@ export const AllWorkOrderCard: React.FC<AllWorkOrderCardProps> = ({
             </Button>
           </Tooltip>
 
-          <Tooltip
+          <Tooltip followCursor={false}
             content={expanded ? 'Ocultar detalles' : 'Ver más detalles'}
             position="top"
-            followCursor={false}
           >
             <Button
               onClick={() => setExpanded((e) => !e)}
@@ -263,8 +263,7 @@ export const AllWorkOrderCard: React.FC<AllWorkOrderCardProps> = ({
           </Tooltip>
         </div>
         <div className="department-chip">
-          <Tooltip
-            followCursor={false}
+          <Tooltip followCursor={false}
             content={DepartmentHelper.getDepartmentDescription(
               orden.departmentId ?? 0,
               orden.departmentName

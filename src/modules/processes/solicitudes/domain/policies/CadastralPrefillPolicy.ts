@@ -148,33 +148,38 @@ export const resolveCadastralPrefill = ({
     solicitud?.tipoAcometida
   );
   const reportServiceType = normalizeCadastralServiceType(
-    installationReport?.request?.connectionType
+    installationReport?.serviceType ??
+      installationReport?.request?.connectionType
   );
   const resolvedServiceType = solicitudServiceType ?? reportServiceType;
 
   const solicitudDiameter = extractSolicitudConnectionDiameter(solicitud);
   const reportDiameter = sanitizeCadastralText(
-    installationReport?.connectionDiameter
+    installationReport?.waterDetail?.connectionDiameter ??
+      installationReport?.sewerDetail?.pipeDiameter ??
+      installationReport?.connectionDiameter
   );
   const connectionDiameter = solicitudDiameter || reportDiameter;
 
   const meterNumber =
-    sanitizeCadastralText(installationReport?.meterNumber) ||
-    sanitizeCadastralText(solicitud?.numeroMedidor);
+    sanitizeCadastralText(
+      installationReport?.waterDetail?.meterNumber ??
+        installationReport?.meterNumber
+    ) || sanitizeCadastralText(solicitud?.numeroMedidor);
 
   const accountNumber = sanitizeCadastralText(solicitud?.numeroCuenta);
 
   const parsedSolicitudCoords = parseSolicitudCoordinates(
     solicitud?.coordenadas
   );
+  const reportLocation =
+    installationReport?.waterDetail?.location ??
+    installationReport?.sewerDetail?.inspectionBoxLocation ??
+    installationReport?.location;
   const reportLat =
-    installationReport?.location?.latitude != null
-      ? String(installationReport.location.latitude)
-      : '';
+    reportLocation?.latitude != null ? String(reportLocation.latitude) : '';
   const reportLng =
-    installationReport?.location?.longitude != null
-      ? String(installationReport.location.longitude)
-      : '';
+    reportLocation?.longitude != null ? String(reportLocation.longitude) : '';
 
   const latitude = reportLat || parsedSolicitudCoords?.latitude || '';
   const longitude = reportLng || parsedSolicitudCoords?.longitude || '';

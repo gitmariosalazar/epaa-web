@@ -3,11 +3,22 @@ import type {
   SubmitWithDocumentsResponse
 } from '../dto/submit-with-documents.request';
 import type {
+  SubmitInspectionReportDto,
+  WaterInspectionDetailDto,
+  SewerInspectionDetailDto
+} from '../dto/submit-inspection-report.dto';
+import type {
   RequestDetailByClientResponse,
   Solicitud,
   SolicitudOrdenTrabajoResponse,
   TrackingSolicitudResponse
 } from '../models/Solicitud';
+
+export type {
+  SubmitInspectionReportDto,
+  WaterInspectionDetailDto,
+  SewerInspectionDetailDto
+};
 
 export interface SolicitudRepository {
   getExpedientesByCliente(clienteId: string): Promise<Solicitud[]>;
@@ -149,22 +160,6 @@ export interface StartInspectionDto {
   workOrderId: string;
   technicianId: string;
   startStatusId?: number; // optional, default 2 (EN_PROCESO)
-}
-
-export interface SubmitInspectionReportDto {
-  workOrderId: string;
-  solicitudId: string;
-  result: string;
-  networkDistanceM?: number;
-  connectionDiameter?: string;
-  terrainConditions?: string;
-  observations?: string;
-  longitude?: number;
-  latitude?: number;
-  materialCost?: number;
-  laborCost?: number;
-  technicianId: string;
-  completedStatus: string;
 }
 
 export interface ApproveInspectionReportDto {

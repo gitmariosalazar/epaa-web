@@ -2,6 +2,10 @@ import type { Tramite } from '@/modules/tramites/domain/models/Tramite';
 import type { SolicitudForm } from '../../presentation/pages/solicitud-nueva/types';
 import type { DocumentosMap } from '@/modules/tramites/domain/models/DocumentoAdjunto';
 import { isLocationTramite } from '../../presentation/pages/solicitud-nueva/helpers';
+import {
+  isDiameterServiceType,
+  isValidDiameterForServiceType
+} from '../../domain/policies/ConnectionDiameterCatalogPolicy';
 
 export interface ValidationResult {
   valid: boolean;
@@ -22,7 +26,7 @@ export class ValidateSolicitudStepUseCase {
     }
 
     if (step === 1) {
-      const isInvalidValue = (val?: any): boolean => {
+      const isInvalidValue = (val?: unknown): boolean => {
         if (val === undefined || val === null) return true;
         const str = String(val).trim().toLowerCase();
         return str === '' || str === 'no_asignado' || str === 'no asignado' || str === '0';
@@ -61,6 +65,16 @@ export class ValidateSolicitudStepUseCase {
         }
         if (!form.detalles?.diametro_solicitado) {
           errors.diametro_solicitado = 'Debe seleccionar el diámetro solicitado.';
+        } else if (
+          typeof form.detalles.tipo_acometida === 'string' &&
+          isDiameterServiceType(form.detalles.tipo_acometida) &&
+          !isValidDiameterForServiceType(
+            form.detalles.tipo_acometida,
+            form.detalles.diametro_solicitado
+          )
+        ) {
+          errors.diametro_solicitado =
+            'El diámetro seleccionado no corresponde al tipo de acometida elegido.';
         }
       } else if (cat === 'suspension') {
         if (!form.detalles?.tipo_suspension) {

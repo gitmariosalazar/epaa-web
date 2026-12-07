@@ -1098,6 +1098,7 @@ export const SolicitudDetailPage: React.FC = () => {
           }
           technicianId={user?.userId ?? ''}
           initialConnectionDiameter={extractSolicitudConnectionDiameter(solicitud)}
+          initialServiceType={solicitud.tipoAcometida}
           onSuccess={reload}
         />
       )}

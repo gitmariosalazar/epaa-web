@@ -7,12 +7,31 @@ import type { IWorkOrderRequestRepository } from '../../domain/repositories/Work
 import type { ApiResponse } from '@/shared/infrastructure/api/response/ApiResponse';
 import { apiClient } from '@/shared/infrastructure/api/client/ApiClient';
 
+const isNotFoundError = (err: unknown): boolean => {
+  const rawMessage =
+    err instanceof Error
+      ? err.message
+      : err &&
+          typeof err === 'object' &&
+          'message' in err &&
+          typeof err.message === 'string'
+        ? err.message
+        : '';
+  const msg = rawMessage.toLowerCase();
+  return (
+    msg.includes('no encontrado') ||
+    msg.includes('not found') ||
+    msg.includes('404')
+  );
+};
+
 export class WorkOrderRepositoryImpl implements IWorkOrderRequestRepository {
   private readonly client: HttpClientInterface;
 
   constructor(client: HttpClientInterface = apiClient) {
     this.client = client;
   }
+
   async getWorkOrderInspectionDetailByOrderCodeOrRequestNumber(
     orderCodeOrRequestNumber: string
   ): Promise<InspectionReportResponse | null> {
@@ -21,7 +40,7 @@ export class WorkOrderRepositoryImpl implements IWorkOrderRequestRepository {
         ApiResponse<InspectionReportResponse>
       >(`/inspection-report/ordenes/${orderCodeOrRequestNumber}/informe`);
       return response.data?.data || null;
-    } catch (err: any) {
+    } catch (err: unknown) {
       if (isNotFoundError(err)) return null;
       throw err;
     }
@@ -35,19 +54,9 @@ export class WorkOrderRepositoryImpl implements IWorkOrderRequestRepository {
         ApiResponse<InstallationReportResponse>
       >(`/installation-report/ordenes/${orderCodeOrRequestNumber}/informe`);
       return response.data?.data || null;
-    } catch (err: any) {
+    } catch (err: unknown) {
       if (isNotFoundError(err)) return null;
       throw err;
     }
   }
 }
-
-// ─── Helper ───────────────────────────────────────────────────────────────────
-const isNotFoundError = (err: any): boolean => {
-  const msg = (err?.message ?? '').toLowerCase();
-  return (
-    msg.includes('no encontrado') ||
-    msg.includes('not found') ||
-    msg.includes('404')
-  );
-};
