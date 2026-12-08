@@ -8,12 +8,15 @@ import type { GeoJsonFeature } from '../../../domain/models/GeoJsonFeature';
 import { NodeClassifier } from '../../../domain/services/NodeClassifier';
 import { NetworkVisibilityPolicy } from '../../../domain/services/NetworkVisibilityPolicy';
 import { ScadaLegendCatalog } from '../../../domain/services/ScadaLegendCatalog';
+import { TankAnalyticsTargetResolver } from '../../../domain/services/TankAnalyticsTargetResolver';
 import { useNetworkMapViewModel } from '../../hooks/useNetworkMapViewModel';
 import { useScadaTelemetryViewModel } from '../../hooks/useScadaTelemetryViewModel';
 import { useScadaConnectionDetails } from '../../hooks/useScadaConnectionDetails';
 import { useMapOverlayPanelsViewModel } from '../../hooks/useMapOverlayPanelsViewModel';
 import { ScadaMap } from '../../components/Map/ScadaMap';
 import { TankConnectionsModal } from '../../components/Modal/TankConnectionsModal';
+import { TankMonthlySummaryModal } from '../../components/Modal/TankMonthlySummaryModal';
+import { TankConnectionsDetailModal } from '../../components/Modal/TankConnectionsDetailModal';
 import { ScadaLegendPanel } from '../../components/Panels/ScadaLegendPanel';
 import { ScadaTelemetryPanel } from '../../components/Panels/ScadaTelemetryPanel';
 import { ScadaNodeDetailPanel } from '../../components/Panels/ScadaNodeDetailPanel';
@@ -38,6 +41,10 @@ export const ScadaDashboardPage: React.FC = () => {
     null
   );
   const [isConnectionsModalOpen, setIsConnectionsModalOpen] = useState(false);
+  const [isMonthlySummaryModalOpen, setIsMonthlySummaryModalOpen] =
+    useState(false);
+  const [isConnectionsDetailModalOpen, setIsConnectionsDetailModalOpen] =
+    useState(false);
   const { theme } = useTheme();
 
   const legendGroups = useMemo(() => ScadaLegendCatalog.getGroups(), []);
@@ -121,6 +128,24 @@ export const ScadaDashboardPage: React.FC = () => {
       setIsConnectionsModalOpen(true);
     }
   }, [activeTankName, tankConnections.length]);
+
+  const analyticsTarget = useMemo(
+    () =>
+      TankAnalyticsTargetResolver.resolve(selectedNode, geoJsonData?.features),
+    [selectedNode, geoJsonData]
+  );
+
+  const handleOpenMonthlySummaryModal = useCallback(() => {
+    if (analyticsTarget) {
+      setIsMonthlySummaryModalOpen(true);
+    }
+  }, [analyticsTarget]);
+
+  const handleOpenConnectionsDetailModal = useCallback(() => {
+    if (analyticsTarget) {
+      setIsConnectionsDetailModalOpen(true);
+    }
+  }, [analyticsTarget]);
 
   const { connectionDetails, loadingConnection, errorConnection } =
     useScadaConnectionDetails(
@@ -238,6 +263,9 @@ export const ScadaDashboardPage: React.FC = () => {
             onToggle={handleToggleNodeDetail}
             onClearSelection={() => setSelectedNode(null)}
             onOpenConnectionsModal={handleOpenConnectionsModal}
+            analyticsTankCode={analyticsTarget?.tankCode ?? null}
+            onOpenMonthlySummaryModal={handleOpenMonthlySummaryModal}
+            onOpenConnectionsDetailModal={handleOpenConnectionsDetailModal}
           />
         </aside>
 
@@ -254,6 +282,22 @@ export const ScadaDashboardPage: React.FC = () => {
         tankName={activeTankName}
         connections={tankConnections}
         onSelectConnection={handleNodeSelect}
+      />
+
+      <TankMonthlySummaryModal
+        isOpen={isMonthlySummaryModalOpen}
+        onClose={() => setIsMonthlySummaryModalOpen(false)}
+        tankCode={analyticsTarget?.tankCode ?? null}
+        tankName={analyticsTarget?.displayName ?? null}
+      />
+
+      <TankConnectionsDetailModal
+        isOpen={isConnectionsDetailModalOpen}
+        onClose={() => setIsConnectionsDetailModalOpen(false)}
+        tankCode={analyticsTarget?.tankCode ?? null}
+        tankName={analyticsTarget?.displayName ?? null}
+        mapConnections={tankConnections}
+        onSelectConnectionOnMap={handleNodeSelect}
       />
     </div>
   );

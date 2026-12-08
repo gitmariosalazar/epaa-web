@@ -364,6 +364,7 @@ export const ScadaMap: React.FC<ScadaMapProps> = ({
       new TextLayer<GeoJsonFeature>({
         id: 'scada-text-layer',
         data: labeledNodesData,
+        characterSet: 'auto',
         pickable: false,
         getPosition: (d: GeoJsonFeature): [number, number] => {
           if (d.geometry.type === 'Point' && d.geometry.coordinates.length >= 2) {

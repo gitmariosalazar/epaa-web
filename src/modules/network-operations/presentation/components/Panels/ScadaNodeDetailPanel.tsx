@@ -1,5 +1,5 @@
 import React, { useMemo } from 'react';
-import { Home, Info } from 'lucide-react';
+import { BarChart3, FileSpreadsheet, Home, Info } from 'lucide-react';
 import { Button } from '@/shared/presentation/components/Button/Button';
 import type { ConnectionWithProperty } from '@/modules/connections/service-connections/domain/models/Connection';
 import type { GeoJsonFeature } from '../../../domain/models/GeoJsonFeature';
@@ -7,6 +7,8 @@ import type { ScadaTelemetryResponse } from '../../../domain/models/ScadaTelemet
 import { NodeClassifier } from '../../../domain/services/NodeClassifier';
 import { CollapsibleOverlayPanel } from './CollapsibleOverlayPanel';
 import styles from './ScadaPanels.module.css';
+import { truncateText } from '@/shared/utils/text/truncate-text';
+import { Tooltip } from '@/shared/presentation/components/common/Tooltip/Tooltip';
 
 export interface ScadaNodeDetailPanelProps {
   selectedNode: GeoJsonFeature | null;
@@ -19,6 +21,9 @@ export interface ScadaNodeDetailPanelProps {
   onToggle: () => void;
   onClearSelection: () => void;
   onOpenConnectionsModal: () => void;
+  analyticsTankCode?: string | null;
+  onOpenMonthlySummaryModal?: () => void;
+  onOpenConnectionsDetailModal?: () => void;
 }
 
 function resolveNodeScadaTelemetry(
@@ -63,7 +68,10 @@ export const ScadaNodeDetailPanel: React.FC<ScadaNodeDetailPanelProps> = ({
   isExpanded,
   onToggle,
   onClearSelection,
-  onOpenConnectionsModal
+  onOpenConnectionsModal,
+  analyticsTankCode,
+  onOpenMonthlySummaryModal,
+  onOpenConnectionsDetailModal
 }) => {
   const scadaInfo = useMemo(() => {
     if (!selectedNode) return null;
@@ -73,8 +81,8 @@ export const ScadaNodeDetailPanel: React.FC<ScadaNodeDetailPanelProps> = ({
   const panelTitle = selectedNode ? 'Detalle del Nodo' : 'Selección';
   const minimizedBadge = selectedNode
     ? selectedNode.properties.name ||
-      selectedNode.properties.code ||
-      NodeClassifier.getDisplayName(selectedNode)
+    selectedNode.properties.code ||
+    NodeClassifier.getDisplayName(selectedNode)
     : undefined;
 
   return (
@@ -83,9 +91,8 @@ export const ScadaNodeDetailPanel: React.FC<ScadaNodeDetailPanelProps> = ({
       icon={<Info size={15} />}
       isExpanded={isExpanded}
       onToggle={onToggle}
-      className={`${isExpanded ? styles.panelExpanded : styles.panelMinimized} ${
-        selectedNode ? styles.activeNodePanel : ''
-      }`.trim()}
+      className={`${isExpanded ? styles.panelExpanded : styles.panelMinimized} ${selectedNode ? styles.activeNodePanel : ''
+        }`.trim()}
       minimizedSummary={minimizedBadge}
       expandLabel={`Maximizar ${panelTitle}`}
       collapseLabel={`Minimizar ${panelTitle}`}
@@ -99,8 +106,16 @@ export const ScadaNodeDetailPanel: React.FC<ScadaNodeDetailPanelProps> = ({
             </span>
           </div>
           <div className={styles.statRow}>
-            <span>Nombre:</span>
+            <span>Código:</span>
             <span>
+              {selectedNode.properties.code ||
+                selectedNode.properties.name ||
+                'N/A'}
+            </span>
+          </div>
+          <div className={styles.statRow}>
+            <span >Nombre:</span>
+            <span className={styles.highlightBlue}>
               {selectedNode.properties.name ||
                 selectedNode.properties.code ||
                 'N/A'}
@@ -182,63 +197,64 @@ export const ScadaNodeDetailPanel: React.FC<ScadaNodeDetailPanelProps> = ({
 
           {(selectedNode.properties.nodeType === 'TRANSMISSION_LINK' ||
             selectedNode.properties.nodeType === 'PIPELINE') && (
-            <>
-              <div className={styles.statRow}>
-                <span>Nodo Origen</span>
-                <span className={styles.highlightGlow}>
-                  {selectedNode.properties.source || 'N/A'}
-                </span>
-              </div>
-              <div className={styles.statRow}>
-                <span>Nodo Destino</span>
-                <span className={styles.highlightBlue}>
-                  {selectedNode.properties.destination || 'N/A'}
-                </span>
-              </div>
-              {selectedNode.properties.pipelineMaterial && (
+              <>
                 <div className={styles.statRow}>
-                  <span>Material Tubería</span>
-                  <span>{selectedNode.properties.pipelineMaterial}</span>
-                </div>
-              )}
-              {selectedNode.properties.pipelineDiameterMm && (
-                <div className={styles.statRow}>
-                  <span>Diámetro Nominal</span>
-                  <span>{selectedNode.properties.pipelineDiameterMm} mm</span>
-                </div>
-              )}
-              {selectedNode.properties.distanceInMeters && (
-                <div className={styles.statRow}>
-                  <span>Longitud Conducción</span>
-                  <span>
-                    {Math.round(selectedNode.properties.distanceInMeters)} m
+                  <span>Nodo Origen</span>
+                  <span className={styles.highlightGlow}>
+                    {selectedNode.properties.source || 'N/A'}
                   </span>
                 </div>
-              )}
-            </>
-          )}
+
+                <div className={styles.statRow}>
+                  <span>Nodo Destino</span>
+                  <span className={styles.highlightBlue}>
+                    {selectedNode.properties.destination || 'N/A'}
+                  </span>
+                </div>
+                {selectedNode.properties.pipelineMaterial && (
+                  <div className={styles.statRow}>
+                    <span>Material Tubería</span>
+                    <span>{selectedNode.properties.pipelineMaterial}</span>
+                  </div>
+                )}
+                {selectedNode.properties.pipelineDiameterMm && (
+                  <div className={styles.statRow}>
+                    <span>Diámetro Nominal</span>
+                    <span>{selectedNode.properties.pipelineDiameterMm} mm</span>
+                  </div>
+                )}
+                {selectedNode.properties.distanceInMeters && (
+                  <div className={styles.statRow}>
+                    <span>Longitud Conducción</span>
+                    <span>
+                      {Math.round(selectedNode.properties.distanceInMeters)} m
+                    </span>
+                  </div>
+                )}
+              </>
+            )}
 
           {(NodeClassifier.isTank(selectedNode) ||
             NodeClassifier.isPlant(selectedNode)) && (
-            <>
-              <div className={styles.statRow}>
-                <span>Acometidas Abastecidas</span>
-                <span className={styles.highlightGlow}>
-                  {relatedConnectionsCount} predios
-                </span>
-              </div>
-              <Button
-                className={styles.actionBtn}
-                variant="outline"
-                size="sm"
-                leftIcon={<Home size={15} />}
-                onClick={onOpenConnectionsModal}
-                disabled={relatedConnectionsCount === 0}
-              >
-                Ver Acometidas del Sector ({relatedConnectionsCount})
-              </Button>
-            </>
-          )}
+              <>
+                <div className={styles.statRow}>
+                  <span>Acometidas Abastecidas</span>
+                  <span className={styles.highlightGlow}>
+                    {relatedConnectionsCount} predios
+                  </span>
+                </div>
+                <Button
+                  className={styles.actionBtn}
+                  variant="outline"
+                  size="sm"
+                  leftIcon={<Home size={15} />}
+                  onClick={onOpenConnectionsModal}
+                  disabled={relatedConnectionsCount === 0}
+                >
+                  Ver Acometidas del Sector ({relatedConnectionsCount})
+                </Button>
+              </>
+            )}
 
           {selectedNode.properties.nodeType === 'CONNECTION' && (
             <>
@@ -342,6 +358,53 @@ export const ScadaNodeDetailPanel: React.FC<ScadaNodeDetailPanelProps> = ({
               </div>
             </div>
           )}
+
+          {analyticsTankCode &&
+            (onOpenMonthlySummaryModal || onOpenConnectionsDetailModal) && (
+              <>
+                <div className={styles.sectionDivider} />
+                <div className={styles.statRow}>
+                  <span>Analítica Histórica</span>
+                  <span className={styles.valueMonospace}>
+                    {analyticsTankCode}
+                  </span>
+                </div>
+                <div className={styles.statRow}>
+                  {onOpenMonthlySummaryModal && (
+                    <Tooltip content="Resumen Mensual" position="top" followCursor={false}
+                      themeColor='success'
+                    >
+                      <Button
+                        className={styles.actionBtn}
+                        variant="outline"
+                        color="teal"
+                        size="sm"
+                        leftIcon={<BarChart3 size={15} />}
+                        onClick={onOpenMonthlySummaryModal}
+                      >
+                        {truncateText('Resumen Mensual', 10)}
+                      </Button>
+                    </Tooltip>
+                  )}
+                  {onOpenConnectionsDetailModal && (
+                    <Tooltip content="Detalle y Mora por Acometida" position="top" followCursor={false}
+                      themeColor='indigo'
+                    >
+                      <Button
+                        className={styles.actionBtn}
+                        variant="outline"
+                        color="indigo"
+                        size="sm"
+                        leftIcon={<FileSpreadsheet size={15} />}
+                        onClick={onOpenConnectionsDetailModal}
+                      >
+                        {truncateText('Detalle y Mora por Acometida', 10)}
+                      </Button>
+                    </Tooltip>
+                  )}
+                </div>
+              </>
+            )}
 
           <Button
             className={styles.actionBtn}
