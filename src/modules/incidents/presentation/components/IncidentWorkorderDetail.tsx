@@ -369,8 +369,9 @@ export const IncidentWorkorderDetail: React.FC<
                 >
                   <EvidenceFiles
                     fileId={a.idAdjunto}
-                    filePath={realFilename}
+                    filePath={a.url || realFilename}
                     category="work_orders"
+                    fallbackCategories={['incidents']}
                     type="OT"
                     allowDownload={true}
                     className="incident-evidence-thumb"

@@ -234,6 +234,24 @@ textarea.input__field {
   padding: 0.75rem 1rem;
 }
 
+.input--large .input__icon-left {
+  left: 0.9rem;
+  font-size: 20px;
+}
+
+.input--large .input__field--with-icon {
+  padding-left: 3rem !important;
+}
+
+.input--large .input__field--with-right-icon {
+  padding-right: 3rem !important;
+}
+
+.input--large .input__icon-right {
+  right: 0.9rem;
+  font-size: 18px;
+}
+
 /* Specific Select Styles */
 select.input__field {
   appearance: none;

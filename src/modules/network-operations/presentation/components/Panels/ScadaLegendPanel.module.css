@@ -1,0 +1,104 @@
+.legendWrapper {
+  position: absolute;
+  bottom: 20px;
+  left: 20px;
+  z-index: 100;
+  max-width: calc(100% - 40px);
+}
+
+.legendPanelExpanded {
+  width: 440px;
+  max-width: 100%;
+}
+
+.legendPanelMinimized {
+  width: 268px;
+  max-width: 100%;
+}
+
+.legendBody {
+  padding: 0.75rem 0.95rem 0.9rem;
+}
+
+.groupsGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.9rem;
+}
+
+.groupColumn {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  min-width: 0;
+}
+
+.groupTitle {
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+  color: var(--text-secondary);
+  padding-bottom: 0.3rem;
+  border-bottom: 1px dashed var(--border-color);
+}
+
+.itemsList {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.legendRow {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.8rem;
+  font-weight: 500;
+  color: var(--text-primary);
+  line-height: 1.25;
+}
+
+.symbolDot {
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  border: 2px solid #ffffff;
+  box-shadow: 0 0 4px rgba(0, 0, 0, 0.25);
+  display: inline-block;
+  flex-shrink: 0;
+}
+
+.symbolLine {
+  width: 22px;
+  height: 3.5px;
+  border-radius: 2px;
+  display: inline-block;
+  flex-shrink: 0;
+}
+
+.minimizedSwatches {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.swatchDot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  display: inline-block;
+}
+
+@media (max-width: 640px) {
+  .legendPanelExpanded {
+    width: 300px;
+  }
+
+  .groupsGrid {
+    grid-template-columns: 1fr;
+  }
+}

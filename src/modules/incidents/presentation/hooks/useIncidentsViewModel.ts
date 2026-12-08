@@ -2,6 +2,7 @@ import { useState, useMemo, useCallback, useEffect, useRef } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useIncidentContext } from '../context/IncidentContext';
 import type { IncidentDetailRowResponse } from '../../domain/schemas/dtos/response/view_incident.response';
+import { DEFAULT_PERMITTED_INCIDENT_CATEGORIES } from '../../domain/constants/incident-categories.constants';
 import { NotificationIncidentPdfGenerator } from '../components/templates/pdf/NotificationIncidentPdfGenerator';
 import type { NotificationIncidentItem } from '../components/templates/pdf/components/NotificationIncidentDocument';
 import type { FindConnectionWithPropertyByCadastralKeyUseCase } from '@/modules/connections/service-connections/application/usecases/FindConnectionWithPropertyByCadastralKeyUseCase';
@@ -116,7 +117,7 @@ export const useIncidentsViewModel = () => {
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(50);
 
-  const categoriesPermit: number[] = [1, 7, 8];
+  const categoriesPermit: number[] = [...DEFAULT_PERMITTED_INCIDENT_CATEGORIES];
 
   // ── Carga inicial según el modo ──────────────────────────────────────────
   useEffect(() => {

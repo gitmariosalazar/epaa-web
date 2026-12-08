@@ -92,6 +92,8 @@ const STAGE_ORDER: string[] = [
   EVIDENCE_STAGES.CUSTOMER_APPROVAL
 ];
 
+const WORK_ORDER_FALLBACK_CATEGORIES: readonly FileCategory[] = ['incidents'];
+
 export const WorkOrderAttachmentsCard: React.FC<
   WorkOrderAttachmentsCardProps
 > = ({
@@ -314,6 +316,11 @@ export const WorkOrderAttachmentsCard: React.FC<
                         filePath={photo.url}
                         type={photo.mimeType}
                         category={category}
+                        fallbackCategories={
+                          category === 'work_orders'
+                            ? WORK_ORDER_FALLBACK_CATEGORIES
+                            : undefined
+                        }
                         onClick={() => {
                           setActiveLightboxGroup(stageKey);
                           setLightboxIndex(idx);
@@ -507,6 +514,11 @@ export const WorkOrderAttachmentsCard: React.FC<
           }))}
           activeIndex={lightboxIndex}
           category={category}
+          fallbackCategories={
+            category === 'work_orders'
+              ? WORK_ORDER_FALLBACK_CATEGORIES
+              : undefined
+          }
           onClose={() => {
             setLightboxIndex(null);
             setActiveLightboxGroup(null);

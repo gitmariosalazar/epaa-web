@@ -73,6 +73,7 @@ export const SearchToolbar: React.FC<SearchToolbarProps> = ({
       {/* Action Buttons Area */}
       <div className="cr-actions">
         <Button
+          type="button"
           className="cr-action-btn"
           color="warning"
           onClick={handleCancel}

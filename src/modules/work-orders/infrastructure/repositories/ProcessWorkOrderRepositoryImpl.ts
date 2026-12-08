@@ -314,7 +314,16 @@ export class ProcessWorkOrderRepositoryImpl implements ProcessWorkOrderRepositor
         addWorkOrderAttachment.evidenceStageCode
       );
     }
-    addWorkOrderAttachment.files.forEach((file) => {
+    if (
+      addWorkOrderAttachment.existingFilePaths &&
+      addWorkOrderAttachment.existingFilePaths.length > 0
+    ) {
+      formData.append(
+        'existingFilePaths',
+        JSON.stringify(addWorkOrderAttachment.existingFilePaths)
+      );
+    }
+    (addWorkOrderAttachment.files ?? []).forEach((file) => {
       formData.append('files', file);
     });
 

@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import { X, AlertCircle, UploadCloud } from 'lucide-react';
 import { Button } from '@/shared/presentation/components/Button/Button';
@@ -9,6 +9,8 @@ import { TextArea } from '@/shared/presentation/components/TextArea/TextArea';
 import { CircularProgress } from '@/shared/presentation/components/CircularProgress/CircularProgress';
 import { Tooltip } from '@/shared/presentation/components/common/Tooltip/Tooltip';
 import { GeoLocationDisplay, GeoSection, useGeolocation } from '@/shared/presentation/components/GeoLocation';
+import { MessageToastCustom } from '@/shared/presentation/components/toast/CustomMessageToast';
+import { ValidateCreateIncidentFormUseCase } from '../../application/usecases/commands/ValidateCreateIncidentFormUseCase';
 
 interface CreateIncidentModalProps {
   isOpen: boolean;
@@ -17,6 +19,10 @@ interface CreateIncidentModalProps {
 
 export const CreateIncidentModal: React.FC<CreateIncidentModalProps> = ({ isOpen, onClose }) => {
   const { categories, createIncident, isLoading } = useIncidentContext();
+  const validateCreateIncidentUseCase = useMemo(
+    () => new ValidateCreateIncidentFormUseCase(),
+    []
+  );
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
 
@@ -72,24 +78,32 @@ export const CreateIncidentModal: React.FC<CreateIncidentModalProps> = ({ isOpen
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!incidentTypeId) {
-      setFormError('Por favor seleccione un tipo de incidente.');
-      return;
-    }
-    if (!reportDescription.trim()) {
-      setFormError('Por favor describa el reporte.');
-      return;
-    }
-    if (!referenceAddress.trim()) {
-      setFormError('Por favor ingrese la dirección de referencia.');
-      return;
-    }
-    if (!latitude || !longitude) {
-      setFormError('Por favor capture la ubicación GPS.');
-      return;
-    }
-    if (images.length === 0) {
-      setFormError('Por favor cargue al menos una imagen de evidencia.');
+    if (isSubmitting) return;
+
+    const formValues = {
+      connectionId,
+      readingId,
+      incidentTypeId,
+      reportDescription,
+      referenceAddress,
+      reportOrigin,
+      priority,
+      latitude,
+      longitude,
+      images
+    };
+
+    const validation = validateCreateIncidentUseCase.validate(formValues);
+    if (!validation.isValid) {
+      const message =
+        validation.errorMessage || 'Verifique los campos obligatorios.';
+      setFormError(message);
+      MessageToastCustom(
+        'warning',
+        message,
+        validation.errorTitle || 'Campos Requeridos',
+        { position: 'top-right' }
+      );
       return;
     }
 
@@ -97,29 +111,31 @@ export const CreateIncidentModal: React.FC<CreateIncidentModalProps> = ({ isOpen
     setFormError(null);
 
     try {
-      await createIncident({
-        connectionId: connectionId.trim() || null,
-        readingId: readingId ? Number(readingId) : null,
-        incidentTypeId: Number(incidentTypeId),
-        reportDescription: reportDescription.trim(),
-        referenceAddress: referenceAddress.trim() || null,
-        reportOrigin,
-        priority,
-        latitude: latitude ? Number(latitude) : null,
-        longitude: longitude ? Number(longitude) : null,
-        images: images.length > 0 ? images : []
-      });
+      const requestPayload =
+        validateCreateIncidentUseCase.buildRequest(formValues);
+      await createIncident(requestPayload);
+      MessageToastCustom(
+        'success',
+        'El incidente fue registrado correctamente.',
+        'Incidente Reportado',
+        { position: 'top-right' }
+      );
       onClose();
-    } catch (err: any) {
-      setFormError(err.message || 'Error al reportar el incidente.');
+    } catch (err: unknown) {
+      const message =
+        err instanceof Error && err.message
+          ? err.message
+          : 'Error al reportar el incidente.';
+      setFormError(message);
+      MessageToastCustom('error', message, 'Error al Reportar', {
+        position: 'top-right'
+      });
     } finally {
       setIsSubmitting(false);
     }
   };
 
-  if (!isOpen) return null;
-
-  if (isLoading) {
+  if (isLoading && categories.length === 0 && !isSubmitting) {
     return createPortal(
       <div className="incident-modal-overlay" onClick={onClose}>
         <div className="incident-modal premium-theme" style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: '200px' }} onClick={(e) => e.stopPropagation()}>
@@ -140,7 +156,7 @@ export const CreateIncidentModal: React.FC<CreateIncidentModalProps> = ({ isOpen
           </Button>
         </div>
 
-        <form onSubmit={handleSubmit} className="incident-modal-body">
+        <form onSubmit={handleSubmit} noValidate className="incident-modal-body">
           <div className="form-grid">
             <div className="form-group">
               <Input
@@ -168,7 +184,6 @@ export const CreateIncidentModal: React.FC<CreateIncidentModalProps> = ({ isOpen
               label="Tipo de Incidente *"
               value={incidentTypeId}
               onChange={(e) => setIncidentTypeId(e.target.value)}
-              required
             >
               <option value="">-- Seleccione un tipo --</option>
               {categories.flatMap((category) =>
@@ -366,7 +381,7 @@ export const CreateIncidentModal: React.FC<CreateIncidentModalProps> = ({ isOpen
               </Button>
             </Tooltip>
             <Tooltip content="Reportar Incidente" position="top">
-              <Button type="submit" variant="primary" disabled={isSubmitting}>
+              <Button type="submit" variant="primary" disabled={isSubmitting} isLoading={isSubmitting}>
                 {isSubmitting ? 'Reportando...' : 'Reportar Incidente'}
               </Button>
             </Tooltip>

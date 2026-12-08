@@ -1,5 +1,6 @@
 import React, { useEffect, useRef } from 'react';
 import { useMap } from '@vis.gl/react-google-maps';
+import type { Position } from 'geojson';
 import type { GeoJsonFeature } from '../../../../domain/models/GeoJsonFeature';
 import { NodeClassifier } from '../../../../domain/services/NodeClassifier';
 import { FALLBACK_CENTER_ANTONIO_ANTE } from '@/shared/utils/types/IGeolocationData';
@@ -8,6 +9,38 @@ interface MapCameraControllerProps {
   selectedTankFilter: string | null;
   features: GeoJsonFeature[];
   selectedNode?: GeoJsonFeature | null;
+}
+
+const VIEWPORT_PADDING: google.maps.Padding = {
+  top: 80,
+  right: 360, // Clear the 320px sidebar on the right
+  bottom: 90,
+  left: 90 // Clear the floating filter on the left
+};
+
+function appendRingPoints(
+  ring: Position[],
+  target: google.maps.LatLngLiteral[]
+): void {
+  ring.forEach((coord) => {
+    if (coord.length >= 2) {
+      target.push({ lat: coord[1], lng: coord[0] });
+    }
+  });
+}
+
+function extractPolygonLatLngs(
+  geometry: GeoJsonFeature['geometry']
+): google.maps.LatLngLiteral[] {
+  const points: google.maps.LatLngLiteral[] = [];
+  if (geometry.type === 'Polygon') {
+    geometry.coordinates.forEach((ring) => appendRingPoints(ring, points));
+  } else if (geometry.type === 'MultiPolygon') {
+    geometry.coordinates.forEach((polygon) => {
+      polygon.forEach((ring) => appendRingPoints(ring, points));
+    });
+  }
+  return points;
 }
 
 /**
@@ -41,22 +74,33 @@ export const MapCameraController: React.FC<MapCameraControllerProps> = ({
       return;
     }
 
-    // Filter active: Collect all points belonging to this tank and its supplied connections
+    // Filter active: Collect all points belonging to this tank/plant, its supplied connections, and its coverage polygons
     const targetPoints: google.maps.LatLngLiteral[] = [];
 
     features.forEach((f) => {
+      if (
+        NodeClassifier.isHydraulicSector(f) &&
+        f.properties?.suppliedByTank === selectedTankFilter
+      ) {
+        targetPoints.push(...extractPolygonLatLngs(f.geometry));
+        return;
+      }
+
       if (f.geometry?.type !== 'Point' || !f.geometry.coordinates || f.geometry.coordinates.length < 2) {
         return;
       }
 
       const [lng, lat] = f.geometry.coordinates;
 
-      // The tank itself
-      if (NodeClassifier.isTank(f) && f.properties?.name === selectedTankFilter) {
+      // The tank or plant itself
+      if (
+        (NodeClassifier.isTank(f) || NodeClassifier.isPlant(f)) &&
+        f.properties?.name === selectedTankFilter
+      ) {
         targetPoints.push({ lat, lng });
       }
 
-      // Connections supplied by this tank
+      // Connections supplied by this tank or plant
       if (f.properties?.nodeType === 'CONNECTION' && f.properties?.suppliedByTank === selectedTankFilter) {
         targetPoints.push({ lat, lng });
       }
@@ -69,19 +113,11 @@ export const MapCameraController: React.FC<MapCameraControllerProps> = ({
       map.panTo(targetPoints[0]);
       map.setZoom(15.5);
     } else {
-      // Multiple points: Calculate bounding box encompassing the tank and all its supplied houses
+      // Multiple points: Calculate bounding box encompassing the tank, its coverage polygon, and all supplied houses
       const bounds = new google.maps.LatLngBounds();
       targetPoints.forEach((pt) => bounds.extend(pt));
 
-      // Intelligently pad viewport so nodes aren't hidden behind the right sidebar (320px) or floating filter
-      const padding: google.maps.Padding = {
-        top: 80,
-        right: 360, // Clear the 320px sidebar on the right
-        bottom: 90,
-        left: 90    // Clear the floating filter on the left
-      };
-
-      map.fitBounds(bounds, padding);
+      map.fitBounds(bounds, VIEWPORT_PADDING);
 
       // Prevent over-zooming on ultra-dense clusters
       const listener = google.maps.event.addListenerOnce(map, 'idle', () => {
@@ -97,12 +133,22 @@ export const MapCameraController: React.FC<MapCameraControllerProps> = ({
     }
   }, [map, selectedTankFilter, features]);
 
-  // 2. Manejo de foco cuando se selecciona una acometida específica (ej. desde el modal)
+  // 2. Manejo de foco cuando se selecciona una acometida o sector hidráulico específico
   useEffect(() => {
     if (!map || !selectedNode) return;
     const nodeId = selectedNode.id || selectedNode.properties?.cadastralKey;
     if (nodeId && nodeId === prevSelectedNodeRef.current) return;
     prevSelectedNodeRef.current = nodeId;
+
+    if (NodeClassifier.isHydraulicSector(selectedNode)) {
+      const polygonPoints = extractPolygonLatLngs(selectedNode.geometry);
+      if (polygonPoints.length > 0) {
+        const bounds = new google.maps.LatLngBounds();
+        polygonPoints.forEach((pt) => bounds.extend(pt));
+        map.fitBounds(bounds, VIEWPORT_PADDING);
+      }
+      return;
+    }
 
     if (
       selectedNode.properties?.nodeType === 'CONNECTION' &&

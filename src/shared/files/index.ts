@@ -38,10 +38,17 @@ export type {
   DocumentPreviewTransport,
   MaterializedDocumentPreview
 } from './domain/repositories/DocumentPreviewTransport';
+export {
+  extractFileNameFromPath,
+  resolveFileCategoryFromPath,
+  buildCandidateFileCategories
+} from './domain/utils/resolveFileCategory';
 
 // ── Application ────────────────────────────────────────────────────────────────
 export { PreviewFileUseCase } from './application/usecases/PreviewFileUseCase';
 export { DownloadFileUseCase } from './application/usecases/DownloadFileUseCase';
+export { FetchFileWithFallbackUseCase } from './application/usecases/FetchFileWithFallbackUseCase';
+export type { FetchedFileBlob } from './application/usecases/FetchFileWithFallbackUseCase';
 export { MaterializeDocumentPreviewUseCase } from './application/usecases/MaterializeDocumentPreviewUseCase';
 
 // ── Infrastructure ─────────────────────────────────────────────────────────────

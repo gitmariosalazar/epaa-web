@@ -1,0 +1,216 @@
+@keyframes map-heartbeat {
+  0% {
+    transform: scale(1);
+    box-shadow: 0 0 0 0 rgba(14, 165, 233, 0.7);
+  }
+  70% {
+    transform: scale(1.3);
+    box-shadow: 0 0 0 15px rgba(14, 165, 233, 0);
+  }
+  100% {
+    transform: scale(1);
+    box-shadow: 0 0 0 0 rgba(14, 165, 233, 0);
+  }
+}
+
+@keyframes map-heartbeat-tank {
+  0% {
+    transform: scale(1);
+    box-shadow: 0 0 0 0 rgba(139, 92, 246, 0.7);
+  }
+  70% {
+    transform: scale(1.3);
+    box-shadow: 0 0 0 20px rgba(139, 92, 246, 0);
+  }
+  100% {
+    transform: scale(1);
+    box-shadow: 0 0 0 0 rgba(139, 92, 246, 0);
+  }
+}
+
+@keyframes map-heartbeat-plant {
+  0% {
+    transform: scale(1);
+    box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7);
+  }
+  70% {
+    transform: scale(1.3);
+    box-shadow: 0 0 0 20px rgba(16, 185, 129, 0);
+  }
+  100% {
+    transform: scale(1);
+    box-shadow: 0 0 0 0 rgba(16, 185, 129, 0);
+  }
+}
+
+.marker-centering-wrapper {
+  transform: translateY(50%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.heartbeat-marker {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 3px solid white;
+  pointer-events: none;
+}
+
+.heartbeat-marker.node-selected {
+  background-color: #0ea5e9; /* Sky 500 */
+  animation: map-heartbeat 1.5s ease-out infinite;
+}
+
+.heartbeat-marker.tank-selected {
+  background-color: #8b5cf6; /* Violet 500 */
+  animation: map-heartbeat-tank 1.5s ease-out infinite;
+  width: 30px;
+  height: 30px;
+}
+
+.heartbeat-marker.plant-selected {
+  background-color: #10b981; /* Emerald 500 */
+  animation: map-heartbeat-plant 1.5s ease-out infinite;
+  width: 32px;
+  height: 32px;
+}
+
+.scada-floating-filter-anchor {
+  position: absolute;
+  top: 18px;
+  left: 18px;
+  z-index: 10;
+  max-width: calc(100% - 36px);
+  font-family: 'Inter', sans-serif;
+}
+
+.scada-floating-filter-expanded {
+  width: 365px;
+  max-width: calc(100vw - 36px);
+}
+
+.scada-floating-filter-minimized {
+  width: 248px;
+  max-width: calc(100vw - 36px);
+}
+
+.filter-clear-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: transparent;
+  border: none;
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: #ef4444;
+  cursor: pointer;
+  padding: 2px 6px;
+  border-radius: 4px;
+  transition: background 0.15s ease;
+}
+
+.filter-clear-btn:hover {
+  background: rgba(239, 68, 68, 0.12);
+}
+
+.filter-select {
+  width: 100%;
+  padding: 7px 10px;
+  font-size: 0.85rem;
+  font-weight: 500;
+  border-radius: 8px;
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  color: #0f172a;
+  outline: none;
+  cursor: pointer;
+  transition:
+    border-color 0.15s ease,
+    box-shadow 0.15s ease;
+}
+
+.scada-floating-filter-anchor.dark .filter-select {
+  background: #1e293b;
+  border-color: #334155;
+  color: #f8fafc;
+}
+
+.filter-select:focus {
+  border-color: #0ea5e9;
+  box-shadow: 0 0 0 2px rgba(14, 165, 233, 0.2);
+}
+
+.filter-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+  flex-wrap: wrap;
+}
+
+.filter-badge {
+  font-size: 0.72rem;
+  font-weight: 600;
+  padding: 3px 8px;
+  border-radius: 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.plant-badge {
+  background: rgba(16, 185, 129, 0.15);
+  color: #059669;
+}
+
+.scada-floating-filter-anchor.dark .plant-badge {
+  background: rgba(16, 185, 129, 0.2);
+  color: #34d399;
+}
+
+.connection-badge {
+  background: rgba(14, 165, 233, 0.12);
+  color: #0284c7;
+}
+
+.scada-floating-filter-anchor.dark .connection-badge {
+  background: rgba(14, 165, 233, 0.2);
+  color: #38bdf8;
+}
+
+.connection-hint-badge {
+  background: rgba(245, 158, 11, 0.14);
+  color: #b45309;
+}
+
+.scada-floating-filter-anchor.dark .connection-hint-badge {
+  background: rgba(245, 158, 11, 0.2);
+  color: #fbbf24;
+}
+
+/* ==========================================================================
+           Google Maps Controls: Alineación óptima en la parte inferior derecha
+           y apertura hacia arriba (Dropup) del submenú de Map / Satellite
+           ========================================================================== */
+
+/* Separación de la barra de tipos de mapa respecto al borde inferior */
+.gm-style .gm-style-mtc {
+  margin-bottom: 22px !important;
+  margin-right: 10px !important;
+  position: relative !important;
+  overflow: visible !important;
+}
+
+/* Fuerza a que el submenú de 'Relieve' (bajo Map) y 'Etiquetas' (bajo Satellite)
+           se abra HACIA ARRIBA en lugar de hacia abajo (evitando que se corte en el borde) */
+.gm-style .gm-style-mtc > div:not(:first-child),
+.gm-style .gm-style-mtc > div[style*='top'] {
+  top: auto !important;
+  bottom: 100% !important;
+  margin-bottom: 6px !important;
+  box-shadow: 0 -4px 14px rgba(0, 0, 0, 0.35) !important;
+  border-radius: 6px !important;
+  z-index: 1000 !important;
+}

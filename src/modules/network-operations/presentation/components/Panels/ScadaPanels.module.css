@@ -1,0 +1,207 @@
+.panelExpanded {
+  width: 320px;
+  max-width: calc(100vw - 40px);
+}
+
+.panelMinimized {
+  width: 256px;
+  max-width: calc(100vw - 40px);
+}
+
+.activeNodePanel {
+  border-color: rgba(14, 165, 233, 0.45);
+}
+
+.statRow {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0.35rem 0;
+  color: var(--text-secondary, #64748b);
+  font-size: 0.8rem;
+  border-bottom: 1px dashed var(--border-color);
+  gap: 10px;
+}
+
+.statRow:last-child {
+  border-bottom: none;
+}
+
+.highlightGlow {
+  color: #0ea5e9;
+  font-weight: 700;
+}
+
+.highlightBlue {
+  color: #0ea5e9;
+  font-weight: 700;
+  background: rgba(14, 165, 233, 0.1);
+  padding: 2px 8px;
+  border-radius: 12px;
+}
+
+.statusOk {
+  color: #22c55e;
+  font-weight: 600;
+}
+
+.valueRight {
+  text-align: right;
+  max-width: 65%;
+}
+
+.valueStrong {
+  font-weight: 600;
+  color: var(--text-primary);
+  text-align: right;
+  max-width: 65%;
+}
+
+.valueMonospace {
+  font-family: monospace;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.sectionDivider {
+  margin-top: 0.25rem;
+  padding-top: 0.25rem;
+  border-top: 1px dashed var(--border-color);
+}
+
+.mutedNote {
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+}
+
+.errorNote {
+  font-size: 0.8rem;
+  color: #f87171;
+}
+
+.emptySelectionText {
+  margin: 0;
+  color: var(--text-muted, #94a3b8);
+  font-size: 0.85rem;
+  text-align: center;
+  line-height: 1.45;
+}
+
+.actionBtn {
+  width: 100%;
+  margin-top: 0.75rem;
+}
+
+/* SCADA Tank Fill Widget */
+.tankFillWidget {
+  display: flex;
+  align-items: center;
+  gap: 1.25rem;
+  margin-top: 0.5rem;
+  padding-top: 0.75rem;
+  border-top: 1px dashed var(--border-color);
+}
+
+.tankContainer {
+  width: 55px;
+  height: 120px;
+  border-radius: 12px;
+  position: relative;
+  overflow: hidden;
+  background: var(--background, #f8fafc);
+  border: 1px solid rgba(0, 0, 0, 0.1);
+  box-shadow:
+    inset 0 4px 10px rgba(0, 0, 0, 0.05),
+    0 2px 8px rgba(0, 0, 0, 0.05);
+}
+
+.tankContainer::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 40%;
+  height: 100%;
+  background: linear-gradient(
+    to right,
+    rgba(255, 255, 255, 0) 0%,
+    rgba(255, 255, 255, 0.2) 100%
+  );
+  z-index: 20;
+  pointer-events: none;
+}
+
+.tankContainer::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 8px;
+  height: 100%;
+  background-image: repeating-linear-gradient(
+    to bottom,
+    rgba(0, 0, 0, 0.15) 0,
+    rgba(0, 0, 0, 0.15) 2px,
+    transparent 2px,
+    transparent 20%
+  );
+  z-index: 10;
+  pointer-events: none;
+}
+
+.tankFill {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  background: linear-gradient(180deg, #38bdf8 0%, #0284c7 100%);
+  transition: height 1.5s cubic-bezier(0.4, 0, 0.2, 1);
+  box-shadow: 0 -2px 10px rgba(14, 165, 233, 0.4);
+  z-index: 2;
+}
+
+.tankFill::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 8px;
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.7) 0%,
+    rgba(255, 255, 255, 0) 100%
+  );
+}
+
+.tankDetails {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  flex: 1;
+}
+
+.tankValue {
+  font-size: 0.95rem;
+  font-weight: 800;
+  color: var(--text-primary);
+  line-height: 1.1;
+  font-family: monospace;
+}
+
+.tankValueBlue {
+  color: #0ea5e9;
+}
+
+.tankValuePurple {
+  color: #8b5cf6;
+}
+
+.tankLabel {
+  font-size: 0.65rem;
+  color: var(--text-muted, #94a3b8);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  font-weight: 600;
+  margin-top: 2px;
+}

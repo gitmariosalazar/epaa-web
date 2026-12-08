@@ -1,6 +1,10 @@
 import type { Feature, FeatureCollection, Geometry } from 'geojson';
 
-export type GeoJsonCoordinates = number[] | number[][] | number[][][];
+export type GeoJsonCoordinates =
+  | number[]
+  | number[][]
+  | number[][][]
+  | number[][][][];
 
 export type ScadaNodeType =
   | 'TANK'
@@ -14,7 +18,8 @@ export type ScadaNodeType =
   | 'CONNECTION'
   | 'VIRTUAL_LINK'
   | 'TRANSMISSION_LINK'
-  | 'PIPELINE';
+  | 'PIPELINE'
+  | 'HYDRAULIC_SECTOR';
 
 export interface GeoJsonFeatureProperties {
   nodeType: ScadaNodeType | (string & {});
@@ -35,6 +40,12 @@ export interface GeoJsonFeatureProperties {
   pipelineMaterial?: string;
   pipelineDiameterMm?: number;
   distanceInMeters?: number;
+  sectorId?: number;
+  description?: string;
+  estimatedPopulation?: number;
+  endowmentLHabDay?: number;
+  areaHectares?: number;
+  activeConnectionsCount?: number;
 }
 
 export type GeoJsonGeometry = Geometry;

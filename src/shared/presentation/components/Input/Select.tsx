@@ -242,8 +242,11 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(
           {leftIcon && <span className="input__icon-left">{leftIcon}</span>}
           <span
             className={`input__field input__field--select select__value${leftIcon ? ' input__field--with-icon' : ''}${displayIcon !== null ? ' input__field--with-right-icon' : ''}`}
+            title={selectedLabel || undefined}
           >
-            {selectedLabel || '\u00A0'}
+            <span className="select__value-text">
+              {selectedLabel || '\u00A0'}
+            </span>
           </span>
           {displayIcon !== null && (
             <span className="input__icon-right" aria-hidden="true">

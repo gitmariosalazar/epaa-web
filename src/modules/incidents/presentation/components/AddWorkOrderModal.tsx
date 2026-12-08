@@ -2,16 +2,14 @@ import React, { useState, useEffect } from 'react';
 import type { IncidentDetailRowResponse } from "../../domain/schemas/dtos/response/view_incident.response";
 import { Tooltip } from "@/shared/presentation/components/common/Tooltip/Tooltip";
 import { Button } from "@/shared/presentation/components/Button/Button";
-import { Plus, X, Tag, Calendar, MapPin, AlignLeft, Network } from "lucide-react";
+import { Plus, X, Tag, Calendar, MapPin, AlignLeft, Network, Image as ImageIcon } from "lucide-react";
 import { SearchableSelect, type SearchableSelectOption } from '@/shared/presentation/components/Input/SearchableSelect';
-import { MessageToastCustom } from '@/shared/presentation/components/toast/CustomMessageToast';
 import { Alert } from '@/shared/presentation/components/Alert';
 import { ConverDate } from '@/shared/utils/datetime/ConverDate';
 
 import { FindTechniciansUseCase } from '@/modules/users/application/usecases/FindTechniciansUseCase';
 import { UserRepositoryImpl } from '@/modules/users/infrastructure/repositories/UserRepositoryImpl';
-import { CreateWorkOrderFromIncidentUseCase } from '@/modules/work-orders/application/usecases/CreateWorkOrderFromIncidentUseCase';
-import { ProcessWorkOrderRepositoryImpl } from '@/modules/work-orders/infrastructure/repositories/ProcessWorkOrderRepositoryImpl';
+import { useCreateIncidentWorkOrder } from '../hooks/useCreateIncidentWorkOrder';
 
 // ─── 1. Custom Hooks (Clean Architecture & SRP) ───────────────────────────────
 // Separamos la lógica de negocio y llamadas a infraestructura fuera de la vista.
@@ -51,32 +49,6 @@ function useTechnicians(role: string) {
   }, [role]);
 
   return { employees, loading };
-}
-
-function useCreateIncidentWorkOrder(onSuccess: () => void) {
-  const [isSubmitting, setIsSubmitting] = useState(false);
-
-  const createWorkOrder = async (incidentCode: string, technicianId: string) => {
-    setIsSubmitting(true);
-    try {
-      const repository = new ProcessWorkOrderRepositoryImpl();
-      const useCase = new CreateWorkOrderFromIncidentUseCase(repository);
-
-      await useCase.execute({
-        incidentCode,
-        userIdAssignee: technicianId || null,
-      });
-
-      MessageToastCustom('success', 'OT Creada', `Se creó la OT para el incidente ${incidentCode}`);
-      onSuccess();
-    } catch (error: any) {
-      MessageToastCustom('error', 'Error', error.message || 'No se pudo generar la orden de trabajo');
-    } finally {
-      setIsSubmitting(false);
-    }
-  };
-
-  return { createWorkOrder, isSubmitting };
 }
 
 // ─── 2. Presentational Components (SRP) ───────────────────────────────────────
@@ -154,6 +126,21 @@ const IncidentSummaryInfo: React.FC<{ incident: IncidentDetailRowResponse }> = (
             {incident.reportDescription || 'El usuario no proporcionó una descripción detallada.'}
           </span>
         </div>
+
+        {/* Evidencias del reporte que se adjuntarán a la OT */}
+        {(incident.photosReport?.length ?? 0) > 0 && (
+          <div style={{ gridColumn: '1 / -1', display: 'flex', gap: '10px', alignItems: 'center' }}>
+            <div style={{ padding: '8px', background: 'rgba(16, 185, 129, 0.1)', color: '#10b981', borderRadius: '8px' }}>
+              <ImageIcon size={16} />
+            </div>
+            <div>
+              <span style={{ color: 'var(--text-muted)', display: 'block', fontSize: '0.75rem', marginBottom: '2px' }}>Evidencias del Reporte</span>
+              <span style={{ fontWeight: 600, color: 'var(--text)' }}>
+                {incident.photosReport.length} foto(s) se adjuntarán automáticamente a la OT
+              </span>
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );
@@ -179,7 +166,7 @@ export const AddWorkOrderModal: React.FC<AddWorkOrderModalProps> = ({ isOpen, on
   if (!isOpen || !incident) return null;
 
   const handleSubmit = () => {
-    createWorkOrder(incident.incidentCode, technicianId);
+    createWorkOrder(incident, technicianId);
   };
 
   const canSubmit: boolean = technicianId !== '' && !isSubmitting;

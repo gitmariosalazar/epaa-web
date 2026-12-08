@@ -9,11 +9,13 @@ import type {
   MapGeojsonResponse
 } from '../../../domain/models/GeoJsonFeature';
 import { NodeClassifier } from '../../../domain/services/NodeClassifier';
+import { NetworkVisibilityPolicy } from '../../../domain/services/NetworkVisibilityPolicy';
 import { NodeVisualConfigProvider } from './utils/nodeVisualConfig';
 import { MapCameraController } from './controllers/MapCameraController';
 import { ScadaMapFilter, type TankOption } from './ScadaMapFilter';
 import { useTheme } from '@/shared/presentation/context/ThemeContext';
 import { FALLBACK_CENTER_ANTONIO_ANTE } from '@/shared/utils/types/IGeolocationData';
+import './ScadaMap.css';
 
 // Re-exports for presentation backwards-compatibility
 export const isPlantNode = (f?: GeoJsonFeature | null): boolean => NodeClassifier.isPlant(f);
@@ -27,6 +29,8 @@ export interface ScadaMapProps {
   selectedTankFilter?: string | null;
   onTankFilterChange?: (tankName: string | null) => void;
   showFilterControl?: boolean;
+  isFilterExpanded?: boolean;
+  onToggleFilterExpand?: () => void;
 }
 
 interface GoogleMapsOverlayInternal {
@@ -88,7 +92,28 @@ const DeckGlOverlay: React.FC<DeckGlOverlayProps> = ({ layers }) => {
           const config = NodeVisualConfigProvider.getConfig(object);
           let html = '';
 
-          if (object.properties?.nodeType === 'TRANSMISSION_LINK' || object.properties?.nodeType === 'PIPELINE') {
+          if (NodeClassifier.isHydraulicSector(object)) {
+            html = `<strong>🗺️ Sector Hidráulico:</strong> ${object.properties?.name || object.properties?.code || 'Sin nombre'}`;
+            if (object.properties?.code) {
+              html += `<div style="color:#38bdf8;font-size:11px;margin-top:2px">Código: ${object.properties.code}</div>`;
+            }
+            if (object.properties?.suppliedByTank) {
+              html += `<div style="color:#94a3b8;font-size:11px;margin-top:2px">Abastecido por: ${object.properties.suppliedByTank}</div>`;
+            }
+            const sectorMetrics: string[] = [];
+            if (object.properties?.areaHectares !== undefined) {
+              sectorMetrics.push(`Área: ${object.properties.areaHectares} ha`);
+            }
+            if (object.properties?.activeConnectionsCount !== undefined) {
+              sectorMetrics.push(`Acometidas: ${object.properties.activeConnectionsCount}`);
+            }
+            if (object.properties?.estimatedPopulation !== undefined) {
+              sectorMetrics.push(`Pob.: ${object.properties.estimatedPopulation}`);
+            }
+            if (sectorMetrics.length > 0) {
+              html += `<div style="color:#cbd5e1;font-size:11px;margin-top:2px">${sectorMetrics.join(' | ')}</div>`;
+            }
+          } else if (object.properties?.nodeType === 'TRANSMISSION_LINK' || object.properties?.nodeType === 'PIPELINE') {
             html = `<strong>⚡ Línea de Impulsión / Conducción:</strong> ${object.properties.name || ''}`;
             if (object.properties.source && object.properties.destination) {
               html += `<div style="color:#f97316;font-size:12px;margin-top:2px">${object.properties.source} ➔ ${object.properties.destination}</div>`;
@@ -153,7 +178,9 @@ export const ScadaMap: React.FC<ScadaMapProps> = ({
   selectedNode,
   selectedTankFilter,
   onTankFilterChange,
-  showFilterControl = true
+  showFilterControl = true,
+  isFilterExpanded,
+  onToggleFilterExpand
 }) => {
   const { theme } = useTheme();
 
@@ -169,69 +196,20 @@ export const ScadaMap: React.FC<ScadaMapProps> = ({
   };
 
   // Extraer todos los tanques y plantas disponibles con su conteo de acometidas
-  const tankOptions = useMemo<TankOption[]>(() => {
-    if (!geoJsonData?.features) return [];
-    const tankRecord: Record<string, TankOption> = {};
+  const tankOptions = useMemo<TankOption[]>(
+    () => NetworkVisibilityPolicy.extractTankSummaries(geoJsonData?.features),
+    [geoJsonData]
+  );
 
-    // Identificar tanques y plantas
-    geoJsonData.features.forEach((f) => {
-      if ((NodeClassifier.isTank(f) || NodeClassifier.isPlant(f)) && f.properties?.name) {
-        if (!tankRecord[f.properties.name]) {
-          tankRecord[f.properties.name] = { name: f.properties.name, count: 0 };
-        }
-      }
-    });
-
-    // Contar las acometidas abastecidas por cada instalación
-    geoJsonData.features.forEach((f) => {
-      const tankName = f.properties?.suppliedByTank;
-      if (tankName) {
-        if (tankRecord[tankName]) {
-          tankRecord[tankName].count += 1;
-        } else {
-          tankRecord[tankName] = { name: tankName, count: 1 };
-        }
-      }
-    });
-
-    return Object.values(tankRecord).sort((a, b) => a.name.localeCompare(b.name));
-  }, [geoJsonData]);
-
-  // Features filtradas según el tanque/planta seleccionado
-  const filteredFeatures = useMemo(() => {
-    if (!geoJsonData?.features) return [];
-    if (!activeTankFilter) return geoJsonData.features;
-
-    return geoJsonData.features.filter((f) => {
-      // 1. Plantas de tratamiento y estaciones de bombeo siempre visibles
-      if (NodeClassifier.isPlant(f) || NodeClassifier.isPump(f)) return true;
-
-      // 1.1 Tuberías de impulsión/conducción (Bombeo -> Planta)
-      if (f.properties?.nodeType === 'TRANSMISSION_LINK' || f.properties?.nodeType === 'PIPELINE') {
-        return (
-          f.properties?.source === activeTankFilter ||
-          f.properties?.destination === activeTankFilter
-        );
-      }
-
-      // 2. Tanques: conservar el seleccionado
-      if (NodeClassifier.isTank(f)) {
-        return f.properties?.name === activeTankFilter;
-      }
-
-      // 3. Acometidas abastecidas por este tanque o planta
-      if (f.properties?.nodeType === 'CONNECTION') {
-        return f.properties?.suppliedByTank === activeTankFilter;
-      }
-
-      // 4. Enlaces virtuales correspondientes a este tanque o planta
-      if (f.properties?.nodeType === 'VIRTUAL_LINK') {
-        return f.properties?.source === activeTankFilter;
-      }
-
-      return false;
-    });
-  }, [geoJsonData, activeTankFilter]);
+  // Features filtradas según el tanque/planta seleccionado (sin acometidas en vista general)
+  const filteredFeatures = useMemo(
+    () =>
+      NetworkVisibilityPolicy.filterMapFeatures(
+        geoJsonData?.features,
+        activeTankFilter
+      ),
+    [geoJsonData, activeTankFilter]
+  );
 
   // Estadísticas del filtro activo
   const stats = useMemo(() => {
@@ -242,12 +220,12 @@ export const ScadaMap: React.FC<ScadaMapProps> = ({
     filteredFeatures.forEach((f) => {
       if (NodeClassifier.isPlant(f)) plantsCount++;
       else if (NodeClassifier.isTank(f)) tanksCount++;
-      else if (f.properties?.nodeType === 'CONNECTION') connectionsCount++;
+      else if (NodeClassifier.isConnection(f)) connectionsCount++;
     });
 
-    const totalConnections = geoJsonData?.features.filter(
-      (f) => f.properties?.nodeType === 'CONNECTION'
-    ).length || 0;
+    const totalConnections =
+      geoJsonData?.features.filter((f) => NodeClassifier.isConnection(f))
+        .length || 0;
 
     return {
       connectionsCount,
@@ -275,9 +253,85 @@ export const ScadaMap: React.FC<ScadaMapProps> = ({
   const layers: LayersList = useMemo(() => {
     if (!geoJsonData || filteredFeatures.length === 0) return [];
 
+    // Mantener todos los polígonos visibles y dibujar el seleccionado encima de los demás
+    const sectorPolygonsData = filteredFeatures
+      .filter((f) => NodeClassifier.isHydraulicSector(f))
+      .sort((a, b) => {
+        const aSelected =
+          NetworkVisibilityPolicy.resolveHydraulicSectorState(
+            a,
+            selectedNode,
+            activeTankFilter
+          ) === 'selected'
+            ? 1
+            : 0;
+        const bSelected =
+          NetworkVisibilityPolicy.resolveHydraulicSectorState(
+            b,
+            selectedNode,
+            activeTankFilter
+          ) === 'selected'
+            ? 1
+            : 0;
+        return aSelected - bSelected;
+      });
     const nodesData = filteredFeatures.filter((f) => f.geometry.type === 'Point');
+    const labeledNodesData = nodesData.filter(
+      (f) => Boolean(f.properties?.name?.trim())
+    );
+    const polygonTriggerKey = `${selectedNode?.id ?? ''}|${selectedNode?.properties?.name ?? ''}|${activeTankFilter ?? ''}`;
 
     return [
+      // 0. Layer de Polígonos de Cobertura / Sectores Hidráulicos (debajo de nodos y etiquetas)
+      new GeoJsonLayer<GeoJsonFeatureProperties>({
+        id: 'scada-hydraulic-sectors-layer',
+        data: sectorPolygonsData,
+        pickable: true,
+        stroked: true,
+        filled: true,
+        extruded: false,
+        lineWidthScale: 1,
+        lineWidthMinPixels: 1.5,
+        lineWidthUnits: 'pixels',
+        getFillColor: (f: GeoJsonFeature) => {
+          const state = NetworkVisibilityPolicy.resolveHydraulicSectorState(
+            f,
+            selectedNode,
+            activeTankFilter
+          );
+          return NodeVisualConfigProvider.getPolygonStyle(f, state).fillColor;
+        },
+        getLineColor: (f: GeoJsonFeature) => {
+          const state = NetworkVisibilityPolicy.resolveHydraulicSectorState(
+            f,
+            selectedNode,
+            activeTankFilter
+          );
+          return NodeVisualConfigProvider.getPolygonStyle(f, state).lineColor;
+        },
+        getLineWidth: (f: GeoJsonFeature) => {
+          const state = NetworkVisibilityPolicy.resolveHydraulicSectorState(
+            f,
+            selectedNode,
+            activeTankFilter
+          );
+          return NodeVisualConfigProvider.getPolygonStyle(f, state).lineWidth;
+        },
+        updateTriggers: {
+          getFillColor: [polygonTriggerKey],
+          getLineColor: [polygonTriggerKey],
+          getLineWidth: [polygonTriggerKey]
+        },
+        onClick: (info: PickingInfo) => {
+          const object = info.object as GeoJsonFeature | undefined;
+          if (object && onNodeSelect) {
+            onNodeSelect(object);
+          } else if (onNodeSelect) {
+            onNodeSelect(null);
+          }
+        }
+      }),
+
       // 1. Layer de nodos/puntos (Configurado con NodeVisualConfigProvider - OCP)
       new GeoJsonLayer<GeoJsonFeatureProperties>({
         id: 'scada-network-layer',
@@ -309,7 +363,7 @@ export const ScadaMap: React.FC<ScadaMapProps> = ({
       // 2. Text Layer for Labels
       new TextLayer<GeoJsonFeature>({
         id: 'scada-text-layer',
-        data: nodesData,
+        data: labeledNodesData,
         pickable: false,
         getPosition: (d: GeoJsonFeature): [number, number] => {
           if (d.geometry.type === 'Point' && d.geometry.coordinates.length >= 2) {
@@ -335,7 +389,7 @@ export const ScadaMap: React.FC<ScadaMapProps> = ({
         fontWeight: 'bold'
       })
     ];
-  }, [geoJsonData, filteredFeatures, onNodeSelect, theme]);
+  }, [geoJsonData, filteredFeatures, onNodeSelect, selectedNode, activeTankFilter, theme]);
 
   const mapId = import.meta.env.VITE_GOOGLE_MAPS_MAP_ID || 'DEMO_MAP_ID';
 
@@ -387,13 +441,12 @@ export const ScadaMap: React.FC<ScadaMapProps> = ({
           >
             <div className="marker-centering-wrapper">
               <div
-                className={`heartbeat-marker ${
-                  NodeClassifier.isPlant(selectedNode)
-                    ? 'plant-selected'
-                    : NodeClassifier.isTank(selectedNode)
+                className={`heartbeat-marker ${NodeClassifier.isPlant(selectedNode)
+                  ? 'plant-selected'
+                  : NodeClassifier.isTank(selectedNode)
                     ? 'tank-selected'
                     : 'node-selected'
-                }`}
+                  }`}
               />
             </div>
           </AdvancedMarker>
@@ -425,241 +478,10 @@ export const ScadaMap: React.FC<ScadaMapProps> = ({
           plantsCount={stats.plantsCount}
           theme={theme === 'dark' ? 'dark' : 'light'}
           onFilterChange={handleFilterChange}
+          isExpanded={isFilterExpanded}
+          onToggleExpand={onToggleFilterExpand}
         />
       )}
-
-      <style>{`
-        @keyframes map-heartbeat {
-          0% {
-            transform: scale(1);
-            box-shadow: 0 0 0 0 rgba(14, 165, 233, 0.7);
-          }
-          70% {
-            transform: scale(1.3);
-            box-shadow: 0 0 0 15px rgba(14, 165, 233, 0);
-          }
-          100% {
-            transform: scale(1);
-            box-shadow: 0 0 0 0 rgba(14, 165, 233, 0);
-          }
-        }
-        
-        @keyframes map-heartbeat-tank {
-          0% {
-            transform: scale(1);
-            box-shadow: 0 0 0 0 rgba(139, 92, 246, 0.7);
-          }
-          70% {
-            transform: scale(1.3);
-            box-shadow: 0 0 0 20px rgba(139, 92, 246, 0);
-          }
-          100% {
-            transform: scale(1);
-            box-shadow: 0 0 0 0 rgba(139, 92, 246, 0);
-          }
-        }
-
-        @keyframes map-heartbeat-plant {
-          0% {
-            transform: scale(1);
-            box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7);
-          }
-          70% {
-            transform: scale(1.3);
-            box-shadow: 0 0 0 20px rgba(16, 185, 129, 0);
-          }
-          100% {
-            transform: scale(1);
-            box-shadow: 0 0 0 0 rgba(16, 185, 129, 0);
-          }
-        }
-
-        .marker-centering-wrapper {
-          transform: translateY(50%);
-          display: flex;
-          align-items: center;
-          justify-content: center;
-        }
-
-        .heartbeat-marker {
-          width: 22px;
-          height: 22px;
-          border-radius: 50%;
-          border: 3px solid white;
-          pointer-events: none;
-        }
-
-        .heartbeat-marker.node-selected {
-          background-color: #0ea5e9; /* Sky 500 */
-          animation: map-heartbeat 1.5s ease-out infinite;
-        }
-
-        .heartbeat-marker.tank-selected {
-          background-color: #8b5cf6; /* Violet 500 */
-          animation: map-heartbeat-tank 1.5s ease-out infinite;
-          width: 30px;
-          height: 30px;
-        }
-
-        .heartbeat-marker.plant-selected {
-          background-color: #10b981; /* Emerald 500 */
-          animation: map-heartbeat-plant 1.5s ease-out infinite;
-          width: 32px;
-          height: 32px;
-        }
-
-        .scada-floating-filter {
-          position: absolute;
-          top: 18px;
-          left: 18px;
-          z-index: 10;
-          min-width: 280px;
-          max-width: 380px;
-          background: rgba(255, 255, 255, 0.95);
-          backdrop-filter: blur(14px);
-          -webkit-backdrop-filter: blur(14px);
-          border: 1px solid rgba(226, 232, 240, 0.9);
-          border-radius: 12px;
-          padding: 12px 14px;
-          box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.15), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
-          font-family: 'Inter', sans-serif;
-        }
-
-        .scada-floating-filter.dark {
-          background: rgba(15, 23, 42, 0.92);
-          border-color: rgba(51, 65, 85, 0.85);
-          box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.5);
-        }
-
-        .filter-header {
-          display: flex;
-          align-items: center;
-          justify-content: space-between;
-          margin-bottom: 8px;
-        }
-
-        .filter-title {
-          display: flex;
-          align-items: center;
-          gap: 6px;
-          font-size: 0.8rem;
-          font-weight: 700;
-          text-transform: uppercase;
-          letter-spacing: 0.5px;
-          color: #1e293b;
-        }
-
-        .scada-floating-filter.dark .filter-title {
-          color: #f1f5f9;
-        }
-
-        .filter-clear-btn {
-          display: inline-flex;
-          align-items: center;
-          gap: 4px;
-          background: transparent;
-          border: none;
-          font-size: 0.75rem;
-          font-weight: 600;
-          color: #ef4444;
-          cursor: pointer;
-          padding: 2px 6px;
-          border-radius: 4px;
-          transition: background 0.15s ease;
-        }
-
-        .filter-clear-btn:hover {
-          background: rgba(239, 68, 68, 0.12);
-        }
-
-        .filter-select {
-          width: 100%;
-          padding: 7px 10px;
-          font-size: 0.85rem;
-          font-weight: 500;
-          border-radius: 8px;
-          border: 1px solid #cbd5e1;
-          background: #ffffff;
-          color: #0f172a;
-          outline: none;
-          cursor: pointer;
-          transition: border-color 0.15s ease, box-shadow 0.15s ease;
-        }
-
-        .scada-floating-filter.dark .filter-select {
-          background: #1e293b;
-          border-color: #334155;
-          color: #f8fafc;
-        }
-
-        .filter-select:focus {
-          border-color: #0ea5e9;
-          box-shadow: 0 0 0 2px rgba(14, 165, 233, 0.2);
-        }
-
-        .filter-meta {
-          display: flex;
-          align-items: center;
-          gap: 8px;
-          margin-top: 8px;
-          flex-wrap: wrap;
-        }
-
-        .filter-badge {
-          font-size: 0.72rem;
-          font-weight: 600;
-          padding: 3px 8px;
-          border-radius: 12px;
-          display: inline-flex;
-          align-items: center;
-          gap: 4px;
-        }
-
-        .plant-badge {
-          background: rgba(16, 185, 129, 0.15);
-          color: #059669;
-        }
-
-        .scada-floating-filter.dark .plant-badge {
-          background: rgba(16, 185, 129, 0.2);
-          color: #34d399;
-        }
-
-        .connection-badge {
-          background: rgba(14, 165, 233, 0.12);
-          color: #0284c7;
-        }
-
-        .scada-floating-filter.dark .connection-badge {
-          background: rgba(14, 165, 233, 0.2);
-          color: #38bdf8;
-        }
-
-        /* ==========================================================================
-           Google Maps Controls: Alineación óptima en la parte inferior derecha
-           y apertura hacia arriba (Dropup) del submenú de Map / Satellite
-           ========================================================================== */
-
-        /* Separación de la barra de tipos de mapa respecto al borde inferior */
-        .gm-style .gm-style-mtc {
-          margin-bottom: 22px !important;
-          margin-right: 10px !important;
-          position: relative !important;
-          overflow: visible !important;
-        }
-
-        /* Fuerza a que el submenú de 'Relieve' (bajo Map) y 'Etiquetas' (bajo Satellite)
-           se abra HACIA ARRIBA en lugar de hacia abajo (evitando que se corte en el borde) */
-        .gm-style .gm-style-mtc > div:not(:first-child),
-        .gm-style .gm-style-mtc > div[style*="top"] {
-          top: auto !important;
-          bottom: 100% !important;
-          margin-bottom: 6px !important;
-          box-shadow: 0 -4px 14px rgba(0, 0, 0, 0.35) !important;
-          border-radius: 6px !important;
-          z-index: 1000 !important;
-        }
-      `}</style>
     </div>
   );
 };

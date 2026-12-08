@@ -1,9 +1,14 @@
 import React, { createContext, useContext, useMemo, type ReactNode } from 'react';
 import { GetNetworkMapGeoJsonUseCase } from '../../application/usecases/GetNetworkMapGeoJsonUseCase';
+import { GetMapOverlayStateUseCase } from '../../application/usecases/GetMapOverlayStateUseCase';
+import { SaveMapOverlayStateUseCase } from '../../application/usecases/SaveMapOverlayStateUseCase';
 import { NetworkOperationsRepositoryImpl } from '../../infrastructure/repositories/NetworkOperationsRepositoryImpl';
+import { LocalStorageMapOverlayStateRepository } from '../../infrastructure/repositories/LocalStorageMapOverlayStateRepository';
 
 interface NetworkOperationsContextType {
   getNetworkMapGeoJsonUseCase: GetNetworkMapGeoJsonUseCase;
+  getMapOverlayStateUseCase: GetMapOverlayStateUseCase;
+  saveMapOverlayStateUseCase: SaveMapOverlayStateUseCase;
 }
 
 const NetworkOperationsContext = createContext<NetworkOperationsContextType | null>(null);
@@ -15,12 +20,18 @@ export const NetworkOperationsProvider: React.FC<{ children: ReactNode }> = ({
     () => new NetworkOperationsRepositoryImpl(),
     []
   );
+  const mapOverlayStateRepository = useMemo(
+    () => new LocalStorageMapOverlayStateRepository(),
+    []
+  );
 
   const value = useMemo<NetworkOperationsContextType>(() => {
     return {
-      getNetworkMapGeoJsonUseCase: new GetNetworkMapGeoJsonUseCase(networkOperationsRepository)
+      getNetworkMapGeoJsonUseCase: new GetNetworkMapGeoJsonUseCase(networkOperationsRepository),
+      getMapOverlayStateUseCase: new GetMapOverlayStateUseCase(mapOverlayStateRepository),
+      saveMapOverlayStateUseCase: new SaveMapOverlayStateUseCase(mapOverlayStateRepository)
     };
-  }, [networkOperationsRepository]);
+  }, [networkOperationsRepository, mapOverlayStateRepository]);
 
   return (
     <NetworkOperationsContext.Provider value={value}>

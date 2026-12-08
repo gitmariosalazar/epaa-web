@@ -1,7 +1,14 @@
 import type { GeoJsonFeature } from '../../../../domain/models/GeoJsonFeature';
 import { NodeClassifier } from '../../../../domain/services/NodeClassifier';
+import type { PolygonHighlightState } from '../../../../domain/services/NetworkVisibilityPolicy';
 
 export type RgbaColor = [number, number, number, number];
+
+export interface PolygonVisualStyle {
+  fillColor: RgbaColor;
+  lineColor: RgbaColor;
+  lineWidth: number;
+}
 
 export interface NodeVisualConfig {
   fillColor: RgbaColor;
@@ -18,7 +25,36 @@ export interface NodeVisualConfig {
  * modifying Deck.gl layer definitions or business logic.
  */
 export class NodeVisualConfigProvider {
+  private static readonly DEFAULT_SECTOR_RGB: [number, number, number] = [
+    6, 182, 212
+  ]; // Cyan-500
+  private static readonly SELECTED_SECTOR_FILL: RgbaColor = [245, 158, 11, 35]; // ~27% opacidad (más translúcido para ver calles/predios debajo)
+  private static readonly SELECTED_SECTOR_LINE: RgbaColor = [245, 158, 11, 255]; // Borde ámbar sólido
+  private static readonly DIMMED_SECTOR_FILL: RgbaColor = [59, 130, 246, 40]; // ~16% opacidad
+  private static readonly DIMMED_SECTOR_LINE: RgbaColor = [59, 130, 246, 255]; // Borde Blue-500 sólido
+
+  private static parseHexToRgba(
+    hex: string | undefined,
+    alpha: number
+  ): RgbaColor {
+    if (!hex) {
+      return [...this.DEFAULT_SECTOR_RGB, alpha];
+    }
+    const normalized = hex.trim().replace(/^#/, '');
+    if (!/^[0-9a-fA-F]{6}$/.test(normalized)) {
+      return [...this.DEFAULT_SECTOR_RGB, alpha];
+    }
+    const r = Number.parseInt(normalized.slice(0, 2), 16);
+    const g = Number.parseInt(normalized.slice(2, 4), 16);
+    const b = Number.parseInt(normalized.slice(4, 6), 16);
+    return [r, g, b, alpha];
+  }
+
   static getConfig(feature: GeoJsonFeature): NodeVisualConfig {
+    if (NodeClassifier.isHydraulicSector(feature)) {
+      return this.getPolygonConfig(feature);
+    }
+
     if (feature.geometry?.type !== 'Point') {
       return this.getLineConfig(feature);
     }
@@ -75,6 +111,50 @@ export class NodeVisualConfigProvider {
       lineWidth: 1.5,
       labelPrefix: '',
       tooltipCategory: 'Acometida'
+    };
+  }
+
+  /**
+   * Resolves polygon fill, stroke, and width for a hydraulic sector according
+   * to its selection state so the active polygon stands out unmistakably.
+   */
+  static getPolygonStyle(
+    feature: GeoJsonFeature,
+    state: PolygonHighlightState
+  ): PolygonVisualStyle {
+    if (state === 'selected') {
+      return {
+        fillColor: this.SELECTED_SECTOR_FILL,
+        lineColor: this.SELECTED_SECTOR_LINE,
+        lineWidth: 4.5
+      };
+    }
+
+    if (state === 'dimmed') {
+      return {
+        fillColor: this.DIMMED_SECTOR_FILL,
+        lineColor: this.DIMMED_SECTOR_LINE,
+        lineWidth: 1.5
+      };
+    }
+
+    const colorMarker = feature.properties?.colorMarker;
+    return {
+      fillColor: this.parseHexToRgba(colorMarker, 56),
+      lineColor: this.parseHexToRgba(colorMarker, 230),
+      lineWidth: 2.5
+    };
+  }
+
+  private static getPolygonConfig(feature: GeoJsonFeature): NodeVisualConfig {
+    const baseStyle = this.getPolygonStyle(feature, 'default');
+    return {
+      fillColor: baseStyle.fillColor,
+      lineColor: baseStyle.lineColor,
+      radius: 0,
+      lineWidth: baseStyle.lineWidth,
+      labelPrefix: '🗺️',
+      tooltipCategory: 'Sector Hidráulico (DMA)'
     };
   }
 

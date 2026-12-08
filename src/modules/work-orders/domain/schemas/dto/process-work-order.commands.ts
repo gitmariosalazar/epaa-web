@@ -70,7 +70,9 @@ export interface AddAdditionalCostCommand {
 export interface AddWorkOrderAttachmentCommand {
   workOrderId: string;
   createdByUserId: string;
-  files: File[];
+  files?: File[];
+  /** Rutas de archivos ya almacenados en disco (p. ej. $/images/incidents/...) para registrar sin duplicar. */
+  existingFilePaths?: string[];
   evidenceStageCode?: EvidenceStageCode;
 }
 

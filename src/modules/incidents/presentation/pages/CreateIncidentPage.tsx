@@ -43,6 +43,10 @@ import { decodeEWKBPoint } from '@/shared/utils/geoUtils';
 import { FindConnectionAndPropertyByCadastralKeyOrCardIdUseCase } from '@/modules/connections/service-connections/application/usecases/FindConnectionAndPropertyByCadastralKeyOrCardIdUseCase';
 import { ConnectionRepositoryImpl } from '@/modules/connections/service-connections/infrastructure/repositories/ConnectionRepositoryImpl';
 import type { ConnectionAndPropertyResponse } from '@/modules/connections/service-connections/domain/models/Connection';
+import {
+  DEFAULT_INCIDENT_MAP_CENTER,
+  ValidateCreateIncidentFormUseCase
+} from '../../application/usecases/commands/ValidateCreateIncidentFormUseCase';
 
 // Helper to dynamically load Leaflet from CDN
 const loadLeaflet = (): Promise<any> => {
@@ -267,6 +271,11 @@ export const CreateIncidentPage: React.FC = () => {
     []
   );
 
+  const validateCreateIncidentUseCase = useMemo(
+    () => new ValidateCreateIncidentFormUseCase(),
+    []
+  );
+
   // Search & Connection Selection State
   const [searchInput, setSearchInput] = useState('');
   const [isSearching, setIsSearching] = useState(false);
@@ -324,8 +333,8 @@ export const CreateIncidentPage: React.FC = () => {
     const coords = conn.connectionCoordinates
       ? decodeEWKBPoint(conn.connectionCoordinates)
       : conn.property?.propertyCoordinates
-      ? decodeEWKBPoint(conn.property.propertyCoordinates)
-      : null;
+        ? decodeEWKBPoint(conn.property.propertyCoordinates)
+        : null;
 
     if (coords) {
       setLatitude(String(coords.lat));
@@ -581,26 +590,43 @@ export const CreateIncidentPage: React.FC = () => {
     setImages((prev) => prev.filter((_, i) => i !== index));
   };
 
+  const handleToggleMap = () => {
+    if (!showMap && (!latitude.trim() || !longitude.trim())) {
+      const [defaultLat, defaultLng] = DEFAULT_INCIDENT_MAP_CENTER;
+      setLatitude(String(defaultLat));
+      setLongitude(String(defaultLng));
+    }
+    setShowMap((prev) => !prev);
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!incidentTypeId) {
-      setFormError('Por favor seleccione un tipo de incidente.');
-      return;
-    }
-    if (!reportDescription.trim()) {
-      setFormError('Por favor describa el reporte.');
-      return;
-    }
-    if (!referenceAddress.trim()) {
-      setFormError('Por favor ingrese la dirección de referencia.');
-      return;
-    }
-    if (!latitude || !longitude) {
-      setFormError('Por favor capture la ubicación GPS.');
-      return;
-    }
-    if (images.length === 0) {
-      setFormError('Por favor cargue al menos una imagen de evidencia.');
+    if (isSubmitting) return;
+
+    const formValues = {
+      connectionId,
+      readingId,
+      incidentTypeId,
+      reportDescription,
+      referenceAddress,
+      reportOrigin,
+      priority,
+      latitude,
+      longitude,
+      images
+    };
+
+    const validation = validateCreateIncidentUseCase.validate(formValues);
+    if (!validation.isValid) {
+      const message =
+        validation.errorMessage || 'Verifique los campos obligatorios.';
+      setFormError(message);
+      MessageToastCustom(
+        'warning',
+        message,
+        validation.errorTitle || 'Campos Requeridos',
+        { position: 'top-right' }
+      );
       return;
     }
 
@@ -608,27 +634,31 @@ export const CreateIncidentPage: React.FC = () => {
     setFormError(null);
 
     try {
-      await createIncident({
-        connectionId: connectionId.trim() || null,
-        readingId: readingId ? Number(readingId) : null,
-        incidentTypeId: Number(incidentTypeId),
-        reportDescription: reportDescription.trim(),
-        referenceAddress: referenceAddress.trim() || null,
-        reportOrigin,
-        priority,
-        latitude: latitude ? Number(latitude) : null,
-        longitude: longitude ? Number(longitude) : null,
-        images: images.length > 0 ? images : []
-      });
+      const requestPayload =
+        validateCreateIncidentUseCase.buildRequest(formValues);
+      await createIncident(requestPayload);
+      MessageToastCustom(
+        'success',
+        'El incidente técnico fue registrado correctamente.',
+        'Incidente Reportado',
+        { position: 'top-right' }
+      );
       navigate('/incidents/list');
-    } catch (err: any) {
-      setFormError(err.message || 'Error al reportar el incidente.');
+    } catch (err: unknown) {
+      const message =
+        err instanceof Error && err.message
+          ? err.message
+          : 'Error al reportar el incidente.';
+      setFormError(message);
+      MessageToastCustom('error', message, 'Error al Reportar', {
+        position: 'top-right'
+      });
     } finally {
       setIsSubmitting(false);
     }
   };
 
-  if (isLoading) {
+  if (isLoading && categories.length === 0 && !isSubmitting) {
     return (
       <PageLayout
         className="create-incident-page"
@@ -685,7 +715,11 @@ export const CreateIncidentPage: React.FC = () => {
       }
     >
       <div className="create-incident-card">
-        <form onSubmit={handleSubmit} className="create-incident-form">
+        <form
+          onSubmit={handleSubmit}
+          noValidate
+          className="create-incident-form"
+        >
           <SearchToolbar
             cadastralKeyInput={searchInput}
             setCadastralKeyInput={setSearchInput}
@@ -833,9 +867,11 @@ export const CreateIncidentPage: React.FC = () => {
             </div>
           </div>
 
-          <div className="gps-address-card">
-            <GeoSection lat={Number(latitude)} lng={Number(longitude)} />
-          </div>
+          {latitude.trim() && longitude.trim() && (
+            <div className="gps-address-card">
+              <GeoSection lat={Number(latitude)} lng={Number(longitude)} />
+            </div>
+          )}
 
           {selectedConnection && !connectionLocation && (
             <Alert
@@ -890,21 +926,23 @@ export const CreateIncidentPage: React.FC = () => {
               </Button>
             )}
 
-            {latitude && longitude && (
-              <Button
-                type="button"
-                variant="dashed"
-                color="indigo"
-                size="xs"
-                onClick={() => setShowMap(!showMap)}
-                leftIcon={
-                  showMap ? <TbMapPinOff size={16} /> : <TbMapPin size={16} />
-                }
-                style={{ flex: 1, justifyContent: 'center', minWidth: '200px' }}
-              >
-                {showMap ? 'Ocultar Mapa' : 'Ajustar en Mapa'}
-              </Button>
-            )}
+            <Button
+              type="button"
+              variant="dashed"
+              color="indigo"
+              size="xs"
+              onClick={handleToggleMap}
+              leftIcon={
+                showMap ? <TbMapPinOff size={16} /> : <TbMapPin size={16} />
+              }
+              style={{ flex: 1, justifyContent: 'center', minWidth: '200px' }}
+            >
+              {showMap
+                ? 'Ocultar Mapa'
+                : latitude && longitude
+                  ? 'Ajustar en Mapa'
+                  : 'Seleccionar en Mapa'}
+            </Button>
           </div>
 
           {showMap && (
@@ -1001,6 +1039,7 @@ export const CreateIncidentPage: React.FC = () => {
               type="submit"
               variant="primary"
               disabled={isSubmitting}
+              isLoading={isSubmitting}
               size="xs"
             >
               {isSubmitting ? 'Reportando...' : 'Reportar Incidente'}

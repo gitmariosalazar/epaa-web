@@ -5,10 +5,14 @@ import { Tooltip } from '@/shared/presentation/components/common/Tooltip/Tooltip
 import { useFilePreview } from '../../hooks/useFilePreview';
 import { useFileDownload } from '../../hooks/useFileDownload';
 import type { FileCategory } from '../../../domain/repositories/FileRepository';
+import {
+  extractFileNameFromPath,
+  resolveFileCategoryFromPath
+} from '../../../domain/utils/resolveFileCategory';
 import './EvidenceFile.css';
 
 function extractFilename(filePath: string): string {
-  return filePath.split('/').pop() ?? filePath;
+  return extractFileNameFromPath(filePath);
 }
 
 type FileType = 'image' | 'pdf' | 'spreadsheet' | 'document' | 'other';
@@ -59,6 +63,8 @@ export interface EvidenceFilesProps {
   filePath: string;
   /** Category for authentication and route resolving (default: 'incidents') */
   category?: FileCategory;
+  /** Optional secondary categories to try if the file physically resides in another private folder */
+  fallbackCategories?: readonly FileCategory[];
   /** Label/tag to display inside the thumbnail (e.g. 'ANTES', 'CONTRATO', 'IMAGE/PNG') */
   type?: string;
   /** Enables the direct download button in the thumbnail (default: true) */
@@ -83,17 +89,23 @@ export const EvidenceFiles: React.FC<EvidenceFilesProps> = ({
   fileId = 'archivo',
   filePath,
   category = 'incidents',
+  fallbackCategories,
   type,
   allowDownload = true,
   onClick,
   className = ''
 }) => {
   const filename = extractFilename(filePath);
+  const primaryCategory = resolveFileCategoryFromPath(filePath, category);
   const fileType = detectFileType(filename, type);
   const ext = filename.split('.').pop()?.toUpperCase() || 'ARCHIVO';
 
   const [isPreviewOpen, setIsPreviewOpen] = useState(false);
-  const { blobUrl, loading, error } = useFilePreview(category, filename);
+  const { blobUrl, resolvedCategory, loading, error } = useFilePreview(
+    primaryCategory,
+    filename,
+    fallbackCategories
+  );
   const { download, isDownloading } = useFileDownload();
 
   // Lock body scroll & handle ESC key when modal opens
@@ -124,7 +136,7 @@ export const EvidenceFiles: React.FC<EvidenceFilesProps> = ({
 
   const handleDownloadClick = async (e: React.MouseEvent) => {
     e.stopPropagation();
-    await download(category, filename);
+    await download(resolvedCategory ?? primaryCategory, filename);
   };
 
   const renderDocIcon = () => {

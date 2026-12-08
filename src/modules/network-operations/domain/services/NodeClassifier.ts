@@ -1,6 +1,13 @@
 import type { GeoJsonFeature } from '../models/GeoJsonFeature';
 
-export type InfrastructureType = 'PLANT' | 'TANK' | 'PUMP' | 'SOURCE' | 'CONNECTION' | 'UNKNOWN';
+export type InfrastructureType =
+  | 'PLANT'
+  | 'TANK'
+  | 'PUMP'
+  | 'SOURCE'
+  | 'CONNECTION'
+  | 'HYDRAULIC_SECTOR'
+  | 'UNKNOWN';
 
 /**
  * Domain Service for classifying network infrastructure nodes according to
@@ -8,10 +15,23 @@ export type InfrastructureType = 'PLANT' | 'TANK' | 'PUMP' | 'SOURCE' | 'CONNECT
  */
 export class NodeClassifier {
   /**
+   * Identifies whether a feature represents a Hydraulic Sector / DMA coverage polygon.
+   */
+  static isHydraulicSector(feature?: GeoJsonFeature | null): boolean {
+    if (!feature) return false;
+    const type = feature.properties?.nodeType?.toUpperCase() || '';
+    return (
+      type === 'HYDRAULIC_SECTOR' ||
+      feature.geometry?.type === 'Polygon' ||
+      feature.geometry?.type === 'MultiPolygon'
+    );
+  }
+
+  /**
    * Identifies whether a feature represents a Water Treatment Plant (Planta de Tratamiento).
    */
   static isPlant(feature?: GeoJsonFeature | null): boolean {
-    if (!feature) return false;
+    if (!feature || this.isHydraulicSector(feature)) return false;
     const type = feature.properties?.nodeType?.toUpperCase() || '';
     const code = feature.properties?.code?.toUpperCase() || '';
     const name = feature.properties?.name?.toLowerCase() || '';
@@ -28,7 +48,7 @@ export class NodeClassifier {
    * Identifies whether a feature represents a Water Storage Tank (Tanque de Reserva).
    */
   static isTank(feature?: GeoJsonFeature | null): boolean {
-    if (!feature) return false;
+    if (!feature || this.isHydraulicSector(feature)) return false;
     if (this.isPlant(feature)) return false;
     const type = feature.properties?.nodeType?.toUpperCase() || '';
     const code = feature.properties?.code?.toUpperCase() || '';
@@ -45,7 +65,7 @@ export class NodeClassifier {
    * Identifies whether a feature represents a Pumping Station (Estación de Bombeo).
    */
   static isPump(feature?: GeoJsonFeature | null): boolean {
-    if (!feature) return false;
+    if (!feature || this.isHydraulicSector(feature)) return false;
     if (this.isPlant(feature) || this.isTank(feature)) return false;
     const type = feature.properties?.nodeType?.toUpperCase() || '';
     const code = feature.properties?.code?.toUpperCase() || '';
@@ -62,7 +82,7 @@ export class NodeClassifier {
    * Identifies whether a feature represents a Water Source / Intake (Captación o Fuente).
    */
   static isSource(feature?: GeoJsonFeature | null): boolean {
-    if (!feature) return false;
+    if (!feature || this.isHydraulicSector(feature)) return false;
     const type = feature.properties?.nodeType?.toUpperCase() || '';
     const code = feature.properties?.code?.toUpperCase() || '';
     const name = feature.properties?.name?.toLowerCase() || '';
@@ -79,7 +99,7 @@ export class NodeClassifier {
    * Identifies whether a feature represents a household water connection (Acometida).
    */
   static isConnection(feature?: GeoJsonFeature | null): boolean {
-    if (!feature) return false;
+    if (!feature || this.isHydraulicSector(feature)) return false;
     return (
       feature.properties?.nodeType === 'CONNECTION' ||
       Boolean(feature.properties?.cadastralKey) ||
@@ -92,6 +112,7 @@ export class NodeClassifier {
    */
   static classify(feature?: GeoJsonFeature | null): InfrastructureType {
     if (!feature) return 'UNKNOWN';
+    if (this.isHydraulicSector(feature)) return 'HYDRAULIC_SECTOR';
     if (this.isPlant(feature)) return 'PLANT';
     if (this.isTank(feature)) return 'TANK';
     if (this.isPump(feature)) return 'PUMP';
@@ -106,6 +127,8 @@ export class NodeClassifier {
   static getDisplayName(feature?: GeoJsonFeature | null): string {
     const type = this.classify(feature);
     switch (type) {
+      case 'HYDRAULIC_SECTOR':
+        return 'Sector Hidráulico (DMA)';
       case 'PLANT':
         return 'Planta de Tratamiento';
       case 'TANK':

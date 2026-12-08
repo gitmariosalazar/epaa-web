@@ -5,8 +5,12 @@ import {
   X, Download, ChevronLeft, ChevronRight,
   Loader2, ImageOff, ZoomIn
 } from 'lucide-react';
-import { useFilePreview } from '@/shared/files';
-import { useFileDownload } from '@/shared/files';
+import {
+  useFilePreview,
+  useFileDownload,
+  extractFileNameFromPath,
+  resolveFileCategoryFromPath
+} from '@/shared/files';
 import type { FileCategory } from '@/shared/files';
 import { Button } from '@/shared/presentation/components/Button/Button';
 import { Tooltip } from '@/shared/presentation/components/common/Tooltip/Tooltip';
@@ -20,6 +24,7 @@ export interface LightboxPhoto {
   photoId: number | string;
   filePath: string;
   type: string;
+  category?: FileCategory;
 }
 
 interface PhotoLightboxProps {
@@ -29,6 +34,8 @@ interface PhotoLightboxProps {
   activeIndex: number;
   /** File category used for the /files/:category/:filename endpoint. */
   category: FileCategory;
+  /** Optional fallback categories when a photo physically resides in another private folder. */
+  fallbackCategories?: readonly FileCategory[];
   /** Called when the lightbox is closed. */
   onClose: () => void;
   /** Called when the user navigates to a different photo. */
@@ -38,7 +45,7 @@ interface PhotoLightboxProps {
 // ─── Helpers ───────────────────────────────────────────────────────────────────
 
 function extractFilename(filePath: string): string {
-  return filePath.split('/').pop() ?? filePath;
+  return extractFileNameFromPath(filePath);
 }
 
 // ─── Component ─────────────────────────────────────────────────────────────────
@@ -63,6 +70,7 @@ export const PhotoLightbox: React.FC<PhotoLightboxProps> = ({
   photos,
   activeIndex,
   category,
+  fallbackCategories,
   onClose,
   onIndexChange
 }) => {
@@ -84,11 +92,15 @@ export const PhotoLightbox: React.FC<PhotoLightboxProps> = ({
 
   const photo = photos[activeIndex];
   const filename = photo ? extractFilename(photo.filePath) : '';
+  const primaryCategory = photo
+    ? resolveFileCategoryFromPath(photo.filePath, photo.category ?? category)
+    : category;
 
   // Authenticated fetch for the currently visible photo
-  const { blobUrl, loading, error } = useFilePreview(
-    photo ? category : undefined,
-    filename || undefined
+  const { blobUrl, resolvedCategory, loading, error } = useFilePreview(
+    photo ? primaryCategory : undefined,
+    filename || undefined,
+    fallbackCategories
   );
 
   // Download hook
@@ -119,7 +131,11 @@ export const PhotoLightbox: React.FC<PhotoLightboxProps> = ({
   if (!photo || !portalNode) return null;
 
   const handleDownload = () => {
-    download(category, filename, `Evidencia-${photo.photoId}`);
+    download(
+      resolvedCategory ?? primaryCategory,
+      filename,
+      `Evidencia-${photo.photoId}`
+    );
   };
 
   return createPortal(
@@ -235,6 +251,7 @@ export const PhotoLightbox: React.FC<PhotoLightboxProps> = ({
                 key={p.photoId}
                 photo={p}
                 category={category}
+                fallbackCategories={fallbackCategories}
                 isActive={idx === activeIndex}
                 onClick={() => onIndexChange(idx)}
               />
@@ -252,6 +269,7 @@ export const PhotoLightbox: React.FC<PhotoLightboxProps> = ({
 interface ThumbItemProps {
   photo: LightboxPhoto;
   category: FileCategory;
+  fallbackCategories?: readonly FileCategory[];
   isActive: boolean;
   onClick: () => void;
 }
@@ -264,9 +282,23 @@ interface ThumbItemProps {
  *
  * SRP: load and display one thumbnail.
  */
-const ThumbItem: React.FC<ThumbItemProps> = ({ photo, category, isActive, onClick }) => {
+const ThumbItem: React.FC<ThumbItemProps> = ({
+  photo,
+  category,
+  fallbackCategories,
+  isActive,
+  onClick
+}) => {
   const filename = extractFilename(photo.filePath);
-  const { blobUrl, loading } = useFilePreview(category, filename);
+  const primaryCategory = resolveFileCategoryFromPath(
+    photo.filePath,
+    photo.category ?? category
+  );
+  const { blobUrl, loading } = useFilePreview(
+    primaryCategory,
+    filename,
+    fallbackCategories
+  );
 
   return (
     <Tooltip content={photo.type} position='bottom' followCursor={false}>

@@ -12,11 +12,19 @@ import { useAuth } from '@/shared/presentation/context/AuthContext';
 import { Tooltip } from '@/shared/presentation/components/common/Tooltip/Tooltip';
 import '../styles/ResolveIncidentModal.css';
 import { IncidentWorkorderDetail } from './IncidentWorkorderDetail';
-import { EvidenceFiles, FileRepositoryImpl } from '@/shared/files';
+import {
+  EvidenceFiles,
+  FileRepositoryImpl,
+  FetchFileWithFallbackUseCase
+} from '@/shared/files';
+import { MessageToastCustom } from '@/shared/presentation/components/toast/CustomMessageToast';
 
 import type { OrdenTrabajoDetalle } from '@/modules/work-orders/domain/schemas/dto/response/work-orders.get.response';
 import { GetOrdenTrabajoDetalleByNumeroOrdenUseCase } from '@/modules/work-orders/application/usecases/GetOrdenTrabajoDetalleByNumeroOrdenUseCase';
+import { AddWorkOrderAttachmentUseCase } from '@/modules/work-orders/application/usecases/AddWorkOrderAttachmentUseCase';
 import { ProcessWorkOrderRepositoryImpl } from '@/modules/work-orders/infrastructure/repositories/ProcessWorkOrderRepositoryImpl';
+import { EVIDENCE_STAGES } from '@/modules/work-orders/domain/constants/evidence-stage';
+import { syncEvidenceToWorkOrder } from '@/modules/work-orders/presentation/completion/syncEvidenceToWorkOrder';
 
 /** Resultado expuesto por el modal tras una resolución exitosa. */
 export interface ResolveIncidentResult {
@@ -192,23 +200,6 @@ export const ResolveIncidentModal: React.FC<ResolveIncidentModalProps> = ({
     });
   };
 
-  // Helper to extract true filename from backend URLs that might end in /preview or /download
-  const getFilenameFromUrl = (url: string, fallback: string) => {
-    if (!url) return fallback;
-    try {
-      const parts = url.split('?')[0].split('/').filter(Boolean);
-      if (
-        parts[parts.length - 1] === 'preview' ||
-        parts[parts.length - 1] === 'download'
-      ) {
-        parts.pop();
-      }
-      return parts.pop() || fallback;
-    } catch {
-      return fallback;
-    }
-  };
-
   // Uploader ref & handlers
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -247,25 +238,26 @@ export const ResolveIncidentModal: React.FC<ResolveIncidentModalProps> = ({
     setIsSubmitting(true);
     setFormError(null);
 
-    // Filter out hidden work order images and get their true filenames
-    const activeWoFilenames =
-      workOrder?.adjuntos
-        ?.filter((a, idx) => !hiddenWoImages.has(a.idAdjunto || idx.toString()))
-        ?.map((a) => getFilenameFromUrl(a.url, a.nombreArchivo)) || [];
+    // Filter out hidden work order images and preserve their original paths for category resolution
+    const activeWoAttachments =
+      workOrder?.adjuntos?.filter(
+        (a, idx) => !hiddenWoImages.has(a.idAdjunto || idx.toString())
+      ) || [];
 
-    // Fetch the blobs for the active work order images and convert them to Base64
+    // Fetch the blobs for the active work order images (resolving real category with fallback)
     let resolvedWoImagesBase64: string[] = [];
-    if (activeWoFilenames.length > 0) {
-      const fileRepo = new FileRepositoryImpl();
-      const base64Promises = activeWoFilenames.map(async (filename) => {
+    if (activeWoAttachments.length > 0) {
+      const fetchFileUseCase = new FetchFileWithFallbackUseCase(
+        new FileRepositoryImpl()
+      );
+      const base64Promises = activeWoAttachments.map(async (attachment) => {
         try {
-          const blob = await fileRepo.preview('work_orders', filename);
-          return new Promise<string>((resolve, reject) => {
-            const reader = new FileReader();
-            reader.onloadend = () => resolve(reader.result as string);
-            reader.onerror = reject;
-            reader.readAsDataURL(blob);
-          });
+          return await fetchFileUseCase.fetchAsDataUrl(
+            attachment.url || attachment.nombreArchivo,
+            'work_orders',
+            ['incidents'],
+            attachment.nombreArchivo
+          );
         } catch (err) {
           console.error('Error fetching WO image for upload:', err);
           return null;
@@ -287,6 +279,30 @@ export const ResolveIncidentModal: React.FC<ResolveIncidentModalProps> = ({
         chargeToUser,
         images: finalImages
       });
+
+      // Si el modal se abrió desde el módulo de incidentes (sin onResolved de cierre de OT)
+      // y existe una OT asociada, sincronizamos también las nuevas fotos hacia la OT.
+      if (!onResolved && workOrder?.idOrdenTrabajo && images.length > 0) {
+        try {
+          const attachmentUseCase = new AddWorkOrderAttachmentUseCase(
+            new ProcessWorkOrderRepositoryImpl()
+          );
+          await syncEvidenceToWorkOrder(attachmentUseCase, {
+            workOrderId: workOrder.idOrdenTrabajo,
+            userId: user?.userId || '',
+            dataUrls: images,
+            evidenceStageCode: EVIDENCE_STAGES.WORK_COMPLETED
+          });
+        } catch (syncError: unknown) {
+          console.error('Error syncing resolution images to work order:', syncError);
+          MessageToastCustom(
+            'warning',
+            'Evidencias OT',
+            'El incidente se resolvió, pero no se pudieron adjuntar las fotos nuevas a la OT asociada.'
+          );
+        }
+      }
+
       onClose();
       await onResolved?.({
         newImages: [...images],
@@ -491,10 +507,6 @@ export const ResolveIncidentModal: React.FC<ResolveIncidentModalProps> = ({
                   const idAdjunto = a.idAdjunto || idx.toString();
                   if (hiddenWoImages.has(idAdjunto)) return null;
 
-                  const realFilename = getFilenameFromUrl(
-                    a.url,
-                    a.nombreArchivo
-                  );
                   return (
                     <div
                       key={`wo-img-wrapper-${idAdjunto}`}
@@ -503,8 +515,9 @@ export const ResolveIncidentModal: React.FC<ResolveIncidentModalProps> = ({
                     >
                       <EvidenceFiles
                         fileId={idAdjunto}
-                        filePath={realFilename}
+                        filePath={a.url || a.nombreArchivo}
                         category="work_orders"
+                        fallbackCategories={['incidents']}
                         type="OT"
                         allowDownload={false}
                         className="incident-evidence-thumb"

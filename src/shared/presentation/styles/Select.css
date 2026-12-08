@@ -17,10 +17,20 @@
 .select__value {
   display: flex;
   align-items: center;
+  min-width: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+/* Inner block text ensures ellipsis clips strictly inside the content box,
+   never bleeding into padding-right over the right chevron icon. */
+.select__value-text {
+  display: block;
+  flex: 1 1 auto;
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  pointer-events: none;
 }
 
 /* ── Portal dropdown container ───────────────────────────────── */
