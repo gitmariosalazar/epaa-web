@@ -6,7 +6,7 @@ import { Input } from '@/shared/presentation/components/Input/Input';
 import { CircularProgress } from '@/shared/presentation/components/CircularProgress';
 import {
   DataList,
-  type Column,
+  type Column
 } from '@/shared/presentation/components/Table/DataList';
 import {
   ArrowUpDown,
@@ -20,17 +20,17 @@ import {
   RefreshCw,
   Search,
   UserCheck,
-  Zap,
+  Zap
 } from 'lucide-react';
 import type {
   BenefitRequestResponseDto,
   BenefitStatus,
-  BenefitType,
+  BenefitType
 } from '../../domain/dto/benefit-process.dto';
 import { useBenefitProcessContext } from '../context/BenefitProcessContext';
 import {
   BenefitStatusBadge,
-  BenefitTypeBadge,
+  BenefitTypeBadge
 } from '../components/BenefitStatusBadge';
 import { formatBenefitDate } from '../config/benefitProcessConfig';
 import { extractBenefitProcessErrorMessage } from '../../infrastructure/mappers/benefit-process-error.helper';
@@ -44,7 +44,7 @@ interface BenefitListSortConfig {
 
 function getSortableValue(
   item: BenefitRequestResponseDto,
-  key: string,
+  key: string
 ): string {
   switch (key) {
     case 'requestNumber':
@@ -85,14 +85,14 @@ export const BenefitRequestsListPage: React.FC = () => {
   const [connectionQuery, setConnectionQuery] = useState('');
   const [clientId, setClientId] = useState('');
   const [sortConfig, setSortConfig] = useState<BenefitListSortConfig | null>(
-    null,
+    null
   );
 
   const toggleSort = (key: string) => {
     setSortConfig((prev) =>
       prev && prev.key === key
         ? { key, direction: prev.direction === 'asc' ? 'desc' : 'asc' }
-        : { key, direction: 'asc' },
+        : { key, direction: 'asc' }
     );
   };
 
@@ -110,7 +110,7 @@ export const BenefitRequestsListPage: React.FC = () => {
         connectionId: connectionQuery.trim() || undefined,
         clientId: clientId.trim() || undefined,
         limit: 50,
-        offset: 0,
+        offset: 0
       });
       setItems(res.items);
       setTotal(res.total);
@@ -118,8 +118,8 @@ export const BenefitRequestsListPage: React.FC = () => {
       setError(
         extractBenefitProcessErrorMessage(
           err,
-          'No se pudieron cargar las solicitudes de beneficios sociales.',
-        ),
+          'No se pudieron cargar las solicitudes de beneficios sociales.'
+        )
       );
     } finally {
       setIsLoading(false);
@@ -132,14 +132,14 @@ export const BenefitRequestsListPage: React.FC = () => {
 
   const kpis = useMemo(() => {
     const pendingReview = items.filter(
-      (i) => i.status === 'DOCS_SUBMITTED',
+      (i) => i.status === 'DOCS_SUBMITTED'
     ).length;
     const readyToActivate = items.filter(
-      (i) => i.status === 'DOCS_APPROVED',
+      (i) => i.status === 'DOCS_APPROVED'
     ).length;
     const active = items.filter((i) => i.status === 'SUMINISTRO_ACTIVO').length;
     const tercera = items.filter(
-      (i) => i.benefitType === 'TERCERA_EDAD',
+      (i) => i.benefitType === 'TERCERA_EDAD'
     ).length;
     const discap = items.filter((i) => i.benefitType === 'DISCAPACIDAD').length;
     return { pendingReview, readyToActivate, active, tercera, discap };
@@ -151,7 +151,7 @@ export const BenefitRequestsListPage: React.FC = () => {
         id: 'requestNumber',
         header: 'N° Solicitud',
         accessor: 'requestNumber',
-        sortable: true,
+        sortable: true
       },
       {
         id: 'connectionId',
@@ -159,7 +159,7 @@ export const BenefitRequestsListPage: React.FC = () => {
         accessor: (item) => item.connectionId ?? '—',
         sortable: true,
         sortKey: 'connectionId',
-        filterValueGetter: (item) => item.connectionId ?? '',
+        filterValueGetter: (item) => item.connectionId ?? ''
       },
       {
         id: 'beneficiary',
@@ -168,7 +168,7 @@ export const BenefitRequestsListPage: React.FC = () => {
         sortable: true,
         sortKey: 'clientName',
         filterValueGetter: (item) =>
-          `${item.clientName ?? ''} ${item.clientId}`.trim(),
+          `${item.clientName ?? ''} ${item.clientId}`.trim()
       },
       {
         id: 'benefitType',
@@ -176,19 +176,20 @@ export const BenefitRequestsListPage: React.FC = () => {
         accessor: (item) => <BenefitTypeBadge type={item.benefitType} />,
         sortable: true,
         sortKey: 'benefitType',
-        filterValueGetter: (item) => item.benefitType,
+        filterValueGetter: (item) => item.benefitType
       },
       {
         id: 'conadis',
         header: 'CONADIS / Grado',
         accessor: (item) =>
           item.benefitType === 'DISCAPACIDAD'
-            ? `${item.conadisCard ?? '—'}${item.disabilityPercentage !== null
-              ? ` (${item.disabilityPercentage}%)`
-              : ''
-            }`
+            ? `${item.conadisCard ?? '—'}${
+                item.disabilityPercentage !== null
+                  ? ` (${item.disabilityPercentage}%)`
+                  : ''
+              }`
             : 'N/A (65+)',
-        filterValueGetter: (item) => item.conadisCard ?? '',
+        filterValueGetter: (item) => item.conadisCard ?? ''
       },
       {
         id: 'status',
@@ -196,7 +197,7 @@ export const BenefitRequestsListPage: React.FC = () => {
         accessor: (item) => <BenefitStatusBadge status={item.status} />,
         sortable: true,
         sortKey: 'status',
-        filterValueGetter: (item) => item.status,
+        filterValueGetter: (item) => item.status
       },
       {
         id: 'createdAt',
@@ -204,10 +205,10 @@ export const BenefitRequestsListPage: React.FC = () => {
         accessor: (item) => formatBenefitDate(item.createdAt),
         sortable: true,
         sortKey: 'createdAt',
-        filterValueGetter: (item) => formatBenefitDate(item.createdAt),
-      },
+        filterValueGetter: (item) => formatBenefitDate(item.createdAt)
+      }
     ],
-    [],
+    []
   );
 
   const sortedItems = useMemo(() => {
@@ -219,25 +220,25 @@ export const BenefitRequestsListPage: React.FC = () => {
         getSortableValue(a, String(sortConfig.key)).localeCompare(
           getSortableValue(b, String(sortConfig.key)),
           'es',
-          { numeric: true, sensitivity: 'base' },
-        ) * dir,
+          { numeric: true, sensitivity: 'base' }
+        ) * dir
     );
     return copy;
   }, [items, sortConfig]);
 
   return (
     <PageLayout>
-      <div className="bp-page bp-page--list">
-        <header className="bp-header">
-          <div className="bp-header__left">
-            <div className="bp-header__icon">
+      <div className="op-page bp-page--list">
+        <header className="op-header">
+          <div className="op-header__left">
+            <div className="op-header__icon">
               <Heart size={22} />
             </div>
             <div>
-              <h1 className="bp-header__title">
+              <h1 className="op-header__title">
                 Solicitudes de Beneficios Sociales
               </h1>
-              <p className="bp-header__subtitle">
+              <p className="op-header__subtitle">
                 Gestión de Trámite 5 (Tercera Edad · $1.00) y Trámite 6
                 (Discapacidad · $1.00)
               </p>
@@ -268,7 +269,7 @@ export const BenefitRequestsListPage: React.FC = () => {
                 navigate(
                   benefitType
                     ? `/benefit-process/new?type=${benefitType}`
-                    : '/benefit-process/new',
+                    : '/benefit-process/new'
                 )
               }
               leftIcon={<FilePlus2 size={14} />}
@@ -511,10 +512,11 @@ export const BenefitRequestsListPage: React.FC = () => {
                   <BenefitTypeBadge type={item.benefitType} />
                   <span className="bp-list-row__sub">
                     {item.benefitType === 'DISCAPACIDAD'
-                      ? `${item.conadisCard ?? '—'}${item.disabilityPercentage !== null
-                        ? ` · ${item.disabilityPercentage}%`
-                        : ''
-                      }`
+                      ? `${item.conadisCard ?? '—'}${
+                          item.disabilityPercentage !== null
+                            ? ` · ${item.disabilityPercentage}%`
+                            : ''
+                        }`
                       : 'Adulto Mayor (65+)'}
                   </span>
                 </div>

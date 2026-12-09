@@ -8,6 +8,8 @@ import React from 'react';
 import { Search, RefreshCw, SlidersHorizontal, X } from 'lucide-react';
 import { MdAssignmentAdd } from 'react-icons/md';
 import { Select } from '@/shared/presentation/components/Input/Select';
+import { Input } from '@/shared/presentation/components/Input/Input';
+import { Button } from '@/shared/presentation/components/Button/Button';
 
 interface ToolbarProps {
   search: string;
@@ -46,14 +48,14 @@ export const SolicitudesToolbar: React.FC<ToolbarProps> = ({
     <div className="sol-toolbar">
       {/* Search */}
       <div className="sol-toolbar__search">
-        <Search size={15} className="sol-toolbar__search-icon" />
-        <input
+        <Input
           type="text"
           placeholder="Buscar por N° solicitud, dirección, cédula..."
           value={search}
+          size='small'
           onChange={(e) => onSearchChange(e.target.value)}
           id="sol-search-input"
-          width={10}
+          leftIcon={<Search size={15} />}
         />
       </div>
 
@@ -134,13 +136,15 @@ export const SolicitudesToolbar: React.FC<ToolbarProps> = ({
       </button>
 
       {/* Nueva solicitud */}
-      <button
-        className="sol-toolbar__btn sol-toolbar__btn--primary"
+      <Button
+        size='xs'
+        color='amber'
+        variant='dashed'
         onClick={onNuevaSolicitud}
         id="btn-nueva-solicitud"
       >
         <MdAssignmentAdd size={16} /> Nueva Solicitud
-      </button>
+      </Button>
 
       {/* Count */}
       <span className="sol-toolbar__count">

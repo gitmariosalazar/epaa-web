@@ -3,6 +3,7 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { PageLayout } from '@/shared/presentation/components/Layout/PageLayout';
 import { Button } from '@/shared/presentation/components/Button/Button';
 import { CircularProgress } from '@/shared/presentation/components/CircularProgress';
+import { DocumentPreviewModal } from '@/shared/presentation/components/DocumentPreviewModal';
 import {
   AlertTriangle,
   ArrowLeft,
@@ -41,6 +42,10 @@ import { SuspensionFieldEvidenceModal } from '../components/SuspensionFieldEvide
 import { SuspensionStatusAdvanceModal } from '../components/SuspensionStatusAdvanceModal';
 import { SuspensionKardexTimeline } from '../components/SuspensionKardexTimeline';
 import {
+  buildKardexEntryPreviewRequest,
+  useSuspensionDocumentPreview
+} from '../hooks/useSuspensionDocumentPreview';
+import {
   extractAdditionalDataString,
   findActivePaymentOrderReceipt,
   formatFileSize,
@@ -57,6 +62,7 @@ export const SuspensionRequestDetailPage: React.FC = () => {
   const navigate = useNavigate();
   const { getRequestDetailUseCase, getHistoryByConnectionUseCase } =
     useSuspensionProcessContext();
+  const kardexDocumentPreview = useSuspensionDocumentPreview();
 
   const [request, setRequest] = useState<SuspensionRequestResponseDto | null>(
     null
@@ -117,6 +123,17 @@ export const SuspensionRequestDetailPage: React.FC = () => {
     );
     return match?.stepOrder ?? 0;
   }, [request]);
+
+  const { openPreview: openKardexPreview } = kardexDocumentPreview;
+
+  const handlePreviewKardexDocument = useCallback(
+    (entry: SuspensionHistoryEntryResponseDto) => {
+      const previewRequest = buildKardexEntryPreviewRequest(entry);
+      if (!previewRequest) return;
+      void openKardexPreview(previewRequest);
+    },
+    [openKardexPreview]
+  );
 
   if (isLoading) {
     return (
@@ -597,7 +614,15 @@ export const SuspensionRequestDetailPage: React.FC = () => {
                 </div>
               </div>
               <div className="sp-card__body">
-                <SuspensionKardexTimeline entries={connectionHistory} />
+                <SuspensionKardexTimeline
+                  entries={connectionHistory}
+                  onPreviewDocument={handlePreviewKardexDocument}
+                  loadingDocumentId={
+                    kardexDocumentPreview.isLoading
+                      ? kardexDocumentPreview.activeDocumentId
+                      : null
+                  }
+                />
               </div>
             </section>
           </div>
@@ -1089,6 +1114,22 @@ export const SuspensionRequestDetailPage: React.FC = () => {
           defaultSealNumber={sealNumberVal ?? ''}
           defaultCutoffReading={cutoffReadingVal ?? ''}
           onSuccess={() => void refresh()}
+        />
+
+        <DocumentPreviewModal
+          isOpen={kardexDocumentPreview.isOpen}
+          onClose={kardexDocumentPreview.closePreview}
+          documentUrl={kardexDocumentPreview.documentUrl}
+          title={kardexDocumentPreview.title}
+          description={kardexDocumentPreview.description}
+          fileName={kardexDocumentPreview.fileName}
+          mimeType={kardexDocumentPreview.mimeType}
+          isLoading={kardexDocumentPreview.isLoading}
+          isDownloading={kardexDocumentPreview.isDownloading}
+          loadingMessage="Cargando vista previa del documento..."
+          errorMessage={kardexDocumentPreview.errorMessage}
+          onDownload={() => void kardexDocumentPreview.downloadDocument()}
+          onOpenExternal={kardexDocumentPreview.openInNewTab}
         />
       </div>
     </PageLayout>

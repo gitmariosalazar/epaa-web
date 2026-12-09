@@ -1,296 +1,215 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { PageLayout } from '@/shared/presentation/components/Layout/PageLayout';
-import { Button } from '@/shared/presentation/components/Button/Button';
-import { Input } from '@/shared/presentation/components/Input/Input';
 import { CircularProgress } from '@/shared/presentation/components/CircularProgress';
-import {
-  ArrowLeft,
-  Award,
-  RefreshCw,
-  Search,
-  ShieldOff,
-} from 'lucide-react';
-import type {
-  BenefitRecordResponseDto,
-  BenefitRecordStatus,
-  BenefitType,
-} from '../../domain/dto/benefit-process.dto';
-import { useBenefitProcessContext } from '../context/BenefitProcessContext';
-import {
-  BenefitRecordStatusBadge,
-  BenefitTypeBadge,
-} from '../components/BenefitStatusBadge';
+import { DataList } from '@/shared/presentation/components/Table/DataList';
+import { AlertTriangle, ArrowUpDown } from 'lucide-react';
+import type { BenefitRecordResponseDto } from '../../domain/dto/benefit-process.dto';
+import { createBenefitRecordColumns } from '../config/benefitRecordsConfig';
+import { useBenefitRecords } from '../hooks/useBenefitRecords';
+import { BenefitRecordsHeader } from '../components/BenefitRecordsHeader';
+import { BenefitRecordsFiltersBar } from '../components/BenefitRecordsFiltersBar';
+import { BenefitRecordRow } from '../components/BenefitRecordRow';
 import { RevokeBenefitModal } from '../components/RevokeBenefitModal';
-import { formatBenefitOnlyDate } from '../config/benefitProcessConfig';
-import { extractBenefitProcessErrorMessage } from '../../infrastructure/mappers/benefit-process-error.helper';
 import '../styles/BenefitProcess.css';
 import '../styles/BenefitRecordsPage.css';
-import { Select } from '@/shared/presentation/components/Input/Select';
 
+/**
+ * BenefitRecordsPage
+ *
+ * Orchestrator page for the Padrón e Historial de Beneficios Sociales.
+ *
+ * Clean Architecture & SOLID:
+ * - SRP: Composes `PageLayout` (anchored `header` + `filters` + scrollable body),
+ *        `DataList`, presentational subcomponents, and `RevokeBenefitModal`.
+ *        Data fetching, filtering, pagination, and sorting live in `useBenefitRecords`.
+ * - OCP: Columns, filter catalogs, and sort rules are driven by declarative config.
+ * - DIP: Depends on presentation hook + shared `PageLayout`/`DataList` abstractions;
+ *        zero direct repository or HTTP coupling.
+ */
 export const BenefitRecordsPage: React.FC = () => {
   const navigate = useNavigate();
-  const { listRecordsUseCase } = useBenefitProcessContext();
+  const {
+    records,
+    total,
+    page,
+    pageSize,
+    isLoading,
+    error,
+    draftFilters,
+    hasCustomFilters,
+    sortConfig,
+    setBenefitTypeFilter,
+    setStatusFilter,
+    setConnectionQueryDraft,
+    setClientIdDraft,
+    applyFilters,
+    resetFilters,
+    refresh,
+    setPage,
+    toggleSort,
+    setSort
+  } = useBenefitRecords();
 
-  const [records, setRecords] = useState<BenefitRecordResponseDto[]>([]);
-  const [total, setTotal] = useState(0);
-  const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-
-  const [benefitType, setBenefitType] = useState<BenefitType | ''>('');
-  const [status, setStatus] = useState<BenefitRecordStatus | ''>('ACTIVO');
-  const [connectionQuery, setConnectionQuery] = useState('');
-  const [clientId, setClientId] = useState('');
   const [revokeTarget, setRevokeTarget] =
     useState<BenefitRecordResponseDto | null>(null);
 
-  const loadRecords = useCallback(async () => {
-    setIsLoading(true);
-    setError(null);
-    try {
-      const res = await listRecordsUseCase.execute({
-        benefitType: benefitType || undefined,
-        status: status || undefined,
-        connectionId: connectionQuery.trim() || undefined,
-        clientId: clientId.trim() || undefined,
-        limit: 50,
-        offset: 0,
-      });
-      setRecords(res.items);
-      setTotal(res.total);
-    } catch (err: unknown) {
-      setError(
-        extractBenefitProcessErrorMessage(
-          err,
-          'No se pudo cargar el padrón de beneficios sociales.',
-        ),
-      );
-    } finally {
-      setIsLoading(false);
-    }
-  }, [listRecordsUseCase, benefitType, status, connectionQuery, clientId]);
+  const columns = useMemo(() => createBenefitRecordColumns(), []);
 
-  useEffect(() => {
-    void loadRecords();
-  }, [loadRecords]);
+  const handleBackToRequests = useCallback(() => {
+    navigate('/benefit-process/list');
+  }, [navigate]);
+
+  const handleOpenRequest = useCallback(
+    (requestId: string) => {
+      navigate(`/benefit-process/requests/${encodeURIComponent(requestId)}`);
+    },
+    [navigate]
+  );
+
+  const handleCloseRevokeModal = useCallback(() => {
+    setRevokeTarget(null);
+  }, []);
+
+  const handleRevokeSuccess = useCallback(() => {
+    setRevokeTarget(null);
+    refresh();
+  }, [refresh]);
 
   return (
-    <PageLayout>
-      <div className="bp-page">
-        <header className="bp-header">
-          <div className="bp-header__left">
-            <Button
-              size="xs"
-              variant="dashed"
-              onClick={() => navigate('/benefit-process/list')}
-              leftIcon={<ArrowLeft size={14} />}
-            >
-              Solicitudes
-            </Button>
-            <div className="bp-header__icon">
-              <Award size={22} />
-            </div>
-            <div>
-              <h1 className="bp-header__title">
-                Padrón e Historial de Beneficios ({total})
-              </h1>
-              <p className="bp-header__subtitle">
-                Registros oficiales en <code>public.acometida_beneficio</code>{' '}
-                (Tercera Edad y Discapacidad)
-              </p>
-            </div>
-          </div>
-          <Button
-            size="xs"
-            variant="dashed"
-            onClick={() => void loadRecords()}
-            leftIcon={<RefreshCw size={14} />}
-          >
-            Actualizar
-          </Button>
-        </header>
-
-        <section className="bp-card">
-          <div className="bp-card__body">
-            <div className="bp-filters">
-              <div className="bp-field bp-records__filter--type">
-                <label className="bp-field__label">Tipo de Beneficio</label>
-                <select
-                  className="bp-select"
-                  value={benefitType}
-                  onChange={(e) =>
-                    setBenefitType(e.target.value as BenefitType | '')
-                  }
-                >
-                  <option value="">Todos</option>
-                  <option value="TERCERA_EDAD">Tercera Edad</option>
-                  <option value="DISCAPACIDAD">Discapacidad</option>
-                </select>
-              </div>
-              <div className="bp-field bp-records__filter--status">
-                <label className="bp-field__label">Estado</label>
-                <Select
-                  value={status}
-                  onChange={(e) =>
-                    setStatus(e.target.value as BenefitRecordStatus | '')
-                  }
-                >
-                  <option value="">Todos</option>
-                  <option value="ACTIVO">ACTIVO</option>
-                  <option value="REVOCADO">REVOCADO</option>
-                  <option value="VENCIDO">VENCIDO</option>
-                </Select>
-              </div>
-              <div className="bp-records__filter--connection">
-                <Input
-                  label="Acometida / Resolución"
-                  value={connectionQuery}
-                  onChange={(e) => setConnectionQuery(e.target.value)}
-                  placeholder="Ej. 14-293"
-                />
-              </div>
-              <div className="bp-records__filter--client">
-                <Input
-                  label="Cédula Beneficiario"
-                  value={clientId}
-                  onChange={(e) => setClientId(e.target.value)}
-                  placeholder="Ej. 1001590650"
-                />
-              </div>
-              <Button
-                size="xs"
-                variant="dashed"
-                onClick={() => void loadRecords()}
-                leftIcon={<Search size={14} />}
-              >
-                Filtrar
-              </Button>
-            </div>
-          </div>
-        </section>
-
+    <PageLayout
+      className="bp-records-layout"
+      header={
+        <BenefitRecordsHeader
+          total={total}
+          isLoading={isLoading}
+          onBackToRequests={handleBackToRequests}
+          onRefresh={refresh}
+        />
+      }
+      filters={
+        <BenefitRecordsFiltersBar
+          filters={draftFilters}
+          hasCustomFilters={hasCustomFilters}
+          isLoading={isLoading}
+          onBenefitTypeChange={setBenefitTypeFilter}
+          onStatusChange={setStatusFilter}
+          onConnectionIdChange={setConnectionQueryDraft}
+          onClientIdChange={setClientIdDraft}
+          onSubmit={applyFilters}
+          onReset={resetFilters}
+        />
+      }
+    >
+      <div className="bp-records-body">
         {error && (
-          <div className="bp-alert bp-alert--danger">
-            <div className="bp-alert__content">{error}</div>
+          <div className="bp-alert bp-alert--danger" role="alert">
+            <div className="bp-alert__content">
+              <AlertTriangle size={16} />
+              <span>{error}</span>
+            </div>
           </div>
         )}
 
-        <section className="bp-card">
-          <div className="bp-card__body bp-records__table-body">
-            {isLoading ? (
-              <div className="bp-empty-box">
-                <CircularProgress />
-              </div>
-            ) : records.length === 0 ? (
+        <div className="bp-records-board">
+          {!isLoading && records.length > 0 && (
+            <div className="bp-records-head" role="row">
+              <button
+                type="button"
+                className={`bp-records-head__btn ${sortConfig?.key === 'connectionId' ? 'is-sorted' : ''}`}
+                onClick={() => toggleSort('connectionId')}
+              >
+                <span>Acometida</span>
+                <ArrowUpDown size={11} />
+              </button>
+              <button
+                type="button"
+                className={`bp-records-head__btn ${sortConfig?.key === 'clientName' ? 'is-sorted' : ''}`}
+                onClick={() => toggleSort('clientName')}
+              >
+                <span>Beneficiario</span>
+                <ArrowUpDown size={11} />
+              </button>
+              <button
+                type="button"
+                className={`bp-records-head__btn ${sortConfig?.key === 'benefitTypeCode' ? 'is-sorted' : ''}`}
+                onClick={() => toggleSort('benefitTypeCode')}
+              >
+                <span>Beneficio</span>
+                <ArrowUpDown size={11} />
+              </button>
+              <button
+                type="button"
+                className={`bp-records-head__btn ${sortConfig?.key === 'resolutionNumber' ? 'is-sorted' : ''}`}
+                onClick={() => toggleSort('resolutionNumber')}
+              >
+                <span>Resolución / Trámite</span>
+                <ArrowUpDown size={11} />
+              </button>
+              <span>CONADIS / Grado</span>
+              <button
+                type="button"
+                className={`bp-records-head__btn ${sortConfig?.key === 'startDate' ? 'is-sorted' : ''}`}
+                onClick={() => toggleSort('startDate')}
+              >
+                <span>Vigencia</span>
+                <ArrowUpDown size={11} />
+              </button>
+              <button
+                type="button"
+                className={`bp-records-head__btn ${sortConfig?.key === 'status' ? 'is-sorted' : ''}`}
+                onClick={() => toggleSort('status')}
+              >
+                <span>Estado</span>
+                <ArrowUpDown size={11} />
+              </button>
+              <span className="bp-records-head__action">Acción</span>
+            </div>
+          )}
+
+          <DataList<BenefitRecordResponseDto>
+            data={isLoading ? [] : records}
+            columns={columns}
+            isLoading={isLoading}
+            loadingState={<CircularProgress />}
+            emptyState={
               <div className="bp-empty-box">
                 No existen beneficios registrados con los criterios indicados.
               </div>
-            ) : (
-              <div className="bp-table-wrap">
-                <table className="bp-table">
-                  <thead>
-                    <tr>
-                      <th>Acometida</th>
-                      <th>Beneficiario</th>
-                      <th>Beneficio</th>
-                      <th>Resolución / Trámite</th>
-                      <th>CONADIS / Grado</th>
-                      <th>Vigencia</th>
-                      <th>Estado</th>
-                      <th>Acción</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {records.map((rec) => (
-                      <tr key={rec.benefitId}>
-                        <td>
-                          <strong>{rec.connectionId}</strong>
-                        </td>
-                        <td>
-                          <div className="bp-records__client-name">
-                            {rec.clientName}
-                          </div>
-                          <div className="bp-doc-row__sub">{rec.clientId}</div>
-                        </td>
-                        <td>
-                          <BenefitTypeBadge type={rec.benefitTypeCode} />
-                        </td>
-                        <td>
-                          {rec.requestId ? (
-                            <Button
-                              size="xs"
-                              variant="ghost"
-                              onClick={() =>
-                                navigate(
-                                  `/benefit-process/requests/${rec.requestId}`,
-                                )
-                              }
-                            >
-                              {rec.resolutionNumber || rec.requestNumber}
-                            </Button>
-                          ) : (
-                            rec.resolutionNumber || 'Aplicación directa'
-                          )}
-                        </td>
-                        <td>
-                          {rec.benefitTypeCode === 'DISCAPACIDAD' ? (
-                            <span>
-                              {rec.conadisCard ?? '—'}
-                              {rec.disabilityPercentage !== null
-                                ? ` (${rec.disabilityPercentage}%)`
-                                : ''}
-                            </span>
-                          ) : (
-                            <span className="bp-doc-row__sub">N/A (65+)</span>
-                          )}
-                        </td>
-                        <td>
-                          <div>Inicio: {formatBenefitOnlyDate(rec.startDate)}</div>
-                          {rec.expirationDate && (
-                            <div className="bp-doc-row__sub">
-                              Vence: {formatBenefitOnlyDate(rec.expirationDate)}
-                            </div>
-                          )}
-                          {rec.endDate && (
-                            <div className="bp-doc-row__sub">
-                              Fin: {formatBenefitOnlyDate(rec.endDate)} (
-                              {rec.terminationReason ?? 'Revocado'})
-                            </div>
-                          )}
-                        </td>
-                        <td>
-                          <BenefitRecordStatusBadge status={rec.status} />
-                        </td>
-                        <td>
-                          {rec.status.toUpperCase() === 'ACTIVO' ? (
-                            <Button
-                              size="xs"
-                              variant="outline"
-                              onClick={() => setRevokeTarget(rec)}
-                              leftIcon={<ShieldOff size={12} />}
-                            >
-                              Revocar
-                            </Button>
-                          ) : (
-                            <span className="bp-doc-row__sub">—</span>
-                          )}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+            }
+            gridClassName="bp-records-rows"
+            containerClassName="bp-records-datalist"
+            fullHeight={true}
+            pagination={true}
+            serverSidePagination={true}
+            totalRecords={total}
+            currentPage={page}
+            pageSize={pageSize}
+            onPageChange={setPage}
+            showRowsPerPage={false}
+            showColumnModal={true}
+            showFilters={true}
+            showTotalRecords={true}
+            sortConfig={sortConfig}
+            onSort={(key, direction) => setSort(String(key), direction)}
+            renderItem={(record) => (
+              <BenefitRecordRow
+                key={record.benefitId}
+                record={record}
+                onOpenRequest={handleOpenRequest}
+                onRevoke={setRevokeTarget}
+              />
             )}
-          </div>
-        </section>
-
-        <RevokeBenefitModal
-          isOpen={revokeTarget !== null}
-          onClose={() => setRevokeTarget(null)}
-          record={revokeTarget}
-          onSuccess={() => void loadRecords()}
-        />
+          />
+        </div>
       </div>
+
+      <RevokeBenefitModal
+        isOpen={revokeTarget !== null}
+        onClose={handleCloseRevokeModal}
+        record={revokeTarget}
+        onSuccess={handleRevokeSuccess}
+      />
     </PageLayout>
   );
 };

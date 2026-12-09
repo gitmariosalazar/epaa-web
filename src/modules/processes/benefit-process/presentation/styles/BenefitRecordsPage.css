@@ -1,24 +1,404 @@
-/* BenefitRecordsPage.css — Estilos de la página de padrón e historial de beneficios */
+/* ============================================================================
+ * BenefitRecordsPage.css — Padrón e Historial de Beneficios (PageLayout + DataList)
+ * Autónomo para el módulo benefit-process (Light & Dark via CSS variables).
+ * ========================================================================== */
+
+.bp-records-layout {
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: 0 0.25rem 0.45rem;
+}
+
+/* ── Anchored Header (PageLayout header slot) ─────────────────────────────── */
+
+.bp-records-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+  padding: 0.45rem 0.25rem 0.5rem;
+  border-bottom: 1px solid var(--border-color, #e2e8f0);
+  background: var(--background, transparent);
+}
+
+.bp-records-header__left {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-width: 0;
+}
+
+.bp-records-header__icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(16, 185, 129, 0.14);
+  color: #059669;
+  flex-shrink: 0;
+}
+
+.bp-records-header__titles {
+  min-width: 0;
+}
+
+.bp-records-header__title {
+  margin: 0;
+  font-size: 0.92rem;
+  font-weight: 800;
+  color: var(--text-main, #0f172a);
+  line-height: 1.25;
+}
+
+.bp-records-header__subtitle {
+  margin: 0.1rem 0 0;
+  font-size: 0.74rem;
+  color: var(--text-secondary, #64748b);
+}
+
+.bp-records-header__actions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+/* ── Anchored Filters Toolbar (PageLayout filters slot) ───────────────────── */
+
+.bp-records-filters-card {
+  background: var(--surface, #ffffff);
+  border: 1px solid var(--border-color, #e2e8f0);
+  border-radius: 12px;
+  padding: 0.7rem 0.9rem;
+}
+
+.bp-records-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.65rem;
+}
+
 .bp-records__filter--type {
-  min-width: 180px;
+  min-width: 190px;
+  flex: 1 1 190px;
+  max-width: 240px;
 }
 
 .bp-records__filter--status {
-  min-width: 160px;
+  min-width: 165px;
+  flex: 1 1 165px;
+  max-width: 210px;
 }
 
 .bp-records__filter--connection {
   min-width: 190px;
+  flex: 1 1 190px;
+  max-width: 250px;
 }
 
 .bp-records__filter--client {
-  min-width: 180px;
+  min-width: 185px;
+  flex: 1 1 185px;
+  max-width: 230px;
 }
 
-.bp-card__body.bp-records__table-body {
+.bp-records-filters__actions {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding-bottom: 1px;
+}
+
+/* ── Scrollable Body & DataList Board ─────────────────────────────────────── */
+
+.bp-records-body {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 0%;
+  min-height: 0;
+  gap: 0.5rem;
+  width: 100%;
+  overflow: hidden;
+}
+
+.bp-records-board {
+  --bp-records-cols: minmax(110px, 0.75fr) minmax(175px, 1.35fr)
+    minmax(125px, 0.9fr) minmax(150px, 1.1fr) minmax(120px, 0.85fr)
+    minmax(160px, 1.15fr) minmax(105px, 0.75fr) 104px;
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 0%;
+  min-height: 0;
+  gap: 0.45rem;
+  width: 100%;
+  overflow: hidden;
+}
+
+/* Table-like sortable header */
+.bp-records-head {
+  flex-shrink: 0;
+  display: grid;
+  grid-template-columns: var(--bp-records-cols);
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.58rem 0.95rem;
+  border-radius: 10px;
+  border: 1px solid var(--border-color, #e2e8f0);
+  background: var(--surface-subtle, rgba(148, 163, 184, 0.08));
+  font-size: 0.69rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-secondary, #64748b);
+}
+
+.bp-records-head__btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.28rem;
   padding: 0;
+  border: none;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-transform: inherit;
+  letter-spacing: inherit;
+  cursor: pointer;
+  transition: color 0.15s ease;
+  text-align: left;
 }
 
-.bp-records__client-name {
+.bp-records-head__btn:hover,
+.bp-records-head__btn.is-sorted {
+  color: var(--text-main, #0f172a);
+}
+
+.bp-records-head__action {
+  text-align: right;
+}
+
+/* DataList container */
+.bp-records-datalist {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 0%;
+  min-height: 0;
+  height: 100%;
+  gap: 0.55rem;
+  width: 100%;
+  overflow: hidden;
+}
+
+.bp-records-datalist .table-body-wrapper {
+  flex: 1 1 0%;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding-right: 2px;
+}
+
+.bp-records-datalist .table-pagination-container {
+  flex-shrink: 0;
+  margin-top: auto;
+  border: 1px solid var(--border-color, #e2e8f0);
+  border-radius: 12px;
+  background: var(--surface, #ffffff);
+}
+
+.bp-records-datalist .empty-state-cell {
+  flex: 1;
+  width: 100%;
+  min-height: 180px !important;
+  padding: 1.5rem 1rem;
+}
+
+.bp-records-rows {
+  display: flex;
+  flex-direction: column;
+  flex: 1 0 auto;
+  gap: 0.42rem;
+  padding: 2px 0;
+}
+
+/* ── Row Card ─────────────────────────────────────────────────────────────── */
+
+.bp-records-row {
+  position: relative;
+  display: grid;
+  grid-template-columns: var(--bp-records-cols);
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.72rem 0.95rem;
+  border-radius: 12px;
+  border: 1px solid var(--border-color, #e2e8f0);
+  background: var(--surface, #ffffff);
+  overflow: hidden;
+  transition:
+    border-color 0.16s ease,
+    background-color 0.16s ease,
+    box-shadow 0.18s ease,
+    transform 0.14s ease;
+}
+
+.bp-records-row::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 3px;
+  background: transparent;
+  transition: background-color 0.18s ease;
+}
+
+.bp-records-row:hover {
+  border-color: rgba(16, 185, 129, 0.52);
+  background: color-mix(in srgb, var(--surface, #ffffff) 96%, #10b981);
+  box-shadow: 0 6px 18px -6px rgba(15, 23, 42, 0.12);
+  transform: translateY(-1px);
+}
+
+.bp-records-row:hover::before {
+  background: #10b981;
+}
+
+.bp-records-row__cell {
+  display: flex;
+  flex-direction: column;
+  gap: 0.16rem;
+  min-width: 0;
+}
+
+.bp-records-row__conn-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.26rem;
+  width: fit-content;
+  max-width: 100%;
+  padding: 0.2rem 0.52rem;
+  border-radius: 8px;
+  background: var(--surface-subtle, rgba(148, 163, 184, 0.1));
+  border: 1px solid var(--border-color, #e2e8f0);
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: var(--text-main, #0f172a);
+  white-space: nowrap;
+}
+
+.bp-records-row__primary {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.32rem;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--text-main, #0f172a);
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bp-records-row__resolution,
+.bp-records-row__conadis {
+  font-size: 0.77rem;
   font-weight: 600;
+  color: var(--text-main, #0f172a);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bp-records-row__req-btn {
+  width: fit-content;
+  max-width: 100%;
+}
+
+.bp-records-row__date {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.28rem;
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: var(--text-main, #0f172a);
+  white-space: nowrap;
+}
+
+.bp-records-row__sub {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.26rem;
+  font-size: 0.71rem;
+  color: var(--text-secondary, #64748b);
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bp-records-row__sub-icon {
+  flex-shrink: 0;
+  opacity: 0.75;
+}
+
+.bp-records-row__action {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+}
+
+/* ── Responsive Breakpoints ───────────────────────────────────────────────── */
+
+@media (max-width: 1180px) {
+  .bp-records-head {
+    display: none;
+  }
+
+  .bp-records-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.6rem 0.85rem;
+  }
+
+  .bp-records-row__action {
+    grid-column: 1 / -1;
+    justify-content: flex-end;
+    padding-top: 0.45rem;
+    border-top: 1px solid var(--border-color, #e2e8f0);
+  }
+}
+
+@media (max-width: 768px), (max-height: 620px) {
+  .bp-records-body,
+  .bp-records-board {
+    overflow: visible;
+  }
+
+  .bp-records-board {
+    min-height: 320px;
+  }
+}
+
+@media (max-width: 560px) {
+  .bp-records-row {
+    grid-template-columns: 1fr;
+  }
+
+  .bp-records__filter--type,
+  .bp-records__filter--status,
+  .bp-records__filter--connection,
+  .bp-records__filter--client {
+    max-width: none;
+  }
+}
+
+/* ── Dark Mode Hover Polish ───────────────────────────────────────────────── */
+
+:root.dark .bp-records-row:hover,
+.dark .bp-records-row:hover,
+[data-theme='dark'] .bp-records-row:hover {
+  background: rgba(16, 185, 129, 0.08);
+  box-shadow: 0 6px 20px -6px rgba(0, 0, 0, 0.45);
 }

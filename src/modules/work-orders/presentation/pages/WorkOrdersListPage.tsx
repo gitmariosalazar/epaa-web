@@ -48,7 +48,7 @@ export const WorkOrdersListPage: React.FC = () => {
     sortBy,
     handleFilterChange,
     handleSortChange,
-    refresh,
+    refresh
   } = useWorkOrdersViewModel();
 
   const handleView = useCallback(
@@ -60,38 +60,56 @@ export const WorkOrdersListPage: React.FC = () => {
   const [docPreviewUrl, setDocPreviewUrl] = useState<string | null>(null);
   const [isDocPreviewOpen, setIsDocPreviewOpen] = useState(false);
   const [isGeneratingDocPdf, setIsGeneratingDocPdf] = useState(false);
-  const [pdfFileName, setPdfFileName] = useState<string>('Orden_de_Trabajo.pdf');
+  const [pdfFileName, setPdfFileName] = useState<string>(
+    'Orden_de_Trabajo.pdf'
+  );
 
   // DIP: Inject GetOrdenTrabajoDetalleByNumeroOrdenUseCase via useMemo
   const getOrdenTrabajoDetalleUseCase = useMemo(
-    () => new GetOrdenTrabajoDetalleByNumeroOrdenUseCase(new ProcessWorkOrderRepositoryImpl()),
+    () =>
+      new GetOrdenTrabajoDetalleByNumeroOrdenUseCase(
+        new ProcessWorkOrderRepositoryImpl()
+      ),
     []
   );
 
   const { user } = useAuth();
 
-  const handlePrintPdf = useCallback(async (orden: OrdenTrabajoVistaCliente) => {
-    setIsDocPreviewOpen(true);
-    setIsGeneratingDocPdf(true);
-    setPdfFileName(`Orden_de_Trabajo_${orden.codigoOrden}.pdf`);
-    try {
-      // 1. Obtener la OrdenTrabajoDetalle completa mediante el Caso de Uso (Clean Architecture)
-      const detalle = await getOrdenTrabajoDetalleUseCase.execute(orden.codigoOrden);
-      console.warn('📌 [ORDEN DE TRABAJO DETALLE OBTENIDA]:', detalle || orden);
+  const handlePrintPdf = useCallback(
+    async (orden: OrdenTrabajoVistaCliente) => {
+      setIsDocPreviewOpen(true);
+      setIsGeneratingDocPdf(true);
+      setPdfFileName(`Orden_de_Trabajo_${orden.codigoOrden}.pdf`);
+      try {
+        // 1. Obtener la OrdenTrabajoDetalle completa mediante el Caso de Uso (Clean Architecture)
+        const detalle = await getOrdenTrabajoDetalleUseCase.execute(
+          orden.codigoOrden
+        );
+        console.warn(
+          '📌 [ORDEN DE TRABAJO DETALLE OBTENIDA]:',
+          detalle || orden
+        );
 
-      const printedBy = user?.username || 'solanoa';
+        const printedBy = user?.username || 'solanoa';
 
-      // 2. Generar el PDF con el detalle completo y el usuario logueado como printedBy
-      const inputData = detalle ? { ...detalle, printedBy } : { ...orden, printedBy };
-      const generator = new WorkOrderPdfGenerator();
-      const url = await generator.generateBlobUrl([inputData]);
-      setDocPreviewUrl(url);
-    } catch (err) {
-      console.error('Error al obtener detalle o generar PDF de la Orden de Trabajo:', err);
-    } finally {
-      setIsGeneratingDocPdf(false);
-    }
-  }, [getOrdenTrabajoDetalleUseCase, user]);
+        // 2. Generar el PDF con el detalle completo y el usuario logueado como printedBy
+        const inputData = detalle
+          ? { ...detalle, printedBy }
+          : { ...orden, printedBy };
+        const generator = new WorkOrderPdfGenerator();
+        const url = await generator.generateBlobUrl([inputData]);
+        setDocPreviewUrl(url);
+      } catch (err) {
+        console.error(
+          'Error al obtener detalle o generar PDF de la Orden de Trabajo:',
+          err
+        );
+      } finally {
+        setIsGeneratingDocPdf(false);
+      }
+    },
+    [getOrdenTrabajoDetalleUseCase, user]
+  );
 
   const handleCloseDocPreview = useCallback(() => {
     setIsDocPreviewOpen(false);
@@ -113,11 +131,11 @@ export const WorkOrdersListPage: React.FC = () => {
             alignItems: 'center',
             justifyContent: 'center',
             padding: '5rem 0',
-            gap: '1rem',
+            gap: '1rem'
           }}
         >
           <div className="loading">
-            <CircularProgress label='Cargando órdenes de trabajo...' />
+            <CircularProgress label="Cargando órdenes de trabajo..." />
           </div>
         </div>
       </PageLayout>
@@ -160,11 +178,14 @@ export const WorkOrdersListPage: React.FC = () => {
               <AlertTriangle size={28} />
             </div>
             <h3>No se pudo cargar la información</h3>
-            <p>{error || 'Ocurrió un problema al conectar con el servidor. Por favor intenta de nuevo.'}</p>
+            <p>
+              {error ||
+                'Ocurrió un problema al conectar con el servidor. Por favor intenta de nuevo.'}
+            </p>
             <div
               style={{
                 display: 'flex',
-                gap: '0.75rem',
+                gap: '0.5rem',
                 marginTop: '0.5rem',
                 flexWrap: 'wrap',
                 justifyContent: 'center'
@@ -173,11 +194,21 @@ export const WorkOrdersListPage: React.FC = () => {
               <button className="wo-toolbar__btn" onClick={refresh}>
                 <RefreshCw size={14} /> Reintentar
               </button>
-              {(filters.search || filters.estado || filters.prioridad || filters.tipoOrden || filters.filterBy) && (
+              {(filters.search ||
+                filters.estado ||
+                filters.prioridad ||
+                filters.tipoOrden ||
+                filters.filterBy) && (
                 <button
                   className="wo-toolbar__btn"
                   onClick={() =>
-                    handleFilterChange({ search: '', estado: '', prioridad: '', tipoOrden: '', filterBy: '' })
+                    handleFilterChange({
+                      search: '',
+                      estado: '',
+                      prioridad: '',
+                      tipoOrden: '',
+                      filterBy: ''
+                    })
                   }
                 >
                   Limpiar filtros
@@ -196,11 +227,22 @@ export const WorkOrdersListPage: React.FC = () => {
                 ? 'No hay órdenes cargadas. Selecciona una solicitud para ver sus OTs.'
                 : 'No hay resultados con los filtros aplicados.'}
             </p>
-            {(ordenes.length > 0 || filters.search || filters.estado || filters.prioridad || filters.tipoOrden || filters.filterBy) && (
+            {(ordenes.length > 0 ||
+              filters.search ||
+              filters.estado ||
+              filters.prioridad ||
+              filters.tipoOrden ||
+              filters.filterBy) && (
               <button
                 className="wo-toolbar__btn"
                 onClick={() =>
-                  handleFilterChange({ search: '', estado: '', prioridad: '', tipoOrden: '', filterBy: '' })
+                  handleFilterChange({
+                    search: '',
+                    estado: '',
+                    prioridad: '',
+                    tipoOrden: '',
+                    filterBy: ''
+                  })
                 }
               >
                 Limpiar filtros

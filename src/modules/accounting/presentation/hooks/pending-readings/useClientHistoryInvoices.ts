@@ -16,19 +16,8 @@ const subMonths = (date: Date, months: number) => {
   return newDate;
 };
 
-export interface ClientHistoryInvoiceGroup {
-  cadastralKey: string;
-  address: string;
-  rate: string;
-  clientName: string;
-  clientId: string;
-  invoices: PendingReading[];
-  totalGeneral: number;
-  totalEpaa: number;
-  totalTrash: number;
-  totalImprovements: number;
-  totalPaid: number;
-}
+import type { ClientHistoryInvoiceGroup } from '../../../domain/models/ClientBillGroup';
+export type { ClientHistoryInvoiceGroup };
 
 export const useClientHistoryInvoices = () => {
   const { findHistoryInvoicesByCadastralKeyOrCardId } = usePaymentsContext();

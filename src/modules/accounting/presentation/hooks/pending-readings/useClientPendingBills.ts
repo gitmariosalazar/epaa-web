@@ -3,19 +3,8 @@ import { usePaymentsContext } from '../../context/payments/PaymentsContext';
 import type { PendingReading } from '../../../domain/models/PendingReading';
 import { useAuth } from '@/shared/presentation/context/AuthContext';
 
-export interface ClientPendingBillGroup {
-  cadastralKey: string;
-  address: string;
-  rate: string;
-  clientName: string;
-  clientId: string;
-  bills: PendingReading[];
-  totalGeneral: number;
-  totalEpaa: number;
-  totalTrash: number;
-  totalImprovements: number; // For future use/mocked for now
-  totalToPay: number;
-}
+import type { ClientPendingBillGroup } from '../../../domain/models/ClientBillGroup';
+export type { ClientPendingBillGroup };
 
 export const useClientPendingBills = () => {
   const { findPendingReadingsByCadastralKeyOrCardId } = usePaymentsContext();

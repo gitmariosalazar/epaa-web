@@ -320,9 +320,9 @@ export const BenefitNewRequestPage: React.FC = () => {
 
   return (
     <PageLayout>
-      <div className="bp-page">
-        <header className="bp-header">
-          <div className="bp-header__left">
+      <div className="op-page">
+        <header className="op-header">
+          <div className="op-header__left">
             <Button
               size="xs"
               variant="dashed"
@@ -331,14 +331,14 @@ export const BenefitNewRequestPage: React.FC = () => {
             >
               Volver
             </Button>
-            <div className="bp-header__icon">
+            <div className="op-header__icon">
               <Award size={22} />
             </div>
             <div>
-              <h1 className="bp-header__title">
+              <h1 className="op-header__title">
                 Nueva Solicitud de Beneficio Social
               </h1>
-              <p className="bp-header__subtitle">
+              <p className="op-header__subtitle">
                 Tercera Edad (Trámite 5 · $1.00) o Personas con Discapacidad
                 (Trámite 6 · $1.00)
               </p>
@@ -660,10 +660,11 @@ export const BenefitNewRequestPage: React.FC = () => {
             <div className="bp-card__body bp-stack">
               {activeRequirements.length > 0 && (
                 <div
-                  className={`bp-new-request__docs-progress ${docProgress.isComplete
-                    ? 'bp-new-request__docs-progress--complete'
-                    : ''
-                    }`}
+                  className={`bp-new-request__docs-progress ${
+                    docProgress.isComplete
+                      ? 'bp-new-request__docs-progress--complete'
+                      : ''
+                  }`}
                 >
                   <div className="bp-new-request__docs-progress-head">
                     <span className="bp-new-request__docs-progress-label">

@@ -16,6 +16,7 @@ import type { Tramite, CategoriaTramite } from '../../domain/models/Tramite';
 import '../styles/Tramites.css';
 
 import { CATEGORY_META, CATEGORY_ORDER } from '../constants/TramiteUI';
+import { Input } from '@/shared/presentation/components/Input/Input';
 
 export const TramitesCatalogPage: React.FC = () => {
   const { tramites, isLoading } = useTramites();
@@ -58,36 +59,45 @@ export const TramitesCatalogPage: React.FC = () => {
               Trámites y Requisitos
             </h2>
             <p className="tramites-catalog-header__subtitle">
-              Selecciona el trámite que deseas iniciar para ver sus requisitos detallados
+              Selecciona el trámite que deseas iniciar para ver sus requisitos
+              detallados
             </p>
           </div>
           {/* Stats summary */}
+          <div className="tramites-catalog-search-wrapper">
+            <Input
+              type="text"
+              placeholder="Buscar por nombre o descripción..."
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              leftIcon={<Search size={18} />}
+            />
+          </div>
           <div className="tramites-catalog-header__stats">
             {[
-              { label: 'Trámites disponibles', value: tramites.filter(t => t.activo).length, color: '#3b82f6' },
-              { label: 'Categorías', value: CATEGORY_ORDER.filter(c => (grouped.get(c)?.length ?? 0) > 0).length, color: '#8b5cf6' }
+              {
+                label: 'Trámites disponibles',
+                value: tramites.filter((t) => t.activo).length,
+                color: '#3b82f6'
+              },
+              {
+                label: 'Categorías',
+                value: CATEGORY_ORDER.filter(
+                  (c) => (grouped.get(c)?.length ?? 0) > 0
+                ).length,
+                color: '#8b5cf6'
+              }
             ].map((stat) => (
-              <div key={stat.label} className="tramites-catalog-stat" style={{ '--stat-color': stat.color } as React.CSSProperties}>
+              <div
+                key={stat.label}
+                className="tramites-catalog-stat"
+                style={{ '--stat-color': stat.color } as React.CSSProperties}
+              >
                 <div className="tramites-catalog-stat__value">{stat.value}</div>
                 <div className="tramites-catalog-stat__label">{stat.label}</div>
               </div>
             ))}
           </div>
-        </div>
-      }
-      filters={
-        <div className="tramites-catalog-search-wrapper">
-          <Search
-            size={18}
-            className="tramites-catalog-search-icon"
-          />
-          <input
-            type="text"
-            placeholder="Buscar por nombre o descripción..."
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            className="tramites-catalog-search-input"
-          />
         </div>
       }
     >
@@ -105,7 +115,12 @@ export const TramitesCatalogPage: React.FC = () => {
 
             return (
               <div key={cat} className="tramites-catalog-section">
-                <div className="tramites-catalog-section-header" style={{ '--section-color': meta.color } as React.CSSProperties}>
+                <div
+                  className="tramites-catalog-section-header"
+                  style={
+                    { '--section-color': meta.color } as React.CSSProperties
+                  }
+                >
                   <div className="tramites-catalog-section-icon">
                     {meta.icon}
                   </div>
@@ -138,10 +153,18 @@ export const TramitesCatalogPage: React.FC = () => {
           {filtered.length === 0 && (
             <div className="tramites-empty">
               <Search size={48} style={{ opacity: 0.25 }} />
-              <p>No se encontraron trámites para "<strong>{search}</strong>"</p>
+              <p>
+                No se encontraron trámites para "<strong>{search}</strong>"
+              </p>
               <button
                 onClick={() => setSearch('')}
-                style={{ background: 'none', border: 'none', color: 'var(--accent)', cursor: 'pointer', fontSize: '0.875rem' }}
+                style={{
+                  background: 'none',
+                  border: 'none',
+                  color: 'var(--accent)',
+                  cursor: 'pointer',
+                  fontSize: '0.875rem'
+                }}
               >
                 Limpiar búsqueda
               </button>

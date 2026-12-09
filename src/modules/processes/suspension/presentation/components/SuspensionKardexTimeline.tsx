@@ -1,55 +1,37 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { Button } from '@/shared/presentation/components/Button/Button';
-import { MessageToastCustom } from '@/shared/presentation/components/toast/CustomMessageToast';
-import { ExternalLink, FileText, Hash, User } from 'lucide-react';
+import { Eye, FileText, Hash, User } from 'lucide-react';
 import type { SuspensionHistoryEntryResponseDto } from '../../domain/dto/suspension-process.dto';
-import { useSuspensionProcessContext } from '../context/SuspensionProcessContext';
 import { formatSuspensionDate } from '../config/suspensionProcessConfig';
 import { SuspensionTypeBadge } from './SuspensionStatusBadge';
-import { extractSuspensionProcessErrorMessage } from '../../infrastructure/mappers/suspension-process-error.helper';
+import { EmptyState } from '@/shared/presentation/components/common/EmptyState';
 
-interface SuspensionKardexTimelineProps {
+export interface SuspensionKardexTimelineProps {
   entries: SuspensionHistoryEntryResponseDto[];
+  onPreviewDocument?: (entry: SuspensionHistoryEntryResponseDto) => void;
+  loadingDocumentId?: string | null;
 }
 
+/**
+ * SuspensionKardexTimeline
+ *
+ * Pure presentational timeline for suspension history entries.
+ *
+ * SOLID:
+ * - SRP: Renders Kardex history items and emits document preview intent.
+ * - DIP: Receives `onPreviewDocument` callback via props instead of coupling
+ *        directly to use cases, repositories, or modal/window side effects.
+ */
 export const SuspensionKardexTimeline: React.FC<
   SuspensionKardexTimelineProps
-> = ({ entries }) => {
-  const { getDocumentPreviewUseCase } = useSuspensionProcessContext();
-  const [openingDocId, setOpeningDocId] = useState<string | null>(null);
-
-  const handleOpenDocument = async (documentId: string) => {
-    setOpeningDocId(documentId);
-    try {
-      const preview = await getDocumentPreviewUseCase.execute(documentId);
-      if (preview.downloadUrl) {
-        window.open(preview.downloadUrl, '_blank', 'noopener,noreferrer');
-      } else {
-        MessageToastCustom(
-          'warning',
-          'No se obtuvo enlace de descarga para el documento.',
-          'Sin enlace',
-        );
-      }
-    } catch (err: unknown) {
-      MessageToastCustom(
-        'error',
-        extractSuspensionProcessErrorMessage(
-          err,
-          'No se pudo abrir el documento de respaldo.',
-        ),
-        'Error al abrir documento',
-      );
-    } finally {
-      setOpeningDocId(null);
-    }
-  };
-
+> = ({ entries, onPreviewDocument, loadingDocumentId = null }) => {
   if (entries.length === 0) {
     return (
-      <div className="sp-empty-box">
-        No existen suspensiones registradas en el Kardex para este criterio.
-      </div>
+      <EmptyState
+        variant="info"
+        message="No hay suspensiones registradas"
+        description="No existen suspensiones registradas en el Kardex para este criterio."
+      />
     );
   }
 
@@ -87,22 +69,24 @@ export const SuspensionKardexTimeline: React.FC<
               alignItems: 'center',
               flexWrap: 'wrap',
               gap: '0.65rem',
-              marginTop: '0.2rem',
+              marginTop: '0.2rem'
             }}
           >
             <span className="sp-timeline-item__date">
               Efectiva: {formatSuspensionDate(entry.effectiveDate)}
-              {entry.operatorUsername ? ` · Operador: ${entry.operatorUsername}` : ''}
+              {entry.operatorUsername
+                ? ` · Operador: ${entry.operatorUsername}`
+                : ''}
               {' · '}Origen: {entry.origin}
             </span>
-            {entry.documentId && (
+            {entry.documentId && onPreviewDocument && (
               <Button
                 size="xs"
                 variant="dashed"
-                isLoading={openingDocId === entry.documentId}
-                onClick={() => void handleOpenDocument(entry.documentId!)}
+                isLoading={loadingDocumentId === entry.documentId}
+                onClick={() => onPreviewDocument(entry)}
                 leftIcon={<FileText size={12} />}
-                rightIcon={<ExternalLink size={11} />}
+                rightIcon={<Eye size={12} />}
               >
                 {entry.documentName || 'Ver respaldo digital'}
               </Button>

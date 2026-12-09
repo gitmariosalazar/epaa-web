@@ -917,7 +917,11 @@
   align-items: center;
   justify-content: space-between;
   flex-wrap: wrap;
-  gap: 1rem;
+  gap: 0.5rem;
+  padding: var(--spacing-xs) var(--spacing-md);
+  background-color: var(--surface-hover);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-lg);
 }
 
 .tramites-catalog-header__text {
@@ -966,7 +970,8 @@
 
 .tramites-catalog-search-wrapper {
   position: relative;
-  max-width: 380px;
+  width: 100%;
+  max-width: 480px;
 }
 
 .tramites-catalog-search-icon {
@@ -996,7 +1001,11 @@
 .tramites-catalog-content {
   display: flex;
   flex-direction: column;
-  gap: 2.5rem;
+  gap: 1.5rem;
+  padding: var(--spacing-sm) var(--spacing-sm) var(--spacing-sm)
+    var(--spacing-sm);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
 }
 
 .tramites-catalog-section-header {
@@ -1052,4 +1061,3 @@
   grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
   gap: 1rem;
 }
-

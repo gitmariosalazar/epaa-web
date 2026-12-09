@@ -128,8 +128,10 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>((
           </span>
         )}
 
-        {/* Text Content */}
-        {!iconOnly && <span className={`${baseClass}__text`}>{children}</span>}
+        {/* Text Content (hidden in circle loading state so only the circular spinner renders) */}
+        {!iconOnly && !(circle && isLoading) && (
+          <span className={`${baseClass}__text`}>{children}</span>
+        )}
 
         {/* Right Slot: Icon (only shown if not loading to maintain space if needed, or hidden) */}
         {/* Right Slot: Icon */}

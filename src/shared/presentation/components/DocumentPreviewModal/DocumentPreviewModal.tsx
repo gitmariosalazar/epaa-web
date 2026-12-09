@@ -1,7 +1,15 @@
-import React, { useState } from 'react';
-import { Download, FileText, AlertCircle, Loader2, X } from 'lucide-react';
+import React, { useMemo, useState } from 'react';
+import {
+  AlertCircle,
+  Download,
+  ExternalLink,
+  FileText,
+  Loader2,
+  X
+} from 'lucide-react';
 import { Modal } from '../Modal/Modal';
 import { Button } from '../Button/Button';
+import { resolveDocumentPreviewKind } from './resolveDocumentPreviewKind';
 import './DocumentPreviewModal.css';
 
 export interface DocumentPreviewModalProps {
@@ -9,26 +17,65 @@ export interface DocumentPreviewModalProps {
   onClose: () => void;
   documentUrl: string | null;
   title?: string;
+  description?: string;
   fileName?: string;
+  mimeType?: string | null;
   onDownload?: () => void;
+  onOpenExternal?: () => void;
   isLoading?: boolean;
+  isDownloading?: boolean;
+  loadingMessage?: string;
+  errorMessage?: string | null;
 }
 
+/**
+ * DocumentPreviewModal
+ *
+ * Shared, decoupled document preview shell supporting PDFs, images, and
+ * non-previewable file fallbacks.
+ *
+ * Clean Architecture & SOLID:
+ * - SRP: Strictly handles modal preview presentation; delegates data fetching,
+ *        URL materialization, and custom download strategies to callers/hooks.
+ * - OCP: Backwards-compatible with existing PDF callers while extensible via
+ *        optional `mimeType`, `description`, `errorMessage`, `loadingMessage`,
+ *        `onDownload`, and `onOpenExternal` props.
+ * - DIP: Zero coupling to any domain repository, HTTP client, or module context.
+ */
 export const DocumentPreviewModal: React.FC<DocumentPreviewModalProps> = ({
   isOpen,
   onClose,
   documentUrl,
   title = 'Vista previa de documento',
+  description,
   fileName = 'DOCUMENTO.pdf',
+  mimeType,
   onDownload,
-  isLoading = false
+  onOpenExternal,
+  isLoading = false,
+  isDownloading = false,
+  loadingMessage = 'Generando documento...',
+  errorMessage = null
 }) => {
-  const [iframeError, setIframeError] = useState(false);
+  const [failedUrl, setFailedUrl] = useState<string | null>(null);
+
+  const previewKind = useMemo(
+    () => resolveDocumentPreviewKind(mimeType, fileName, documentUrl),
+    [mimeType, fileName, documentUrl]
+  );
+
+  const hasRenderError = Boolean(documentUrl && failedUrl === documentUrl);
+  const canInteractWithDocument = Boolean(documentUrl) && !isLoading;
 
   const handleDownload = () => {
+    if (!canInteractWithDocument || isDownloading) return;
+
     if (onDownload) {
       onDownload();
-    } else if (documentUrl) {
+      return;
+    }
+
+    if (documentUrl) {
       const link = document.createElement('a');
       link.href = documentUrl;
       link.download = fileName;
@@ -38,28 +85,127 @@ export const DocumentPreviewModal: React.FC<DocumentPreviewModalProps> = ({
     }
   };
 
+  const renderContent = () => {
+    if (isLoading) {
+      return (
+        <div className="document-preview-state">
+          <Loader2 className="document-preview-spinner" size={48} />
+          <p>{loadingMessage}</p>
+        </div>
+      );
+    }
+
+    if (errorMessage || !documentUrl) {
+      return (
+        <div className="document-preview-state error">
+          <AlertCircle size={48} />
+          <p>{errorMessage || 'No se pudo cargar el documento.'}</p>
+        </div>
+      );
+    }
+
+    if (hasRenderError) {
+      return (
+        <div className="document-preview-state error">
+          <AlertCircle size={48} />
+          <p>
+            {previewKind === 'image'
+              ? 'No se pudo renderizar la imagen en el visor.'
+              : 'El navegador bloqueó la previsualización.'}
+          </p>
+          <Button
+            variant="outline"
+            size="xs"
+            onClick={handleDownload}
+            disabled={isDownloading}
+            leftIcon={<Download size={16} />}
+          >
+            Descargar para ver
+          </Button>
+        </div>
+      );
+    }
+
+    if (previewKind === 'image') {
+      return (
+        <div className="document-preview-image-wrapper">
+          <img
+            key={documentUrl}
+            src={documentUrl}
+            alt={fileName || title}
+            className="document-preview-image"
+            onError={() => setFailedUrl(documentUrl)}
+          />
+        </div>
+      );
+    }
+
+    if (previewKind === 'unsupported') {
+      return (
+        <div className="document-preview-state">
+          <FileText size={48} />
+          <p>Vista previa no disponible para este tipo de archivo.</p>
+          <span className="document-preview-hint">{fileName}</span>
+          <Button
+            variant="outline"
+            size="xs"
+            onClick={handleDownload}
+            disabled={isDownloading}
+            leftIcon={<Download size={16} />}
+          >
+            Descargar para ver
+          </Button>
+        </div>
+      );
+    }
+
+    return (
+      <iframe
+        key={documentUrl}
+        src={documentUrl}
+        className="document-preview-iframe"
+        title={title}
+        onError={() => setFailedUrl(documentUrl)}
+      />
+    );
+  };
+
   return (
     <Modal
       isOpen={isOpen}
       onClose={onClose}
       title={title}
+      description={description}
       icon={<FileText size={20} />}
       size="xl"
       headerColor="indigo"
       footer={
         <div className="document-preview-footer">
-          <Button variant="dashed" onClick={onClose}
-            color='error'
-            size='xs'
+          <Button
+            variant="dashed"
+            onClick={onClose}
+            color="error"
+            size="xs"
             leftIcon={<X size={16} />}
           >
             Cerrar
           </Button>
+          {onOpenExternal && canInteractWithDocument && (
+            <Button
+              variant="outline"
+              size="xs"
+              onClick={onOpenExternal}
+              leftIcon={<ExternalLink size={16} />}
+            >
+              Abrir en nueva pestaña
+            </Button>
+          )}
           <Button
             variant="primary"
-            size='xs'
+            size="xs"
             onClick={handleDownload}
-            disabled={!documentUrl || isLoading}
+            disabled={!canInteractWithDocument || isDownloading}
+            isLoading={isDownloading}
             leftIcon={<Download size={16} />}
           >
             Descargar
@@ -67,34 +213,7 @@ export const DocumentPreviewModal: React.FC<DocumentPreviewModalProps> = ({
         </div>
       }
     >
-      <div className="document-preview-container">
-        {isLoading ? (
-          <div className="document-preview-state">
-            <Loader2 className="document-preview-spinner" size={48} />
-            <p>Generando documento...</p>
-          </div>
-        ) : !documentUrl ? (
-          <div className="document-preview-state error">
-            <AlertCircle size={48} />
-            <p>No se pudo cargar el documento.</p>
-          </div>
-        ) : iframeError ? (
-          <div className="document-preview-state error">
-            <AlertCircle size={48} />
-            <p>El navegador bloqueó la previsualización.</p>
-            <Button variant="outline" onClick={handleDownload} leftIcon={<Download size={16} />}>
-              Descargar para ver
-            </Button>
-          </div>
-        ) : (
-          <iframe
-            src={documentUrl}
-            className="document-preview-iframe"
-            title={title}
-            onError={() => setIframeError(true)}
-          />
-        )}
-      </div>
+      <div className="document-preview-container">{renderContent()}</div>
     </Modal>
   );
 };

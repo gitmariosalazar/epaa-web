@@ -1,7 +1,12 @@
 import React, { createContext, useContext, useMemo } from 'react';
 import type { ReactNode } from 'react';
+import {
+  HttpDocumentPreviewTransport,
+  type DocumentPreviewTransport,
+} from '@/shared/files';
 import type { OwnerProcessRepository } from '../../domain/repositories/OwnerProcessRepository';
 import { OwnerProcessRepositoryImpl } from '../../infrastructure/repositories/OwnerProcessRepositoryImpl';
+import { ResolveOwnerDocumentPreviewUseCase } from '../../application/usecases/ResolveOwnerDocumentPreviewUseCase';
 import { GetOwnerRequirementsUseCase } from '../../application/usecases/GetOwnerRequirementsUseCase';
 import { SubmitOwnerChangeRequestUseCase } from '../../application/usecases/SubmitOwnerChangeRequestUseCase';
 import { ValidateOwnerChangeDocumentsUseCase } from '../../application/usecases/ValidateOwnerChangeDocumentsUseCase';
@@ -41,6 +46,7 @@ export interface OwnerProcessContextValue {
   getHistoryByConnectionUseCase: GetOwnerHistoryByConnectionUseCase;
   getHistoryByClientUseCase: GetOwnerHistoryByClientUseCase;
   getUnifiedDocumentPreviewUseCase: GetUnifiedDocumentPreviewUseCase;
+  resolveDocumentPreviewUseCase: ResolveOwnerDocumentPreviewUseCase;
   lookupOwnerClientUseCase: LookupOwnerClientUseCase;
 }
 
@@ -51,14 +57,18 @@ const OwnerProcessContext = createContext<OwnerProcessContextValue | undefined>(
 interface OwnerProcessProviderProps {
   children: ReactNode;
   repository?: OwnerProcessRepository;
+  documentPreviewTransport?: DocumentPreviewTransport;
 }
 
 export const OwnerProcessProvider: React.FC<OwnerProcessProviderProps> = ({
   children,
   repository,
+  documentPreviewTransport,
 }) => {
   const value = useMemo<OwnerProcessContextValue>(() => {
     const repo = repository ?? new OwnerProcessRepositoryImpl();
+    const previewTransport =
+      documentPreviewTransport ?? new HttpDocumentPreviewTransport();
     return {
       getRequirementsUseCase: new GetOwnerRequirementsUseCase(repo),
       submitRequestUseCase: new SubmitOwnerChangeRequestUseCase(repo),
@@ -81,9 +91,13 @@ export const OwnerProcessProvider: React.FC<OwnerProcessProviderProps> = ({
       getUnifiedDocumentPreviewUseCase: new GetUnifiedDocumentPreviewUseCase(
         repo,
       ),
+      resolveDocumentPreviewUseCase: new ResolveOwnerDocumentPreviewUseCase(
+        repo,
+        previewTransport,
+      ),
       lookupOwnerClientUseCase: new LookupOwnerClientUseCase(repo),
     };
-  }, [repository]);
+  }, [repository, documentPreviewTransport]);
 
   return (
     <OwnerProcessContext.Provider value={value}>

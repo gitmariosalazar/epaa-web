@@ -1,6 +1,20 @@
 .datepicker-container {
   position: relative;
+  display: flex;
+  flex-direction: column;
   width: 100%;
+}
+
+.datepicker-trigger-wrap {
+  position: relative;
+  width: 100%;
+}
+
+.datepicker-info {
+  font-size: 10px;
+  color: var(--text-secondary, #666);
+  margin-top: 2px;
+  display: block;
 }
 
 .datepicker-trigger {
@@ -89,6 +103,10 @@
   opacity: 0.5;
   cursor: not-allowed;
   background-color: var(--surface-hover);
+}
+
+.datepicker-trigger--error {
+  border-color: var(--error) !important;
 }
 
 .datepicker-icon {

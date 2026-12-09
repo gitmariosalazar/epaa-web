@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect, useImperativeHandle, useMemo } from 'react';
+import React, { useState, useRef, useEffect, useId, useImperativeHandle, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import {
   ChevronLeft,
@@ -7,6 +7,7 @@ import {
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/shared/presentation/components/Button/Button';
+import '@/shared/presentation/styles/Input.css';
 import './DatePicker.css';
 import { dateService } from '@/shared/infrastructure/services/EcuadorDateService';
 import {
@@ -24,6 +25,14 @@ export interface DatePickerProps extends DateConstraintProps {
   disabled?: boolean;
   view?: DatePickerView;
   size?: 'xs' | 'small' | 'medium' | 'large';
+  label?: string;
+  required?: boolean;
+  error?: string;
+  info?: string;
+  className?: string;
+  width?: string | number;
+  style?: React.CSSProperties;
+  id?: string;
 }
 
 export interface DatePickerRef {
@@ -52,6 +61,14 @@ export const DatePicker = React.forwardRef<DatePickerRef, DatePickerProps>(
       disabled = false,
       view = 'date',
       size = 'medium',
+      label,
+      required = false,
+      error,
+      info,
+      className = '',
+      width,
+      style,
+      id,
       minDate,
       maxDate,
       min,
@@ -64,12 +81,15 @@ export const DatePicker = React.forwardRef<DatePickerRef, DatePickerProps>(
     ref
   ) => {
     const { t } = useTranslation();
+    const generatedId = useId();
+    const triggerId = id ?? generatedId;
     const [isOpen, setIsOpen] = useState(false);
     const [alignment, setAlignment] = useState<{
       horizontal: 'left' | 'right';
       vertical: 'bottom' | 'top';
     }>({ horizontal: 'left', vertical: 'bottom' });
     const containerRef = useRef<HTMLDivElement>(null);
+    const triggerRef = useRef<HTMLButtonElement>(null);
     const popoverRef = useRef<HTMLDivElement>(null);
     const [popoverStyle, setPopoverStyle] = useState<React.CSSProperties>({});
 
@@ -155,10 +175,11 @@ export const DatePicker = React.forwardRef<DatePickerRef, DatePickerProps>(
       }
     }, [value, view]);
 
-    // Compute fixed position for the portal popover
+    // Compute fixed position for the portal popover anchored to the trigger button
     const updatePopoverPosition = () => {
-      if (containerRef.current) {
-        const rect = containerRef.current.getBoundingClientRect();
+      const anchorEl = triggerRef.current ?? containerRef.current;
+      if (anchorEl) {
+        const rect = anchorEl.getBoundingClientRect();
         const spaceRight = window.innerWidth - rect.left;
         const spaceBottom = window.innerHeight - rect.bottom;
         const horizontal = spaceRight < 300 ? 'right' : 'left';
@@ -433,17 +454,46 @@ export const DatePicker = React.forwardRef<DatePickerRef, DatePickerProps>(
       setIsOpen(false);
     };
 
+    const containerStyle: React.CSSProperties = {
+      ...(width !== undefined
+        ? { width: typeof width === 'number' ? `${width}px` : width }
+        : {}),
+      ...style
+    };
+
+    const inputSizeClass =
+      size === 'xs' || size === 'small' ? 'input--small' : `input--${size}`;
+
     return (
-      <div className={`datepicker-container datepicker--${size}`} ref={containerRef}>
-        <button
-          className={`datepicker-trigger ${disabled ? 'datepicker-trigger--disabled' : ''} ${isOpen ? 'datepicker-trigger--active' : ''}`}
-          onClick={toggleCalendar}
-          disabled={disabled}
-          type="button"
-        >
-          <CalendarIcon className="datepicker-icon" />
-          <span className="datepicker-value">{getFormattedDateDisplay()}</span>
-        </button>
+      <div
+        className={`datepicker-container input-component ${inputSizeClass} datepicker--${size} ${className}`.trim()}
+        style={containerStyle}
+        ref={containerRef}
+      >
+        {label && (
+          <label className="input__label" htmlFor={triggerId}>
+            {label}
+            {required && <span className="input__required-mark"> *</span>}
+          </label>
+        )}
+
+        <div className="datepicker-trigger-wrap">
+          <button
+            id={triggerId}
+            ref={triggerRef}
+            className={`datepicker-trigger ${disabled ? 'datepicker-trigger--disabled' : ''} ${isOpen ? 'datepicker-trigger--active' : ''} ${error ? 'datepicker-trigger--error' : ''}`.trim()}
+            onClick={toggleCalendar}
+            disabled={disabled}
+            type="button"
+            aria-invalid={error ? true : undefined}
+          >
+            <CalendarIcon className="datepicker-icon" />
+            <span className="datepicker-value">{getFormattedDateDisplay()}</span>
+          </button>
+        </div>
+
+        {info && <span className="datepicker-info">{info}</span>}
+        {error && <span className="input__error">{error}</span>}
 
         {isOpen && createPortal(
           <div

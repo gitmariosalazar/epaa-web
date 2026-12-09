@@ -30,6 +30,7 @@ import { BenefitDocumentUploadCard } from '../components/BenefitDocumentUploadCa
 import { extractBenefitProcessErrorMessage } from '../../infrastructure/mappers/benefit-process-error.helper';
 import '../styles/BenefitProcess.css';
 import '../styles/DirectBenefitPage.css';
+import { DatePicker } from '@/shared/presentation/components/DatePicker';
 
 type DirectStep = 1 | 2;
 
@@ -284,9 +285,9 @@ export const DirectBenefitPage: React.FC = () => {
 
   return (
     <PageLayout>
-      <div className="bp-page">
-        <header className="bp-header">
-          <div className="bp-header__left">
+      <div className="op-page">
+        <header className="op-header">
+          <div className="op-header__left">
             <Button
               size="xs"
               variant="dashed"
@@ -295,14 +296,14 @@ export const DirectBenefitPage: React.FC = () => {
             >
               Volver
             </Button>
-            <div className="bp-header__icon">
+            <div className="op-header__icon">
               <Zap size={22} />
             </div>
             <div>
-              <h1 className="bp-header__title">
+              <h1 className="op-header__title">
                 Aplicación Directa de Beneficio Social
               </h1>
-              <p className="bp-header__subtitle">
+              <p className="op-header__subtitle">
                 Inserción directa en public.acometida_beneficio vía{' '}
                 <code>fn_aplicar_beneficio_acometida</code> con expediente
                 documental completo
@@ -346,8 +347,9 @@ export const DirectBenefitPage: React.FC = () => {
             {/* Stepper de 2 pasos */}
             <div className="bp-direct__wizard-steps">
               <div
-                className={`bp-direct__wizard-step ${step === 1 ? 'is-active' : 'is-done'
-                  }`}
+                className={`bp-direct__wizard-step ${
+                  step === 1 ? 'is-active' : 'is-done'
+                }`}
               >
                 <span className="bp-direct__wizard-num">
                   {step > 1 ? <Check size={13} /> : '1'}
@@ -355,8 +357,9 @@ export const DirectBenefitPage: React.FC = () => {
                 <span>1. Acometida, Modalidad y Datos</span>
               </div>
               <div
-                className={`bp-direct__wizard-step ${step === 2 ? 'is-active' : ''
-                  }`}
+                className={`bp-direct__wizard-step ${
+                  step === 2 ? 'is-active' : ''
+                }`}
               >
                 <span className="bp-direct__wizard-num">2</span>
                 <span>2. Documentos Requeridos y Confirmación</span>
@@ -435,18 +438,20 @@ export const DirectBenefitPage: React.FC = () => {
                             setBeneficiaryClientId(e.target.value)
                           }
                           placeholder="Por defecto el titular"
+                          size="small"
                         />
                         <Input
                           label="N° Resolución / Trámite (opcional)"
                           value={resolutionNumber}
                           onChange={(e) => setResolutionNumber(e.target.value)}
                           placeholder="Ej. RES-EPAA-2026-0045"
+                          size="small"
                         />
-                        <Input
+                        <DatePicker
                           label="Fecha inicio vigencia (opcional)"
-                          type="date"
                           value={startDate}
-                          onChange={(e) => setStartDate(e.target.value)}
+                          onChange={(e) => setStartDate(e)}
+                          size="small"
                         />
                         {benefitType === 'DISCAPACIDAD' && (
                           <>
@@ -455,6 +460,7 @@ export const DirectBenefitPage: React.FC = () => {
                               value={conadisCard}
                               onChange={(e) => setConadisCard(e.target.value)}
                               placeholder="Ej. CONADIS-10-004512"
+                              size="small"
                               required
                             />
                             <Input
@@ -467,15 +473,14 @@ export const DirectBenefitPage: React.FC = () => {
                                 setDisabilityPercentage(e.target.value)
                               }
                               placeholder="Ej. 50"
+                              size="small"
                               required
                             />
-                            <Input
+                            <DatePicker
                               label="Fecha vencimiento carnet (opcional)"
-                              type="date"
                               value={expirationDate}
-                              onChange={(e) =>
-                                setExpirationDate(e.target.value)
-                              }
+                              onChange={(e) => setExpirationDate(e)}
+                              size="small"
                             />
                           </>
                         )}
@@ -621,10 +626,11 @@ export const DirectBenefitPage: React.FC = () => {
                       ) : (
                         <>
                           <div
-                            className={`bp-direct__docs-progress ${docProgress.isComplete
+                            className={`bp-direct__docs-progress ${
+                              docProgress.isComplete
                                 ? 'bp-direct__docs-progress--complete'
                                 : ''
-                              }`}
+                            }`}
                           >
                             <div className="bp-direct__docs-progress-head">
                               <span className="bp-direct__docs-progress-label">

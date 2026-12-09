@@ -1,7 +1,12 @@
 import React, { createContext, useContext, useMemo } from 'react';
 import type { ReactNode } from 'react';
+import {
+  HttpDocumentPreviewTransport,
+  type DocumentPreviewTransport,
+} from '@/shared/files';
 import type { SuspensionProcessRepository } from '../../domain/repositories/SuspensionProcessRepository';
 import { SuspensionProcessRepositoryImpl } from '../../infrastructure/repositories/SuspensionProcessRepositoryImpl';
+import { ResolveSuspensionDocumentPreviewUseCase } from '../../application/usecases/ResolveSuspensionDocumentPreviewUseCase';
 import {
   AdvanceSuspensionStatusUseCase,
   ExecuteDirectSuspensionUseCase,
@@ -42,6 +47,7 @@ export interface SuspensionProcessContextValue {
   getSuspensionHistoryUseCase: GetSuspensionHistoryUseCase;
   getHistoryByConnectionUseCase: GetSuspensionHistoryByConnectionUseCase;
   getDocumentPreviewUseCase: GetSuspensionDocumentPreviewUseCase;
+  resolveDocumentPreviewUseCase: ResolveSuspensionDocumentPreviewUseCase;
 }
 
 const SuspensionProcessContext = createContext<
@@ -51,13 +57,16 @@ const SuspensionProcessContext = createContext<
 interface SuspensionProcessProviderProps {
   children: ReactNode;
   repository?: SuspensionProcessRepository;
+  documentPreviewTransport?: DocumentPreviewTransport;
 }
 
 export const SuspensionProcessProvider: React.FC<
   SuspensionProcessProviderProps
-> = ({ children, repository }) => {
+> = ({ children, repository, documentPreviewTransport }) => {
   const value = useMemo<SuspensionProcessContextValue>(() => {
     const repo = repository ?? new SuspensionProcessRepositoryImpl();
+    const previewTransport =
+      documentPreviewTransport ?? new HttpDocumentPreviewTransport();
     return {
       getRequirementsUseCase: new GetSuspensionProcessRequirementsUseCase(repo),
       submitRequestUseCase: new SubmitSuspensionRequestUseCase(repo),
@@ -87,8 +96,12 @@ export const SuspensionProcessProvider: React.FC<
       getHistoryByConnectionUseCase:
         new GetSuspensionHistoryByConnectionUseCase(repo),
       getDocumentPreviewUseCase: new GetSuspensionDocumentPreviewUseCase(repo),
+      resolveDocumentPreviewUseCase: new ResolveSuspensionDocumentPreviewUseCase(
+        repo,
+        previewTransport,
+      ),
     };
-  }, [repository]);
+  }, [repository, documentPreviewTransport]);
 
   return (
     <SuspensionProcessContext.Provider value={value}>

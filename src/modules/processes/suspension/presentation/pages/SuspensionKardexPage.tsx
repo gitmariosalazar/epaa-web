@@ -1,163 +1,209 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { PageLayout } from '@/shared/presentation/components/Layout/PageLayout';
-import { Button } from '@/shared/presentation/components/Button/Button';
-import { Input } from '@/shared/presentation/components/Input/Input';
 import { CircularProgress } from '@/shared/presentation/components/CircularProgress';
+import { DataList } from '@/shared/presentation/components/Table/DataList';
+import { DocumentPreviewModal } from '@/shared/presentation/components/DocumentPreviewModal';
+import { AlertTriangle, ArrowUpDown } from 'lucide-react';
+import type { SuspensionHistoryEntryResponseDto } from '../../domain/dto/suspension-process.dto';
+import { createSuspensionKardexColumns } from '../config/suspensionKardexConfig';
+import { useSuspensionKardex } from '../hooks/useSuspensionKardex';
 import {
-  AlertTriangle,
-  ArrowLeft,
-  History,
-  RefreshCw,
-  Search,
-} from 'lucide-react';
-import type {
-  SuspensionHistoryEntryResponseDto,
-  SuspensionType,
-} from '../../domain/dto/suspension-process.dto';
-import { useSuspensionProcessContext } from '../context/SuspensionProcessContext';
-import { SuspensionKardexTimeline } from '../components/SuspensionKardexTimeline';
-import { extractSuspensionProcessErrorMessage } from '../../infrastructure/mappers/suspension-process-error.helper';
+  buildKardexEntryPreviewRequest,
+  useSuspensionDocumentPreview
+} from '../hooks/useSuspensionDocumentPreview';
+import { SuspensionKardexHeader } from '../components/SuspensionKardexHeader';
+import { SuspensionKardexFiltersBar } from '../components/SuspensionKardexFiltersBar';
+import { SuspensionKardexRow } from '../components/SuspensionKardexRow';
 import '../styles/SuspensionProcess.css';
+import '../styles/SuspensionKardexPage.css';
+import { EmptyState } from '@/shared/presentation/components/common/EmptyState';
 
+/**
+ * SuspensionKardexPage
+ *
+ * Orchestrator page for the Kardex Histórico de Suspensiones.
+ *
+ * Clean Architecture & SOLID:
+ * - SRP: Composes `PageLayout` (anchored `header` + `filters` + scrollable body),
+ *        `DataList` (server-side pagination, sort, filters, column modal), and
+ *        `DocumentPreviewModal` via dedicated hooks (`useSuspensionKardex` and
+ *        `useSuspensionDocumentPreview`).
+ * - OCP: Column metadata, filter catalogs, and sort rules live in declarative config.
+ * - DIP: Zero direct repository or HTTP dependencies.
+ */
 export const SuspensionKardexPage: React.FC = () => {
   const navigate = useNavigate();
-  const { getSuspensionHistoryUseCase } = useSuspensionProcessContext();
+  const {
+    entries,
+    total,
+    page,
+    pageSize,
+    isLoading,
+    error,
+    draftFilters,
+    hasCustomFilters,
+    sortConfig,
+    setConnectionFilterDraft,
+    setClientFilterDraft,
+    setTypeFilter,
+    applyFilters,
+    resetFilters,
+    refresh,
+    setPage,
+    toggleSort,
+    setSort
+  } = useSuspensionKardex();
 
-  const [connectionFilter, setConnectionFilter] = useState('');
-  const [clientFilter, setClientFilter] = useState('');
-  const [typeFilter, setTypeFilter] = useState<SuspensionType | ''>('');
-  const [entries, setEntries] = useState<SuspensionHistoryEntryResponseDto[]>(
-    [],
+  const documentPreview = useSuspensionDocumentPreview();
+  const { openPreview } = documentPreview;
+
+  const columns = useMemo(() => createSuspensionKardexColumns(), []);
+
+  const handleBack = useCallback(() => {
+    navigate('/suspension-process/list');
+  }, [navigate]);
+
+  const handlePreviewEntryDocument = useCallback(
+    (entry: SuspensionHistoryEntryResponseDto) => {
+      const request = buildKardexEntryPreviewRequest(entry);
+      if (!request) return;
+      void openPreview(request);
+    },
+    [openPreview]
   );
-  const [total, setTotal] = useState(0);
-  const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-
-  const loadKardex = useCallback(async () => {
-    setIsLoading(true);
-    setError(null);
-    try {
-      const res = await getSuspensionHistoryUseCase.execute({
-        connectionId: connectionFilter.trim() || undefined,
-        clientId: clientFilter.trim() || undefined,
-        suspensionType: typeFilter,
-        limit: 50,
-        offset: 0,
-      });
-      setEntries(res.items);
-      setTotal(res.total);
-    } catch (err: unknown) {
-      setError(
-        extractSuspensionProcessErrorMessage(
-          err,
-          'No se pudo cargar el Kardex de suspensiones.',
-        ),
-      );
-    } finally {
-      setIsLoading(false);
-    }
-  }, [
-    getSuspensionHistoryUseCase,
-    connectionFilter,
-    clientFilter,
-    typeFilter,
-  ]);
-
-  useEffect(() => {
-    void loadKardex();
-  }, [loadKardex]);
 
   return (
-    <PageLayout>
-      <div className="sp-page">
-        <header className="sp-header">
-          <div className="sp-header__left">
-            <Button
-              size="xs"
-              variant="dashed"
-              onClick={() => navigate('/suspension-process/list')}
-              leftIcon={<ArrowLeft size={14} />}
-            >
-              Volver
-            </Button>
-            <div className="sp-header__icon">
-              <History size={22} />
-            </div>
-            <div>
-              <h1 className="sp-header__title">
-                Kardex Histórico de Suspensiones ({total})
-              </h1>
-              <p className="sp-header__subtitle">
-                Auditoría de suspensiones temporales (SUSPENDIDA_VOLUNTARIA) y
-                definitivas (RETIRADA / CLAUSURADA) con respaldo digital
-              </p>
+    <PageLayout
+      className="sp-kardex-layout"
+      header={
+        <SuspensionKardexHeader
+          total={total}
+          isLoading={isLoading}
+          onBack={handleBack}
+          onRefresh={refresh}
+        />
+      }
+      filters={
+        <SuspensionKardexFiltersBar
+          filters={draftFilters}
+          hasCustomFilters={hasCustomFilters}
+          isLoading={isLoading}
+          onConnectionChange={setConnectionFilterDraft}
+          onClientChange={setClientFilterDraft}
+          onTypeChange={setTypeFilter}
+          onSubmit={applyFilters}
+          onReset={resetFilters}
+        />
+      }
+    >
+      <div className="sp-kardex-body">
+        {error && (
+          <div className="sp-alert sp-alert--danger" role="alert">
+            <div className="sp-alert__content">
+              <AlertTriangle size={16} />
+              <span>{error}</span>
             </div>
           </div>
-          <Button
-            size="xs"
-            variant="dashed"
-            onClick={() => void loadKardex()}
-            leftIcon={<RefreshCw size={14} />}
-          >
-            Actualizar
-          </Button>
-        </header>
+        )}
 
-        <section className="sp-card">
-          <div className="sp-card__body sp-stack">
-            <div className="sp-form-grid">
-              <Input
-                label="Código de Acometida"
-                size="small"
-                leftIcon={<Search size={14} />}
-                value={connectionFilter}
-                onChange={(e) => setConnectionFilter(e.target.value)}
-                placeholder="Ej. 14-293"
-              />
-              <Input
-                label="Cédula / RUC Titular"
-                size="small"
-                leftIcon={<Search size={14} />}
-                value={clientFilter}
-                onChange={(e) => setClientFilter(e.target.value)}
-                placeholder="Ej. 1001590650"
-              />
-              <div style={{ display: 'flex', alignItems: 'flex-end', gap: '0.45rem' }}>
-                {(['', 'TEMPORAL', 'DEFINITIVA'] as const).map((t) => (
-                  <button
-                    key={t || 'ALL'}
-                    type="button"
-                    className={`sp-tab ${typeFilter === t ? 'is-active' : ''}`}
-                    onClick={() => setTypeFilter(t)}
-                  >
-                    {t === ''
-                      ? 'Todas'
-                      : t === 'TEMPORAL'
-                        ? 'Temporales'
-                        : 'Definitivas'}
-                  </button>
-                ))}
-              </div>
+        <div className="sp-kardex-board">
+          {!isLoading && entries.length > 0 && (
+            <div className="sp-kardex-head" role="row">
+              <button
+                type="button"
+                className={`sp-kardex-head__btn ${sortConfig?.key === 'connectionId' ? 'is-sorted' : ''}`}
+                onClick={() => toggleSort('connectionId')}
+              >
+                <span>Acometida</span>
+                <ArrowUpDown size={11} />
+              </button>
+              <button
+                type="button"
+                className={`sp-kardex-head__btn ${sortConfig?.key === 'clientName' ? 'is-sorted' : ''}`}
+                onClick={() => toggleSort('clientName')}
+              >
+                <span>Titular</span>
+                <ArrowUpDown size={11} />
+              </button>
+              <button
+                type="button"
+                className={`sp-kardex-head__btn ${sortConfig?.key === 'suspensionType' ? 'is-sorted' : ''}`}
+                onClick={() => toggleSort('suspensionType')}
+              >
+                <span>Modalidad / Transición</span>
+                <ArrowUpDown size={11} />
+              </button>
+              <span>Motivo / Observaciones</span>
+              <button
+                type="button"
+                className={`sp-kardex-head__btn ${sortConfig?.key === 'effectiveDate' ? 'is-sorted' : ''}`}
+                onClick={() => toggleSort('effectiveDate')}
+              >
+                <span>Fecha / Origen</span>
+                <ArrowUpDown size={11} />
+              </button>
+              <span className="sp-kardex-head__action">Respaldo</span>
             </div>
+          )}
 
-            {isLoading ? (
-              <div className="sp-empty-box">
-                <CircularProgress />
-              </div>
-            ) : error ? (
-              <div className="sp-alert sp-alert--danger">
-                <div className="sp-alert__content">
-                  <AlertTriangle size={16} />
-                  <span>{error}</span>
-                </div>
-              </div>
-            ) : (
-              <SuspensionKardexTimeline entries={entries} />
+          <DataList<SuspensionHistoryEntryResponseDto>
+            data={isLoading ? [] : entries}
+            columns={columns}
+            isLoading={isLoading}
+            loadingState={<CircularProgress />}
+            emptyState={
+              <EmptyState
+                variant="info"
+                message="No existen suspensiones registradas en el Kardex para este criterio."
+                description="Realice una búsqueda por acometida o cliente para visualizar el Kardex de suspensiones."
+              />
+            }
+            gridClassName="sp-kardex-rows"
+            containerClassName="sp-kardex-datalist"
+            fullHeight={true}
+            pagination={true}
+            serverSidePagination={true}
+            totalRecords={total}
+            currentPage={page}
+            pageSize={pageSize}
+            onPageChange={setPage}
+            showRowsPerPage={false}
+            showColumnModal={true}
+            showFilters={true}
+            showTotalRecords={true}
+            sortConfig={sortConfig}
+            onSort={(key, direction) => setSort(String(key), direction)}
+            renderItem={(entry) => (
+              <SuspensionKardexRow
+                key={entry.historyId}
+                entry={entry}
+                onPreviewDocument={handlePreviewEntryDocument}
+                isLoadingDocument={
+                  documentPreview.isLoading &&
+                  documentPreview.activeDocumentId === entry.documentId
+                }
+              />
             )}
-          </div>
-        </section>
+          />
+        </div>
       </div>
+
+      <DocumentPreviewModal
+        isOpen={documentPreview.isOpen}
+        onClose={documentPreview.closePreview}
+        documentUrl={documentPreview.documentUrl}
+        title={documentPreview.title}
+        description={documentPreview.description}
+        fileName={documentPreview.fileName}
+        mimeType={documentPreview.mimeType}
+        isLoading={documentPreview.isLoading}
+        isDownloading={documentPreview.isDownloading}
+        loadingMessage="Cargando vista previa del documento..."
+        errorMessage={documentPreview.errorMessage}
+        onDownload={() => void documentPreview.downloadDocument()}
+        onOpenExternal={documentPreview.openInNewTab}
+      />
     </PageLayout>
   );
 };
