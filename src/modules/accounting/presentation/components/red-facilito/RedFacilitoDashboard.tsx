@@ -179,6 +179,7 @@ export const RedFacilitoDashboard: React.FC<RedFacilitoDashboardProps> = ({
         color: CHART_COLORS[4],
         fmt: (n: number) => CurrencyFormatter.format(n)
       },
+      /*
       {
         label: 'Detalle Valor',
         name: 'Detalle Valor',
@@ -186,6 +187,7 @@ export const RedFacilitoDashboard: React.FC<RedFacilitoDashboardProps> = ({
         color: CHART_COLORS[5],
         fmt: (n: number) => CurrencyFormatter.format(n)
       }
+      */
     ],
     [totals]
   );
