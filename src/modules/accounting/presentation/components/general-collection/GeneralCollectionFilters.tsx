@@ -137,7 +137,6 @@ export const GeneralCollectionFilters: React.FC<
             activeTab === 'general' ||
             activeTab === 'daily') && (
               <div className="filter-group filter-group--range">
-                <label className="filter-label">Rango de Fechas</label>
                 <div className="filter-input-wrapper">
                   <DateRangePicker
                     size="small"

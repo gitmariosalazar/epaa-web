@@ -1,5 +1,5 @@
 import React from 'react';
-import { DollarSign, Clock, CheckCircle } from 'lucide-react';
+import { DollarSign, Clock, CheckCircle, Landmark } from 'lucide-react';
 import './CustomIcons.css';
 import { FaFileAlt, FaFileInvoice, FaLaptopCode } from 'react-icons/fa';
 import { BiDollar } from 'react-icons/bi';
@@ -152,4 +152,17 @@ export const IconUnauthorized = ({ size = 18 }: { size?: number }) => (
     iconColorBorderHover="var(--error)"
   />
 );
+
+export const IconNetworkFacilito = ({ size = 18 }: { size?: number }) => (
+  <CustomIcon
+    size={size}
+    mainIcon={<Landmark size={size} strokeWidth={2} />}
+    secondaryIcon={<BiDollar size={size} strokeWidth={2} />}
+    iconColorSecondary="var(--success)"
+    iconColorSecondaryHover="var(--accent)"
+    iconColorBorder="var(--border-color)"
+    iconColorBorderHover="var(--accent)"
+  />
+);
+
 

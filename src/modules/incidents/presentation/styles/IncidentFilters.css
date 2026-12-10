@@ -50,12 +50,8 @@
   flex-wrap: wrap;
   justify-content: flex-start;
   align-items: flex-end;
-  gap: 16px;
-  padding: 0.75rem 1rem;
+  gap: 10px;
   background-color: var(--surface);
-  border: 1px solid var(--border-color);
-  border-radius: 0.5rem;
-  box-shadow: var(--shadow-sm);
   flex-shrink: 0;
   width: 100%;
 }

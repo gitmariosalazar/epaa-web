@@ -55,9 +55,6 @@ export const DailyCollectorDetailFilter: React.FC<
         {/* ── LEFT: date range + Fetch ── */}
         <div className="filter-section-left">
           <div className="filter-group filter-group--range">
-            <label className="filter-label">
-              {t('trashRateKPI.filters.dateRange', 'Rango de Fechas')}
-            </label>
             <div className="filter-input-wrapper">
               <DateRangePicker
                 size="small"

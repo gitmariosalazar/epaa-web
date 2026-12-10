@@ -36,9 +36,6 @@ export const CollectorPerformanceKPIFilter: React.FC<
       <div className="collector-performance-filter">
         <div className="filter-section-left">
           <div className="filter-group filter-group--range">
-            <label className="filter-label">
-              {t('trashRateKPI.filters.dateRange', 'Rango de Fechas')}
-            </label>
             <div className="filter-input-wrapper">
               <DateRangePicker
                 size="small"

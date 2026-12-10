@@ -136,9 +136,6 @@ export const TodosAuditFilters: React.FC<TodosAuditFiltersProps> = ({
       <div className="trash-report-filter-left">
         {/* Rango de fechas */}
         <div className="trash-report-filter-group-left">
-          <label className="trash-report-filter-label">
-            {t('trashRateReport.filters.dateRange', 'Rango de Fechas')}
-          </label>
           <div className="trash-report-filter-input-wrapper">
             <DateRangePicker
               size="small"

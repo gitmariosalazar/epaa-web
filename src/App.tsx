@@ -26,6 +26,7 @@ import { TrashRateReportProvider } from './modules/trash/presentation/context/Tr
 import { GetPropertyContextProvider } from '@/modules/properties/presentation/context/GetPropertiesContext';
 import { GeneralCollectionProvider } from '@/modules/accounting/presentation/context/general-collection/GeneralCollectionContext';
 import { AgreementsProvider } from '@/modules/accounting/presentation/context/agreements/AgreementsContext';
+import { RedFacilitoProvider } from '@/modules/accounting/presentation/context/red-facilito/RedFacilitoContext';
 import { ToastContainer } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
 import { VersionChecker } from '@/shared/presentation/components/VersionChecker/VersionChecker';
@@ -158,6 +159,11 @@ const PendingBillsPage = lazyNamed(
   () =>
     import('@/modules/accounting/presentation/pages/pending-bills/PendingBillsPage'),
   'PendingBillsPage'
+);
+const RedFacilitoPage = lazyNamed(
+  () =>
+    import('@/modules/accounting/presentation/pages/red-facilito/RedFacilitoPage'),
+  'RedFacilitoPage'
 );
 
 // Readings & Reading Routes Module
@@ -701,6 +707,14 @@ function App() {
                           <PaymentsProvider>
                             <PendingBillsPage />
                           </PaymentsProvider>
+                        }
+                      />
+                      <Route
+                        path="/accounting/red-facilito"
+                        element={
+                          <RedFacilitoProvider>
+                            <RedFacilitoPage />
+                          </RedFacilitoProvider>
                         }
                       />
                       <Route

@@ -80,9 +80,6 @@ export const IngresosAuditFilters: React.FC<IngresosAuditFiltersProps> = ({
       {/* ── LEFT: fecha + tipo + dateFilter + fetch ── */}
       <div className="trash-report-filter-left">
         <div className="trash-report-filter-group">
-          <label className="trash-report-filter-label">
-            {t('trashRateReport.filters.dateRange', 'Rango de Fechas')}
-          </label>
           <div className="trash-report-filter-input-wrapper">
             <DateRangePicker
               size="small"

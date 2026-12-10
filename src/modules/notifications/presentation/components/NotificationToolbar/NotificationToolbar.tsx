@@ -100,6 +100,7 @@ export const NotificationToolbar: React.FC<NotificationToolbarProps> = ({
             options={SORT_OPTIONS}
             aria-label="Ordenar notificaciones"
             className="notif-toolbar__select"
+            width={150}
           />
 
           {/* Filter button — shared Button with active indicator */}

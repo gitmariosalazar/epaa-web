@@ -121,9 +121,6 @@ export const PaymentFilters: React.FC<PaymentFiltersProps> = ({
         {/* Date range inputs (range tab only) */}
         {activeTab === 'range' && (
           <div className="filter-group filter-group--range">
-            <label className="filter-label">
-              {t('trashRateKPI.filters.dateRange', 'Rango de Fechas')}
-            </label>
             <div className="filter-input-wrapper">
               <DateRangePicker
                 size="small"

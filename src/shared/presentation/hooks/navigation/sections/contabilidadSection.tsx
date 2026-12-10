@@ -2,6 +2,7 @@ import { BarChart3 } from 'lucide-react';
 import {
   IconAccounting,
   IconIncomes,
+  IconNetworkFacilito,
   IconOverduePayments,
   IconPayments,
   IconPendingBills
@@ -46,6 +47,11 @@ export const getContabilidadSection = (): NavSection => ({
           label: 'Consulta de Comprobantes',
           to: '/accounting/payment-receipts'
         },
+        {
+          icon: <IconNetworkFacilito size={18} />,
+          label: 'Red Facilito',
+          to: '/accounting/red-facilito'
+        }
       ]
     }
   ]

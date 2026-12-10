@@ -13,12 +13,12 @@ const PENDIENTES_AUDIT_TYPES: {
   value: AuditAccountingSubTab;
   label: string;
 }[] = [
-  {
-    value: 'Pendientes (Cartera Corriente)',
-    label: 'Cartera Corriente (Todos)'
-  },
-  { value: 'En Mora (Cartera Vencida)', label: 'En Mora (Cartera Vencida)' }
-];
+    {
+      value: 'Pendientes (Cartera Corriente)',
+      label: 'Cartera Corriente (Todos)'
+    },
+    { value: 'En Mora (Cartera Vencida)', label: 'En Mora (Cartera Vencida)' }
+  ];
 
 // ── Props ─────────────────────────────────────────────────────────────────────
 export interface PendientesAuditFiltersProps {
@@ -72,9 +72,6 @@ export const PendientesAuditFilters: React.FC<PendientesAuditFiltersProps> = ({
       {/* ── LEFT: fecha + tipo de pendientes + fetch ── */}
       <div className="trash-report-filter-left">
         <div className="trash-report-filter-group">
-          <label className="trash-report-filter-label">
-            {t('trashRateReport.filters.dateRange', 'Rango de Fechas')}
-          </label>
           <div className="trash-report-filter-input-wrapper">
             <DateRangePicker
               size="small"

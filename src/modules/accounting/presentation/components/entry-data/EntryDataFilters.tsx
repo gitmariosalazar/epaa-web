@@ -130,9 +130,6 @@ export const EntryDataFilters: React.FC<EntryDataFiltersProps> = ({
       {/* ── LEFT: Primary Inputs & Actions ── */}
       <div className="filter-section-left">
         <div className="filter-group filter-group--range">
-          <label className="filter-label">
-            {t('trashRateKPI.filters.dateRange', 'Rango de Fechas')}
-          </label>
           <div className="filter-input-wrapper">
             <DateRangePicker
               size="small"

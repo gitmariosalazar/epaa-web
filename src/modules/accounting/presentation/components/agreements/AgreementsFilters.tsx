@@ -142,7 +142,6 @@ export const AgreementsFilters: React.FC<AgreementsFiltersProps> = ({
           activeTab === 'payment-methods' ||
           activeTab === 'citizen-summary') && (
             <div className="filter-group filter-group--range">
-              <label className="filter-label">Rango de Fechas</label>
               <div className="filter-input-wrapper">
                 <DateRangePicker
                   size="small"

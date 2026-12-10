@@ -34,9 +34,6 @@ export const TopDebtorsFilters: React.FC<TopDebtorsFiltersProps> = ({
     <div className="trash-report-filters">
       <div className="trash-report-filter-left">
         <div className="trash-report-filter-group">
-          <label className="trash-report-filter-label">
-            {t('trashRateReport.filters.dateRange', 'Rango de Fechas')}
-          </label>
           <div className="trash-report-filter-input-wrapper">
             <DateRangePicker
               size="small"

@@ -6,7 +6,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0 1rem 0 0;          /* tabs have their own left padding */
+  padding: 0 1rem 0 0; /* tabs have their own left padding */
   background: var(--surface);
   border-bottom: 1px solid var(--border-color);
   gap: 1rem;
@@ -16,7 +16,7 @@
 
 /* Override shared Tabs inside toolbar so they sit flush */
 .notif-toolbar__shared-tabs .tabs__list {
-  border-bottom: none !important;  /* toolbar already has border-bottom */
+  border-bottom: none !important; /* toolbar already has border-bottom */
   gap: 0;
 }
 
@@ -30,8 +30,10 @@
 .notif-toolbar__actions {
   display: flex;
   align-items: center;
+  justify-content: end;
   gap: 0.5rem;
   flex-shrink: 0;
+  width: 30%;
 }
 
 /* Make the Select fit the toolbar height nicely */
