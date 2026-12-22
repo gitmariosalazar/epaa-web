@@ -31,6 +31,14 @@ export const mapRequisitoIdToDbId = (id: string, tramite?: Tramite): string => {
   return '1';
 };
 
+export const resolveRequisitoDescription = (
+  requisitoId: string,
+  tramite?: Tramite
+): string => {
+  const req = tramite?.requisitos.find((r) => r.id === requisitoId);
+  return req?.descripcion?.trim() ?? '';
+};
+
 export const buildSolicitudFormData = ({
   form,
   tramite,
@@ -89,12 +97,18 @@ export const buildSolicitudFormData = ({
   formData.append('additionalInfo', JSON.stringify(additionalInfo));
 
   const docTypeIds: string[] = [];
+  const docDescriptions: string[] = [];
   Object.values(documentos).forEach((doc) => {
     const dbId = mapRequisitoIdToDbId(doc.requisitoId, tramite);
+    const description = resolveRequisitoDescription(doc.requisitoId, tramite);
     docTypeIds.push(dbId);
+    docDescriptions.push(description);
     formData.append('files', doc.file);
   });
   formData.append('documentTypeIds', docTypeIds.join(','));
+  if (docDescriptions.some((d) => d.length > 0)) {
+    formData.append('documentDescriptions', JSON.stringify(docDescriptions));
+  }
 
   return formData;
 };

@@ -12,6 +12,8 @@
   pointer-events: none !important;
   z-index: 999998;
   display: block;
+  contain: strict;
+  will-change: transform;
 }
 
 /* ── Banner Festivo Superior ────────────────────────────────────────────── */
@@ -29,12 +31,11 @@
     #991b1b 75%,
     #065f46 100%
   );
-  background-size: 200% 200%;
-  animation: festive-gradient-shift 8s ease infinite;
   color: #ffffff;
   padding: 0.5rem 1rem;
   box-shadow: 0 4px 14px rgba(0, 0, 0, 0.18);
   font-family: var(--font-sans, 'Inter', system-ui, sans-serif);
+  contain: layout style paint;
 }
 
 @keyframes festive-gradient-shift {
@@ -131,27 +132,9 @@
 .seasonal-banner-title-text {
   position: relative;
   display: inline-block;
-  background: linear-gradient(
-    110deg,
-    #ffffff 0%,
-    #ffffff 22%,
-    #fef08a 38%,
-    #ffffff 48%,
-    #fde047 54%,
-    #ffffff 68%,
-    #ffffff 100%
-  );
-  background-size: 240% 100%;
-  -webkit-background-clip: text;
-  background-clip: text;
-  -webkit-text-fill-color: transparent;
   color: #ffffff;
-  animation: festive-text-shimmer 5s cubic-bezier(0.4, 0, 0.2, 1) infinite,
-             festive-title-reveal 0.8s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-  filter: drop-shadow(0 0 8px rgba(254, 240, 138, 0.35))
-          drop-shadow(0 1px 2px rgba(0, 0, 0, 0.45));
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
-  transition: filter 0.3s ease;
+  animation: festive-title-reveal 0.8s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
 }
 
 .seasonal-banner-subtitle {
@@ -179,22 +162,8 @@
 .seasonal-banner-subtitle-text {
   position: relative;
   display: inline-block;
-  background: linear-gradient(
-    110deg,
-    rgba(255, 255, 255, 0.9) 0%,
-    rgba(255, 255, 255, 0.9) 28%,
-    #ffffff 44%,
-    #fef9c3 52%,
-    rgba(255, 255, 255, 0.9) 66%,
-    rgba(255, 255, 255, 0.9) 100%
-  );
-  background-size: 240% 100%;
-  -webkit-background-clip: text;
-  background-clip: text;
-  -webkit-text-fill-color: transparent;
-  color: rgba(255, 255, 255, 0.9);
-  animation: festive-subtext-shimmer 5s cubic-bezier(0.4, 0, 0.2, 1) infinite 0.8s;
-  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.35));
+  color: rgba(255, 255, 255, 0.92);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
 }
 
 /* Subtle festive hover interaction */
@@ -265,22 +234,18 @@
   0%, 100% {
     transform: scale(0.9) rotate(0deg);
     opacity: 0.85;
-    filter: drop-shadow(0 0 4px rgba(253, 224, 71, 0.5));
   }
   25% {
     transform: scale(1.18) rotate(14deg);
     opacity: 1;
-    filter: drop-shadow(0 0 10px rgba(254, 240, 138, 0.95));
   }
   50% {
     transform: scale(0.95) rotate(-6deg);
     opacity: 0.9;
-    filter: drop-shadow(0 0 5px rgba(253, 224, 71, 0.6));
   }
   75% {
     transform: scale(1.12) rotate(8deg);
     opacity: 1;
-    filter: drop-shadow(0 0 9px rgba(254, 240, 138, 0.9));
   }
 }
 
@@ -292,7 +257,6 @@
   50% {
     transform: scale(1.25) rotate(45deg);
     opacity: 1;
-    filter: drop-shadow(0 0 7px rgba(254, 240, 138, 0.9));
   }
 }
 

@@ -33,13 +33,26 @@ import '../styles/SolicitudNuevaPage.css';
 import { useAuth } from '@/shared/presentation/context/AuthContext';
 import { DocumentsStep } from './solicitud-nueva/DocumentsStep';
 import { PersonalDataStep } from './solicitud-nueva/PersonalDataStep';
+import { OfficialSolicitudStep } from './solicitud-nueva/OfficialSolicitudStep';
 import { SolicitudSuccess } from './solicitud-nueva/SolicitudSuccess';
 import { StepIndicator } from './solicitud-nueva/StepIndicator';
 import { SummaryStep } from './solicitud-nueva/SummaryStep';
 import { DEFAULT_TRAMITE_ID, INITIAL_FORM, STEPS } from './solicitud-nueva/constants';
-import { mapRequisitoIdToDbId } from './solicitud-nueva/helpers';
+import {
+  mapRequisitoIdToDbId,
+  resolveRequisitoDescription
+} from './solicitud-nueva/helpers';
 import type { SolicitudForm } from './solicitud-nueva/types';
 import { useSolicitudFormSetup } from './solicitud-nueva/useSolicitudFormSetup';
+import {
+  OFFICIAL_SOLICITUD_DOCUMENT_DESCRIPTION,
+  OFFICIAL_SOLICITUD_DOCUMENT_TYPE_ID,
+  type OfficialSolicitudFormDraft
+} from '../../domain/models/OfficialSolicitudForm';
+import {
+  buildOfficialSolicitudMetadata,
+  createInitialOfficialSolicitudDraft
+} from '../../domain/policies/OfficialSolicitudFormPolicy';
 import { Modal } from '@/shared/presentation/components/Modal/Modal';
 import { ValidateSolicitudStepUseCase } from '../../application/usecases/ValidateSolicitudStepUseCase';
 import { SubmitWithDocumentsUseCase } from '../../application/usecases/SubmitWithDocumentsUseCase';
@@ -62,6 +75,12 @@ export const SolicitudNuevaPage: React.FC = () => {
 
   const [step, setStep] = useState(1);
   const [form, setForm] = useState<SolicitudForm>(INITIAL_FORM);
+  const [officialSolicitudDraft, setOfficialSolicitudDraft] =
+    useState<OfficialSolicitudFormDraft>(() =>
+      createInitialOfficialSolicitudDraft(undefined, null)
+    );
+  const [hasCustomizedOfficialDraft, setHasCustomizedOfficialDraft] =
+    useState(false);
   const [documentos, setDocumentos] = useState<DocumentosMap>({});
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -84,16 +103,42 @@ export const SolicitudNuevaPage: React.FC = () => {
   }, []);
 
   const handleNextStep = useCallback(() => {
-    const res = validateStepUseCase.execute(step, form, tramite, documentos);
+    const res = validateStepUseCase.execute(
+      step,
+      form,
+      tramite,
+      documentos,
+      officialSolicitudDraft
+    );
     if (!res.valid) {
       setErrors(res.errors);
       setIsModalOpen(true);
       return;
     }
+
+    if (step === 1 && !hasCustomizedOfficialDraft) {
+      setOfficialSolicitudDraft(
+        createInitialOfficialSolicitudDraft(
+          typeof form.detalles?.tipo_acometida === 'string'
+            ? form.detalles.tipo_acometida
+            : undefined,
+          tramite
+        )
+      );
+    }
+
     setErrors({});
     setIsModalOpen(false);
     setStep((s) => s + 1);
-  }, [step, form, tramite, documentos, validateStepUseCase]);
+  }, [
+    step,
+    form,
+    tramite,
+    documentos,
+    officialSolicitudDraft,
+    hasCustomizedOfficialDraft,
+    validateStepUseCase
+  ]);
 
   // DIP: handlers only use DocumentoAdjunto domain type
   const handleAttach = useCallback((requisitoId: string, file: File) => {
@@ -126,16 +171,36 @@ export const SolicitudNuevaPage: React.FC = () => {
     if (!tramite) return;
     setIsSubmitting(true);
     try {
-      const documentsPayload: SubmitDocumentItem[] = Object.values(documentos).map((doc) => {
+      const documentsPayload: SubmitDocumentItem[] = [];
+
+      if (officialSolicitudDraft.signedPdfFile) {
+        documentsPayload.push({
+          documentTypeId: OFFICIAL_SOLICITUD_DOCUMENT_TYPE_ID,
+          fileUrl: '',
+          originalName: officialSolicitudDraft.signedPdfFile.name,
+          mimeType:
+            officialSolicitudDraft.signedPdfFile.type || 'application/pdf',
+          sizeInBytes: officialSolicitudDraft.signedPdfFile.size,
+          descriptionAdditional: OFFICIAL_SOLICITUD_DOCUMENT_DESCRIPTION,
+          file: officialSolicitudDraft.signedPdfFile
+        });
+      }
+
+      Object.values(documentos).forEach((doc) => {
         const dbId = mapRequisitoIdToDbId(doc.requisitoId, tramite);
-        return {
+        const descriptionAdditional = resolveRequisitoDescription(
+          doc.requisitoId,
+          tramite
+        );
+        documentsPayload.push({
           documentTypeId: dbId,
           fileUrl: '',
           originalName: doc.file.name,
           mimeType: doc.file.type,
           sizeInBytes: doc.file.size,
+          descriptionAdditional,
           file: doc.file
-        };
+        });
       });
 
       const selectedConnectionType = form.detalles?.tipo_acometida;
@@ -165,7 +230,8 @@ export const SolicitudNuevaPage: React.FC = () => {
         telefono: form.telefono,
         referencia: form.detalles?.referencia || '',
         diametro_solicitado: form.detalles?.diametro_solicitado || '',
-        observaciones: form.detalles?.observaciones || ''
+        observaciones: form.detalles?.observaciones || '',
+        solicitud_oficial: buildOfficialSolicitudMetadata(officialSolicitudDraft)
       };
 
       const requestDto: SubmitWithDocumentsRequest = {
@@ -176,8 +242,8 @@ export const SolicitudNuevaPage: React.FC = () => {
         propertyUse: propertyUseVal,
         address: fullAddress,
         cadastralKey: form.detalles?.clave_catastral || '',
-        longitude: null,
-        latitude: null,
+        longitude: officialSolicitudDraft.coordinates?.lng ?? null,
+        latitude: officialSolicitudDraft.coordinates?.lat ?? null,
         additionalInfo,
         documents: documentsPayload
       };
@@ -241,6 +307,10 @@ export const SolicitudNuevaPage: React.FC = () => {
           setSubmitted(false);
           setStep(1);
           setForm(INITIAL_FORM);
+          setOfficialSolicitudDraft(
+            createInitialOfficialSolicitudDraft(undefined, tramite)
+          );
+          setHasCustomizedOfficialDraft(false);
           setDocumentos({});
           setRequestNumber(null);
           setCreatedSolicitudId(null);
@@ -289,7 +359,7 @@ export const SolicitudNuevaPage: React.FC = () => {
               </Button>
             )}
             <div style={{ flex: 1 }} />
-            {step < 3 ? (
+            {step < 4 ? (
               <Button
                 id="btn-next-step"
                 variant="dashed"
@@ -340,7 +410,21 @@ export const SolicitudNuevaPage: React.FC = () => {
               />
             )}
 
-            {step === 2 && tramite && (
+            {step === 2 && (
+              <OfficialSolicitudStep
+                form={form}
+                draft={officialSolicitudDraft}
+                onChange={(nextDraft) => {
+                  setHasCustomizedOfficialDraft(true);
+                  setOfficialSolicitudDraft(nextDraft);
+                  setErrors({});
+                  setIsModalOpen(false);
+                }}
+                errors={errors}
+              />
+            )}
+
+            {step === 3 && tramite && (
               <DocumentsStep
                 tramite={tramite}
                 documentos={documentos}
@@ -349,11 +433,12 @@ export const SolicitudNuevaPage: React.FC = () => {
               />
             )}
 
-            {step === 3 && (
+            {step === 4 && (
               <SummaryStep
                 form={form}
                 tramite={tramite ?? undefined}
                 documentos={documentos}
+                officialSolicitudDraft={officialSolicitudDraft}
                 allDocsReady={allDocsReady}
                 docsSubidos={docsSubidos}
                 docsTotal={docsTotal}

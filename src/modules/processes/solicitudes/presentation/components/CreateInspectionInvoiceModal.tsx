@@ -1,17 +1,28 @@
-import React, { useState, useEffect } from 'react';
-import { useAuth } from '@/shared/presentation/context/AuthContext';
-import { CreateInspectionInvoiceUseCase } from '../../application/usecases/CreateInspectionInvoiceUseCase';
-import { SolicitudRepositoryImpl } from '../../infrastructure/repositories/SolicitudRepositoryImpl';
-import { MessageToastCustom } from '@/shared/presentation/components/toast/CustomMessageToast';
-import { X, FileText, Calendar, CreditCard, DollarSign, Loader2 } from 'lucide-react';
-import '../styles/CreateInspectionInvoiceModal.css';
-import { Button } from '@/shared/presentation/components/Button/Button';
-import { DatePicker } from '@/shared/presentation/components/DatePicker/DatePicker';
-import { Input } from '@/shared/presentation/components/Input/Input';
+import React from 'react';
+import {
+  Building2,
+  Calendar,
+  FileText,
+  Hash,
+  Loader2,
+  MapPin,
+  Receipt,
+  Sparkles,
+  User,
+  X
+} from 'lucide-react';
 import { FaFileInvoice } from 'react-icons/fa';
 import { Alert } from '@/shared/presentation/components/Alert';
+import { Button } from '@/shared/presentation/components/Button/Button';
+import { DatePicker } from '@/shared/presentation/components/DatePicker/DatePicker';
+import { useAuth } from '@/shared/presentation/context/AuthContext';
+import { useCreateInspectionInvoice } from '../hooks/useCreateInspectionInvoice';
+import { InspectionInvoiceIssuedView } from './inspection-invoice/InspectionInvoiceIssuedView';
+import { InvoiceLinesTable } from './inspection-invoice/InvoiceLinesTable';
+import { InvoiceTotalsSummary } from './inspection-invoice/InvoiceTotalsSummary';
+import '../styles/CreateInspectionInvoiceModal.css';
 
-interface CreateInspectionInvoiceModalProps {
+export interface CreateInspectionInvoiceModalProps {
   isOpen: boolean;
   onClose: () => void;
   solicitudId: string;
@@ -23,222 +34,281 @@ export const CreateInspectionInvoiceModal: React.FC<
   CreateInspectionInvoiceModalProps
 > = ({ isOpen, onClose, solicitudId, solicitudNumero, onSuccess }) => {
   const { user } = useAuth();
-  const [invoiceNumber, setInvoiceNumber] = useState('');
-  const [amount, setAmount] = useState(25.00);
-  const [expirationDate, setExpirationDate] = useState('');
-  const [isSaving, setIsSaving] = useState(false);
 
-  const useCase = React.useMemo(
-    () => new CreateInspectionInvoiceUseCase(new SolicitudRepositoryImpl()),
-    []
-  );
+  const {
+    catalogs,
+    clientSnapshot,
+    isLoadingMetadata,
+    totals,
+    expirationDate,
+    description,
+    isSaving,
+    issuedResult,
+    estimatedSeriesLabel,
+    canSubmit,
+    setExpirationDate,
+    setDescription,
+    addLine,
+    removeLine,
+    updateLine,
+    applyConceptToLine,
+    submitInvoice
+  } = useCreateInspectionInvoice({
+    isOpen,
+    solicitudId,
+    solicitudNumero,
+    collectorId: user?.userId,
+    onSuccess
+  });
 
-  // Set default expiration date (15 days from today) on open
-  useEffect(() => {
-    if (isOpen) {
-      setInvoiceNumber('');
-      setAmount(25.00);
-      const today = new Date();
-      today.setDate(today.getDate() + 15);
-      const year = today.getFullYear();
-      const month = String(today.getMonth() + 1).padStart(2, '0');
-      const day = String(today.getDate()).padStart(2, '0');
-      setExpirationDate(`${year}-${month}-${day}`);
-    }
-  }, [isOpen]);
+  if (!isOpen) {
+    return null;
+  }
 
-  if (!isOpen) return null;
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!invoiceNumber.trim()) {
-      MessageToastCustom('error', 'Error', 'El número de factura es requerido.');
-      return;
-    }
-    if (!expirationDate) {
-      MessageToastCustom('error', 'Error', 'La fecha de vencimiento es requerida.');
-      return;
-    }
-
-    setIsSaving(true);
-    try {
-      // Expiration date formatted as date-time for backend (UTC)
-      const dateObj = new Date(expirationDate);
-      dateObj.setHours(23, 59, 59, 999);
-
-      await useCase.execute({
-        requestId: solicitudId,
-        invoiceNumber: invoiceNumber.trim(),
-        conceptId: 1, // Inspección técnica — Nueva acometida
-        amount,
-        expirationDate: dateObj.toISOString(),
-        collectorId: user?.userId
-      });
-
-      MessageToastCustom(
-        'success',
-        'Factura Generada',
-        `La factura ${invoiceNumber} se generó correctamente.`
-      );
-      onSuccess();
-      onClose();
-    } catch (err: any) {
-      console.error('Error generating inspection invoice:', err);
-      MessageToastCustom(
-        'error',
-        'Error',
-        err.message || 'No se pudo generar la factura de inspección.'
-      );
-    } finally {
-      setIsSaving(false);
-    }
+  const handleSubmit = (event: React.FormEvent): void => {
+    event.preventDefault();
+    void submitInvoice();
   };
 
   return (
     <div
       className="invoice-modal__overlay"
-      onClick={(e) => e.target === e.currentTarget && onClose()}
+      onClick={(event) => {
+        if (event.target === event.currentTarget && !isSaving) {
+          onClose();
+        }
+      }}
       role="dialog"
       aria-modal="true"
-      aria-label="Generar Factura de Inspección"
+      aria-label="Emitir Factura de Inspección Técnica"
     >
-      <div className="invoice-modal__panel">
-        {/* Header */}
-        <div className="invoice-modal__header">
+      <div className="invoice-modal__panel invoice-modal__panel--pro">
+        {/* Institutional Header */}
+        <div className="invoice-modal__header invoice-modal__header--pro">
           <div className="invoice-modal__header-left">
-            <CreditCard size={18} style={{ color: 'var(--accent)' }} />
+            <div className="inv-sheet__brand-icon">
+              <Receipt size={20} />
+            </div>
             <div>
-              <span className="invoice-modal__title">Generar Factura de Inspección</span>
-              <span className="invoice-modal__subtitle">Solicitud N°: <strong>{solicitudNumero}</strong></span>
+              <span className="invoice-modal__title">
+                Factura de Inspección Técnica
+              </span>
+              <span className="invoice-modal__subtitle">
+                EPAA-AA · Comprobante Electrónico SRI · Solicitud{' '}
+                <strong>{solicitudNumero}</strong>
+              </span>
             </div>
           </div>
-          <Button
-            onClick={onClose}
-            aria-label="Cerrar"
-            circle
-            size='xs'
-            color='error'
-          >
-            <X size={18} />
-          </Button>
-        </div>
 
-        {/* Form Body */}
-        <form onSubmit={handleSubmit} className="invoice-modal__form">
-          <div className="invoice-modal__body">
-
-            {/* Info Concept (Read only) */}
-            <div className="invoice-modal__field">
-              <label className="invoice-modal__label">Concepto de Facturación</label>
-              <div className="invoice-modal__read-only">
-                <FileText size={14} className="invoice-modal__field-icon" />
-                <span>Inspección técnica — Nueva acometida (Concepto N° 1)</span>
+          <div className="invoice-modal__header-right">
+            {!issuedResult && (
+              <div className="inv-sheet__auto-seq-badge">
+                <Sparkles size={13} />
+                <span>Secuencial SRI automático</span>
               </div>
-            </div>
-
-            {/* Invoice Number */}
-            <div className="invoice-modal__field">
-              <label htmlFor="invoiceNumber" className="invoice-modal__label invoice-modal__label--required">
-                Número de Factura
-              </label>
-              <div className="invoice-modal__input-wrap">
-                <CreditCard size={14} className="invoice-modal__field-icon" />
-                <Input
-                  type="text"
-                  id="invoiceNumber"
-                  placeholder="Ej: 001-002-00000342"
-                  value={invoiceNumber}
-                  onChange={(e) => setInvoiceNumber(e.target.value)}
-                  disabled={isSaving}
-                  required
-                  autoFocus
-                  size='small'
-                />
-              </div>
-            </div>
-
-            {/* Grid for Amount and Date */}
-            <div className="invoice-modal__row">
-              {/* Amount */}
-              <div className="invoice-modal__field">
-                <label htmlFor="amount" className="invoice-modal__label invoice-modal__label--required">
-                  Monto ($)
-                </label>
-                <div className="invoice-modal__input-wrap">
-                  <DollarSign size={14} className="invoice-modal__field-icon" />
-                  <Input
-                    type="number"
-                    id="amount"
-                    step="0.01"
-                    min="0.01"
-                    size='small'
-                    value={amount}
-                    onChange={(e) => setAmount(parseFloat(e.target.value) || 0)}
-                    disabled={isSaving}
-                    required
-                  />
-                </div>
-              </div>
-
-              {/* Expiration Date */}
-              <div className="invoice-modal__field">
-                <label htmlFor="expirationDate" className="invoice-modal__label invoice-modal__label--required">
-                  Fecha de Vencimiento
-                </label>
-                <div className="invoice-modal__input-wrap">
-                  <Calendar size={14} className="invoice-modal__field-icon" />
-                  <DatePicker
-                    value={expirationDate}
-                    onChange={(dateStr) => setExpirationDate(dateStr)}
-                    disabled={isSaving}
-                    size='small'
-                  />
-                </div>
-              </div>
-            </div>
-
-            {/* Alert info */}
-            <div className="">
-              <Alert message='* Al generar la factura, se notificará automáticamente al cliente y el estado del expediente pasará a **Factura Emitida**.'
-                dismissible={false}
-                type='warning'
-                size='xsmall'
-              />
-            </div>
-
-          </div>
-
-          {/* Footer actions */}
-          <div className="invoice-modal__footer">
+            )}
             <Button
               type="button"
               onClick={onClose}
               disabled={isSaving}
-              color='error'
-              variant='dashed'
-              leftIcon={<X size={15} />}
-              size='xs'
+              aria-label="Cerrar"
+              circle
+              size="xs"
+              color="error"
             >
-              Cancelar
-            </Button>
-            <Button
-              type="submit"
-              disabled={isSaving || !invoiceNumber.trim()}
-              color='success'
-              leftIcon={<FaFileInvoice size={15} />}
-              size='xs'
-            >
-              {isSaving ? (
-                <div className="invoice-modal__spinner-wrap">
-                  <Loader2 className="invoice-modal__spinner" size={15} />
-                  <span>Generando...</span>
-                </div>
-              ) : (
-                <span>Generar Factura</span>
-              )}
+              <X size={16} />
             </Button>
           </div>
-        </form>
+        </div>
+
+        {/* Post-issue Confirmation Sheet */}
+        {issuedResult ? (
+          <InspectionInvoiceIssuedView
+            issuedResult={issuedResult}
+            solicitudNumero={solicitudNumero}
+            clientSnapshot={clientSnapshot}
+            totals={totals}
+            onClose={onClose}
+          />
+        ) : (
+          <form onSubmit={handleSubmit} className="invoice-modal__form">
+            <div className="invoice-modal__body invoice-modal__body--pro">
+              {isLoadingMetadata ? (
+                <div className="inv-sheet__loading">
+                  <Loader2 className="invoice-modal__spinner" size={20} />
+                  <span>
+                    Cargando datos fiscales del cliente y catálogos SRI...
+                  </span>
+                </div>
+              ) : (
+                <>
+                  {/* Invoice Document Top Metadata: Client + Fiscal Series */}
+                  <div className="inv-sheet__meta-grid">
+                    {/* Recipient Card */}
+                    <div className="inv-sheet__card">
+                      <div className="inv-sheet__card-head">
+                        <User size={14} />
+                        <span>Datos del Contribuyente / Cliente</span>
+                      </div>
+                      <div className="inv-sheet__kv-list">
+                        <div className="inv-sheet__kv">
+                          <span className="inv-sheet__k">Razón Social / Nombre</span>
+                          <strong className="inv-sheet__v">
+                            {clientSnapshot?.displayName ?? 'Cargado desde solicitud'}
+                          </strong>
+                        </div>
+                        <div className="inv-sheet__kv-inline">
+                          <div className="inv-sheet__kv">
+                            <span className="inv-sheet__k">Identificación</span>
+                            <span className="inv-sheet__v">
+                              {clientSnapshot?.identification ?? '—'}
+                            </span>
+                          </div>
+                          <div className="inv-sheet__kv">
+                            <span className="inv-sheet__k">Clave Catastral</span>
+                            <span className="inv-sheet__v">
+                              {clientSnapshot?.cadastralKey ?? 'No registrada'}
+                            </span>
+                          </div>
+                        </div>
+                        <div className="inv-sheet__kv">
+                          <span className="inv-sheet__k">
+                            <MapPin size={11} /> Dirección
+                          </span>
+                          <span className="inv-sheet__v">
+                            {clientSnapshot?.address ?? 'Dirección de la solicitud'}
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Emission Card */}
+                    <div className="inv-sheet__card inv-sheet__card--emission">
+                      <div className="inv-sheet__card-head">
+                        <Building2 size={14} />
+                        <span>Información de Emisión SRI</span>
+                      </div>
+                      <div className="inv-sheet__kv-list">
+                        <div className="inv-sheet__kv">
+                          <span className="inv-sheet__k">
+                            <Hash size={11} /> Número de Factura
+                          </span>
+                          <div className="inv-sheet__seq-pill">
+                            <span>Asignación automática al emitir</span>
+                            <small>{estimatedSeriesLabel}</small>
+                          </div>
+                        </div>
+
+                        <div className="inv-sheet__kv-inline">
+                          <div className="inv-sheet__kv">
+                            <span className="inv-sheet__k">Tipo Factura</span>
+                            <span className="inv-sheet__v">INSPECCIÓN TÉCNICA</span>
+                          </div>
+                          <div className="inv-sheet__kv">
+                            <span className="inv-sheet__k">Acometida</span>
+                            <span className="inv-sheet__v">
+                              {clientSnapshot?.connectionType ?? 'AGUA_POTABLE'}
+                            </span>
+                          </div>
+                        </div>
+
+                        <div className="invoice-modal__field invoice-modal__field--compact">
+                          <label
+                            htmlFor="expirationDate"
+                            className="invoice-modal__label invoice-modal__label--required"
+                          >
+                            <Calendar size={12} /> Fecha de Vencimiento
+                          </label>
+                          <DatePicker
+                            value={expirationDate}
+                            onChange={(dateStr) => setExpirationDate(dateStr)}
+                            disabled={isSaving}
+                            size="small"
+                          />
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Invoice Line Items Table */}
+                  <InvoiceLinesTable
+                    computedLines={totals.computedLines}
+                    concepts={catalogs.concepts}
+                    taxes={catalogs.taxes}
+                    disabled={isSaving}
+                    onAddLine={addLine}
+                    onRemoveLine={removeLine}
+                    onUpdateLine={updateLine}
+                    onSelectConcept={applyConceptToLine}
+                  />
+
+                  {/* Bottom Split: Description & Alerts | Totals Card */}
+                  <div className="inv-sheet__bottom-grid">
+                    <div className="inv-sheet__notes-col">
+                      <div className="invoice-modal__field">
+                        <label
+                          htmlFor="invoiceDescription"
+                          className="invoice-modal__label"
+                        >
+                          <FileText size={12} /> Glosa / Observación de Factura
+                        </label>
+                        <textarea
+                          id="invoiceDescription"
+                          className="inv-sheet__textarea"
+                          rows={3}
+                          value={description}
+                          onChange={(e) => setDescription(e.target.value)}
+                          placeholder="Detalle general que constará en la cabecera de la factura..."
+                          disabled={isSaving}
+                        />
+                      </div>
+
+                      <Alert
+                        message="Al emitir la factura se asignará automáticamente el secuencial SRI oficial, se registrará en el módulo de Facturación y se notificará al cliente para su pago."
+                        dismissible={false}
+                        type="info"
+                        size="xsmall"
+                      />
+                    </div>
+
+                    <InvoiceTotalsSummary totals={totals} />
+                  </div>
+                </>
+              )}
+            </div>
+
+            {/* Footer Actions */}
+            <div className="invoice-modal__footer">
+              <Button
+                type="button"
+                onClick={onClose}
+                disabled={isSaving}
+                color="error"
+                variant="dashed"
+                leftIcon={<X size={15} />}
+                size="xs"
+              >
+                Cancelar
+              </Button>
+              <Button
+                type="submit"
+                disabled={!canSubmit}
+                color="success"
+                leftIcon={!isSaving ? <FaFileInvoice size={15} /> : undefined}
+                size="xs"
+              >
+                {isSaving ? (
+                  <div className="invoice-modal__spinner-wrap">
+                    <Loader2 className="invoice-modal__spinner" size={15} />
+                    <span>Emitiendo Factura SRI...</span>
+                  </div>
+                ) : (
+                  <span>Emitir Factura Oficial</span>
+                )}
+              </Button>
+            </div>
+          </form>
+        )}
       </div>
     </div>
   );

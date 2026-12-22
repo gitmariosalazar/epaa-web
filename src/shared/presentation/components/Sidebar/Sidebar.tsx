@@ -10,17 +10,21 @@ interface SidebarProps {
   toggleSidebar: () => void;
 }
 
-export const Sidebar: React.FC<SidebarProps> = ({
-  isCollapsed,
-  toggleSidebar
-}) => {
-  const sections = useNavigation();
+export const Sidebar: React.FC<SidebarProps> = React.memo(
+  ({ isCollapsed, toggleSidebar }) => {
+    const sections = useNavigation();
 
-  return (
-    <aside className={`sidebar ${isCollapsed ? 'sidebar--collapsed' : ''}`}>
-      <SidebarHeader isCollapsed={isCollapsed} toggleSidebar={toggleSidebar} />
-      <SidebarNav sections={sections} isCollapsed={isCollapsed} />
-      <SidebarFooter isCollapsed={isCollapsed} />
-    </aside>
-  );
-};
+    return (
+      <aside className={`sidebar ${isCollapsed ? 'sidebar--collapsed' : ''}`}>
+        <SidebarHeader
+          isCollapsed={isCollapsed}
+          toggleSidebar={toggleSidebar}
+        />
+        <SidebarNav sections={sections} isCollapsed={isCollapsed} />
+        <SidebarFooter isCollapsed={isCollapsed} />
+      </aside>
+    );
+  }
+);
+
+Sidebar.displayName = 'Sidebar';

@@ -1,0 +1,114 @@
+/* ============================================================================
+ * UpdateMonthlySpecialReadingModal.css
+ * Modal independiente de edición especial mensual (Light & Dark adaptable)
+ * ========================================================================== */
+
+.umsr-modal__body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+  padding: 0.25rem 0;
+}
+
+/* Override RequireElevatedToken height so it fits neatly inside the modal */
+.umsr-modal__body .require-token-wrapper {
+  min-height: auto;
+  padding: 1rem 0.5rem;
+}
+
+.umsr-modal__target-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+  padding: 0.65rem 0.85rem;
+  border-radius: 12px;
+  border: 1px solid var(--border-color);
+  background: var(--surface-subtle);
+}
+
+.umsr-modal__target-chips {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.umsr-modal__loading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 220px;
+}
+
+.umsr-modal__state {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.umsr-modal__retry {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.umsr-modal__editor {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+
+.umsr-modal__blocked {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.umsr-modal__blocked-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  padding: 0.9rem 1rem;
+  border-radius: 12px;
+  border: 1px solid color-mix(in srgb, var(--palette-red) 30%, var(--border-color));
+  background: color-mix(in srgb, var(--surface) 94%, var(--palette-red));
+}
+
+:is(.dark, [data-theme='dark']) .umsr-modal__blocked-card {
+  background: color-mix(in srgb, var(--surface) 88%, var(--palette-red));
+}
+
+.umsr-modal__blocked-head {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--palette-red);
+}
+
+.umsr-modal__blocked-state {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.88rem;
+  color: var(--text-main);
+}
+
+.umsr-modal__blocked-desc {
+  margin: 0;
+  font-size: 0.78rem;
+  color: var(--text-secondary);
+  line-height: 1.45;
+}
+
+.umsr-modal__footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.65rem;
+  width: 100%;
+}

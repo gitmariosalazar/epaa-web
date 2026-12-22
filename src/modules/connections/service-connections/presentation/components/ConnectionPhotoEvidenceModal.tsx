@@ -73,7 +73,8 @@ const mapConnectionToFormData = (
   connectionStateId: conn?.connectionStateId ?? 0,
   connectionIsReadable: conn?.connectionIsReadable ?? true,
   connectionType: conn?.connectionType ?? 'AGUA_POTABLE',
-  connectionTypeName: conn?.connectionTypeName ?? 'Agua Potable'
+  connectionTypeName: conn?.connectionTypeName ?? 'Agua Potable',
+  updatedAt: conn?.updatedAt ?? new Date(),
 });
 
 /**
@@ -183,9 +184,9 @@ export const ConnectionPhotoEvidenceModal: React.FC<
         err instanceof Error
           ? err.message
           : t(
-              'connections.wizard.basicUpdate.evidenceSaveError',
-              'Error al actualizar las fotografías de evidencia.'
-            );
+            'connections.wizard.basicUpdate.evidenceSaveError',
+            'Error al actualizar las fotografías de evidencia.'
+          );
       MessageToastCustom('error', message, t('common.error', 'Error'), {
         position: 'top-right'
       });
@@ -238,9 +239,9 @@ export const ConnectionPhotoEvidenceModal: React.FC<
             {isSaving
               ? t('common.saving', 'Guardando...')
               : t(
-                  'connections.wizard.basicUpdate.saveEvidenceBtn',
-                  'Guardar Evidencias'
-                )}
+                'connections.wizard.basicUpdate.saveEvidenceBtn',
+                'Guardar Evidencias'
+              )}
           </Button>
         </div>
       }

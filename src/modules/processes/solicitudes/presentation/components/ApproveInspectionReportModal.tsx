@@ -15,8 +15,10 @@ import '../styles/ActionModal.css';
 import '../styles/ApproveInspectionReportModal.css';
 import { Alert } from '@/shared/presentation/components/Alert';
 import type { EvidenceAttachmentResponse, MaterialResponse, WorkerResponse, WorkOrderObservationResponse } from '../../domain/dto/WorkOrderReportResponse';
+import type { RequestDetailByClientResponse } from '../../domain/models/Solicitud';
 import WorkOrderDetails from './WorkOrderDetails';
 import { InspectionReportSummaryGrid } from './inspection-report/InspectionReportSummaryGrid';
+import { TechnicalFeasibilitySheetModal } from './inspection-report/TechnicalFeasibilitySheetModal';
 import { Divider } from '@/shared/presentation/components/divider/Divider';
 import { MdMessage } from 'react-icons/md';
 
@@ -26,17 +28,19 @@ interface ApproveInspectionReportModalProps {
   reportId: string;
   solicitudNumero: string;
   approverId: string;
+  solicitud?: RequestDetailByClientResponse | null;
   onSuccess: () => void;
 }
 
 const useCase = new ApproveInspectionReportUseCase(new SolicitudRepositoryImpl());
 
 const ApproveInspectionReportModalInner: React.FC<ApproveInspectionReportModalProps> = ({
-  isOpen, onClose, reportId, solicitudNumero, approverId, onSuccess
+  isOpen, onClose, reportId, solicitudNumero, approverId, solicitud, onSuccess
 }) => {
   const [approved, setApproved] = useState<boolean | null>(null);
   const [rejectionReason, setRejectionReason] = useState('');
   const [loading, setLoading] = useState(false);
+  const [sheetModalOpen, setSheetModalOpen] = useState(false);
 
   // Inyectamos el ViewModel de Clean Architecture
   const { fetchInspectionReport, inspectionReport, loading: loadingReport, error } = useWorkOrderRequestViewModel();
@@ -155,9 +159,30 @@ const ApproveInspectionReportModalInner: React.FC<ApproveInspectionReportModalPr
           </div>
         ) : inspectionReport ? (
           <div className="approve-modal__report-box">
-            <h4 className="approve-modal__report-title">
-              <FileText size={15} /> Detalles del Informe
-            </h4>
+            <div
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                flexWrap: 'wrap',
+                gap: '0.5rem'
+              }}
+            >
+              <h4 className="approve-modal__report-title">
+                <FileText size={15} /> Detalles del Informe
+              </h4>
+              {solicitud && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="xs"
+                  leftIcon={<FileText size={13} />}
+                  onClick={() => setSheetModalOpen(true)}
+                >
+                  Hoja EPAA-SERV (4 Firmas)
+                </Button>
+              )}
+            </div>
             <InspectionReportSummaryGrid report={inspectionReport} />
             {inspectionReport.observations && (
               <div className="approve-modal__report-observations">
@@ -218,6 +243,15 @@ const ApproveInspectionReportModalInner: React.FC<ApproveInspectionReportModalPr
           </div>
         )}
       </form>
+
+      {solicitud && sheetModalOpen && (
+        <TechnicalFeasibilitySheetModal
+          isOpen={sheetModalOpen}
+          onClose={() => setSheetModalOpen(false)}
+          solicitud={solicitud}
+          initialReport={inspectionReport}
+        />
+      )}
     </Modal>
   );
 };

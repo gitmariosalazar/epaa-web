@@ -108,17 +108,30 @@
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background-color: #f59e0b;
-  box-shadow: 0 0 8px #f59e0b;
   flex-shrink: 0;
   margin-left: auto;
+}
+
+.sdp-edited-dot--warning {
+  background-color: var(--warning);
+  box-shadow: 0 0 8px var(--warning);
+}
+
+.sdp-edited-dot--success {
+  background-color: var(--success);
+  box-shadow: 0 0 8px var(--success);
+}
+
+.sdp-edited-dot--danger {
+  background-color: var(--danger);
+  box-shadow: 0 0 8px var(--danger);
 }
 
 .sdp-doc-estado {
   display: inline-flex;
   align-items: center;
   gap: 0.25rem;
-  padding: 0.1rem 0.45rem;
+  padding: 0.25rem 0.45rem;
   border-radius: 9999px;
   font-size: 0.62rem;
   font-weight: 700;

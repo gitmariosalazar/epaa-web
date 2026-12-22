@@ -1,7 +1,20 @@
 .sol-detail-header-nav {
   display: flex;
   align-items: center;
-  gap: 1.25rem;
+  gap: var(--spacing-sm, 0.75rem);
+  background-color: var(--surface-hover, var(--bg-card));
+  border-radius: var(--border-radius, 4px);
+  padding: 0 0.5rem;
+  position: relative;
+}
+
+.btn-refresh-absolute {
+  position: absolute;
+  top: var(--spacing-sm, 0.5rem);
+  right: var(--spacing-sm, 0.5rem);
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
 }
 
 .sol-detail-header-nav__info {

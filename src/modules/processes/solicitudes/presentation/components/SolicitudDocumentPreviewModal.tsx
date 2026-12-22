@@ -31,6 +31,7 @@ import {
 } from 'lucide-react';
 import '../styles/SolicitudDocumentPreviewModal.css';
 import { Divider } from '@/shared/presentation/components/divider/Divider';
+import { Tooltip } from '@/shared/presentation/components/common/Tooltip/Tooltip';
 
 // ─── Module-level constants ────────────────────────────────────────────────────
 
@@ -44,26 +45,41 @@ const TIPO_DOC_LABELS: Record<number | string, string> = {
   7: 'RUC / Nombramiento'
 };
 
-const ESTADO_VALIDACION_CONFIG: Record<
-  string,
-  { label: string; color: string; bg: string; icon: React.ReactNode }
-> = {
+type EstadoValidacion = 'PENDIENTE' | 'APROBADO' | 'RECHAZADO';
+type BadgeVariant = 'warning' | 'success' | 'danger';
+
+interface EstadoConfig {
+  label: string;
+  variant: BadgeVariant;
+  color: string;
+  bg: string;
+  border: string;
+  icon: React.ReactNode;
+}
+
+const ESTADO_VALIDACION_CONFIG: Record<EstadoValidacion, EstadoConfig> = {
   PENDIENTE: {
     label: 'Pendiente',
-    color: '#f59e0b',
-    bg: 'rgba(245,158,11,0.12)',
+    variant: 'warning',
+    color: 'var(--warning)',
+    bg: 'color-mix(in srgb, var(--warning) 12%, transparent)',
+    border: 'color-mix(in srgb, var(--warning) 25%, transparent)',
     icon: <Clock size={12} />
   },
   APROBADO: {
     label: 'Aprobado',
-    color: '#10b981',
-    bg: 'rgba(16,185,129,0.12)',
+    variant: 'success',
+    color: 'var(--success)',
+    bg: 'color-mix(in srgb, var(--success) 12%, transparent)',
+    border: 'color-mix(in srgb, var(--success) 25%, transparent)',
     icon: <CheckCircle size={12} />
   },
   RECHAZADO: {
     label: 'Rechazado',
-    color: '#ef4444',
-    bg: 'rgba(239,68,68,0.12)',
+    variant: 'danger',
+    color: 'var(--danger)',
+    bg: 'color-mix(in srgb, var(--danger) 12%, transparent)',
+    border: 'color-mix(in srgb, var(--danger) 25%, transparent)',
     icon: <AlertCircle size={12} />
   }
 };
@@ -148,8 +164,9 @@ const SolicitudDocumentPreviewModalContent: React.FC<
     const isImage = previewMimeType?.startsWith('image/') ?? false;
 
     const tipoLabel =
-      TIPO_DOC_LABELS[Number(doc?.tipodocumento)] ??
-      `Documento tipo ${doc?.tipodocumento}`;
+      doc?.descripcionAdicional?.trim() ||
+      TIPO_DOC_LABELS[Number(doc?.tipodocumento)] ||
+      `Documento tipo ${doc?.tipodocumento ?? ''}`;
 
     const handleDownload = (e: React.MouseEvent) => {
       e.preventDefault();
@@ -308,7 +325,9 @@ const SolicitudDocumentPreviewModalContent: React.FC<
 
           {documentos.map((d, idx) => {
             const label =
-              TIPO_DOC_LABELS[Number(d.tipodocumento)] ?? `Doc. ${idx + 1}`;
+              d.descripcionAdicional?.trim() ||
+              TIPO_DOC_LABELS[Number(d.tipodocumento)] ||
+              `Doc. ${idx + 1}`;
             const expectedStatus = mapDbStatusToDecision(d.estadoValidacion);
             const localDec = localDecisions[d.id] ?? {
               status: expectedStatus,
@@ -322,31 +341,38 @@ const SolicitudDocumentPreviewModalContent: React.FC<
               localDec.observation !== (d.observacion || '');
 
             return (
-              <button
+              <Tooltip
                 key={d.id}
-                type="button"
-                className={`sdp-sidebar-doc-item sdp-doc-item${idx === safeActiveIdx ? ' sdp-doc-item--active' : ''}`}
-                onClick={() => setActiveIdx(idx)}
+                content={label}
+                followCursor={false}
+                position="top"
+                themeColor={ev.variant}
               >
-                <div className="sdp-doc-item-header">
-                  <div className="sdp-doc-item-title">
-                    <FileText size={15} style={{ flexShrink: 0 }} />
-                    <span className="sdp-doc-name">{label}</span>
-                  </div>
-                  {isEdited && (
-                    <span
-                      className="sdp-edited-dot"
-                      title="Cambios sin guardar"
-                    />
-                  )}
-                </div>
-                <span
-                  className="sdp-doc-estado"
-                  style={{ color: ev.color, background: ev.bg }}
+                <button
+                  type="button"
+                  className={`sdp-sidebar-doc-item sdp-doc-item${idx === safeActiveIdx ? ' sdp-doc-item--active' : ''}`}
+                  onClick={() => setActiveIdx(idx)}
                 >
-                  {ev.icon} {ev.label}
-                </span>
-              </button>
+                  <div className="sdp-doc-item-header">
+                    <div className="sdp-doc-item-title">
+                      <FileText size={15} style={{ flexShrink: 0 }} />
+                      <span className="sdp-doc-name">{label}</span>
+                    </div>
+                    {isEdited && (
+                      <span
+                        className={`sdp-edited-dot sdp-edited-dot--${ev.variant}`}
+                        title="Cambios sin guardar"
+                      />
+                    )}
+                  </div>
+                  <span
+                    className="sdp-doc-estado"
+                    style={{ color: ev.color, background: ev.bg }}
+                  >
+                    {ev.icon} {ev.label}
+                  </span>
+                </button>
+              </Tooltip>
             );
           })}
         </div>
@@ -362,7 +388,7 @@ const SolicitudDocumentPreviewModalContent: React.FC<
               style={{
                 color: activeEstadoCfg.color,
                 background: activeEstadoCfg.bg,
-                border: `1px solid ${activeEstadoCfg.color}40`
+                border: `1px solid ${activeEstadoCfg.border}`
               }}
             >
               {activeEstadoCfg.icon} {activeEstadoCfg.label}

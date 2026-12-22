@@ -6,6 +6,8 @@ import type {
 } from '../../../domain/models/MapLegendItem';
 import { CollapsibleOverlayPanel } from './CollapsibleOverlayPanel';
 import styles from './ScadaLegendPanel.module.css';
+import { truncateText } from '@/shared/utils/text/truncate-text';
+import { Tooltip } from '@/shared/presentation/components/common/Tooltip/Tooltip';
 
 export interface ScadaLegendPanelProps {
   groups: readonly MapLegendGroup[];
@@ -79,7 +81,11 @@ export const ScadaLegendPanel: React.FC<ScadaLegendPanelProps> = ({
         <div className={styles.groupsGrid}>
           {groups.map((group) => (
             <div key={group.category} className={styles.groupColumn}>
-              <div className={styles.groupTitle}>{group.title}</div>
+              <Tooltip content={group.title} followCursor={false}>
+                <div className={styles.groupTitle}>
+                  {truncateText(group.title, 20)}
+                </div>
+              </Tooltip>
               <ul className={styles.itemsList}>
                 {group.items.map((item) => (
                   <li key={item.id} className={styles.legendRow}>

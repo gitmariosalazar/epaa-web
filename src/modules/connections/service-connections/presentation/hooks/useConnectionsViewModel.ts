@@ -295,7 +295,8 @@ export const useConnectionsViewModel = () => {
     connectionStateId: 0,
     connectionIsReadable: true,
     connectionType: 'AGUA_POTABLE',
-    connectionTypeName: 'Agua Potable'
+    connectionTypeName: 'Agua Potable',
+    updatedAt: new Date()
   };
 
   const [formData, setFormData] =
@@ -409,7 +410,8 @@ export const useConnectionsViewModel = () => {
                 connectionStateId: 0,
                 connectionIsReadable: true,
                 connectionType: 'AGUA_POTABLE',
-                connectionTypeName: 'Agua Potable'
+                connectionTypeName: 'Agua Potable',
+                updatedAt: new Date()
               };
               chunk = [conn];
             }
@@ -658,7 +660,10 @@ export const useConnectionsViewModel = () => {
         connectionStateId: 0,
         connectionIsReadable: true,
         connectionType: 'AGUA_POTABLE',
-        connectionTypeName: 'Agua Potable'
+        connectionTypeName: 'Agua Potable',
+        updatedAt: connection.updatedAt
+          ? new Date(connection.updatedAt)
+          : new Date()
       };
 
       setSelectedConnection(connection);
@@ -756,7 +761,8 @@ export const useConnectionsViewModel = () => {
         connectionStateId: 0,
         connectionIsReadable: true,
         connectionType: 'AGUA_POTABLE',
-        connectionTypeName: 'Agua Potable'
+        connectionTypeName: 'Agua Potable',
+        updatedAt: new Date()
       };
 
       // 2. Reuse the Edit logic by calling openEdit with the newly created conn

@@ -5,6 +5,7 @@ import {
   useContext,
   useLayoutEffect,
   useEffect,
+  useMemo,
   useRef,
   useState
 } from 'react';
@@ -79,12 +80,80 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   // Timer ref for proactive token expiration detection
   const refreshTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  // Use cases via Dependency Injection (DIP)
-  const authRepository = new AuthRepositoryImpl();
-  const loginUseCase = new LoginUseCase(authRepository);
-  const logoutUseCase = new LogoutUseCase(authRepository);
-  const verifyUserUseCase = new VerifyUserUseCase(authRepository);
-  const unlockModuleUseCase = new UnlockModuleUseCase(authRepository);
+  // Use cases via Dependency Injection (DIP) — memoized once per provider lifecycle
+  const authRepository = useMemo(() => new AuthRepositoryImpl(), []);
+  const loginUseCase = useMemo(
+    () => new LoginUseCase(authRepository),
+    [authRepository]
+  );
+  const logoutUseCase = useMemo(
+    () => new LogoutUseCase(authRepository),
+    [authRepository]
+  );
+  const verifyUserUseCase = useMemo(
+    () => new VerifyUserUseCase(authRepository),
+    [authRepository]
+  );
+  const unlockModuleUseCase = useMemo(
+    () => new UnlockModuleUseCase(authRepository),
+    [authRepository]
+  );
+
+  // Breaks the mutual recursion between scheduleTokenRefresh -> attemptSilentRefresh -> persistSession
+  const attemptSilentRefreshRef = useRef<() => Promise<void>>(async () => {});
+
+  /**
+   * Schedules a proactive refresh timer based on the JWT `exp` claim.
+   * Fires REFRESH_BUFFER_MS before the token expires.
+   * Cancels any previously scheduled timer.
+   */
+  const scheduleTokenRefresh = useCallback((accessToken: string) => {
+    // Clear any existing timer before scheduling a new one
+    if (refreshTimerRef.current) {
+      clearTimeout(refreshTimerRef.current);
+      refreshTimerRef.current = null;
+    }
+
+    const expMs = getTokenExpirationMs(accessToken);
+    if (expMs === null) {
+      // Token has no `exp` claim — fall back to reactive (401) approach
+      console.warn(
+        '[AuthContext] Token has no `exp` claim; proactive refresh disabled.'
+      );
+      return;
+    }
+
+    const delay = expMs - Date.now() - REFRESH_BUFFER_MS;
+
+    if (delay <= 0) {
+      // Token is already expired or about to expire — attempt refresh immediately
+      console.info(
+        '[AuthContext] Token already expired or within buffer — refreshing now.'
+      );
+      void attemptSilentRefreshRef.current();
+      return;
+    }
+
+    console.info(
+      `[AuthContext] Proactive refresh scheduled in ${Math.round(delay / 1000)}s.`
+    );
+    refreshTimerRef.current = setTimeout(() => {
+      void attemptSilentRefreshRef.current();
+    }, delay);
+  }, []);
+
+  const persistSession = useCallback(
+    (session: AuthSession) => {
+      setToken(session.accessToken);
+      setUser(session.user);
+      localStorageService.setItem('token', session.accessToken);
+      localStorageService.setItem('refreshToken', session.refreshToken);
+      localStorageService.setItem('user', JSON.stringify(session.user));
+      // Schedule proactive refresh for the new access token
+      scheduleTokenRefresh(session.accessToken);
+    },
+    [scheduleTokenRefresh]
+  );
 
   /**
    * Attempts a silent token refresh when the proactive timer fires.
@@ -113,63 +182,13 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       // Silent refresh failed — let the user decide
       setIsSessionExpired(true);
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [persistSession]);
 
-  /**
-   * Schedules a proactive refresh timer based on the JWT `exp` claim.
-   * Fires REFRESH_BUFFER_MS before the token expires.
-   * Cancels any previously scheduled timer.
-   */
-  const scheduleTokenRefresh = useCallback(
-    (accessToken: string) => {
-      // Clear any existing timer before scheduling a new one
-      if (refreshTimerRef.current) {
-        clearTimeout(refreshTimerRef.current);
-        refreshTimerRef.current = null;
-      }
+  useLayoutEffect(() => {
+    attemptSilentRefreshRef.current = attemptSilentRefresh;
+  }, [attemptSilentRefresh]);
 
-      const expMs = getTokenExpirationMs(accessToken);
-      if (expMs === null) {
-        // Token has no `exp` claim — fall back to reactive (401) approach
-        console.warn(
-          '[AuthContext] Token has no `exp` claim; proactive refresh disabled.'
-        );
-        return;
-      }
-
-      const delay = expMs - Date.now() - REFRESH_BUFFER_MS;
-
-      if (delay <= 0) {
-        // Token is already expired or about to expire — attempt refresh immediately
-        console.info(
-          '[AuthContext] Token already expired or within buffer — refreshing now.'
-        );
-        attemptSilentRefresh();
-        return;
-      }
-
-      console.info(
-        `[AuthContext] Proactive refresh scheduled in ${Math.round(delay / 1000)}s.`
-      );
-      refreshTimerRef.current = setTimeout(() => {
-        attemptSilentRefresh();
-      }, delay);
-    },
-    [attemptSilentRefresh]
-  );
-
-  const persistSession = (session: AuthSession) => {
-    setToken(session.accessToken);
-    setUser(session.user);
-    localStorageService.setItem('token', session.accessToken);
-    localStorageService.setItem('refreshToken', session.refreshToken);
-    localStorageService.setItem('user', JSON.stringify(session.user));
-    // Schedule proactive refresh for the new access token
-    scheduleTokenRefresh(session.accessToken);
-  };
-
-  const clearSession = () => {
+  const clearSession = useCallback(() => {
     // Cancel any pending refresh timer
     if (refreshTimerRef.current) {
       clearTimeout(refreshTimerRef.current);
@@ -181,7 +200,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     localStorageService.removeItem('refreshToken');
     localStorageService.removeItem('user');
     readingsAnalyticsCacheService.clear();
-  };
+  }, []);
 
   /**
    * SECURITY: Verifies the cached session against the backend.
@@ -341,37 +360,46 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const login = async (credentials: LoginCredentials) => {
-    const session = await loginUseCase.execute(credentials);
-    persistSession(session);
-  };
+  const login = useCallback(
+    async (credentials: LoginCredentials) => {
+      const session = await loginUseCase.execute(credentials);
+      persistSession(session);
+    },
+    [loginUseCase, persistSession]
+  );
 
-  const unlockModule = async (pin: string) => {
-    if (!user) throw new Error('User not authenticated');
-    
-    // Calls backend which sets the new session and returns the new token
-    const { elevated_token } = await unlockModuleUseCase.execute(user.userId, pin);
-    
-    if (elevated_token) {
-      const payload = decodeJwtPayload(elevated_token);
-      
-      const updatedUser = {
-        ...user,
-        module_special_unlocked: payload?.module_special_unlocked === true
-      };
-      
-      // Update local storage and context
-      const newSession: AuthSession = {
-        accessToken: elevated_token,
-        refreshToken: localStorageService.getItem('refreshToken') || '', // keep current refresh token
-        user: updatedUser
-      };
-      
-      persistSession(newSession);
-    }
-  };
+  const unlockModule = useCallback(
+    async (pin: string) => {
+      if (!user) throw new Error('User not authenticated');
 
-  const logout = async () => {
+      // Calls backend which sets the new session and returns the new token
+      const { elevated_token } = await unlockModuleUseCase.execute(
+        user.userId,
+        pin
+      );
+
+      if (elevated_token) {
+        const payload = decodeJwtPayload(elevated_token);
+
+        const updatedUser = {
+          ...user,
+          module_special_unlocked: payload?.module_special_unlocked === true
+        };
+
+        // Update local storage and context
+        const newSession: AuthSession = {
+          accessToken: elevated_token,
+          refreshToken: localStorageService.getItem('refreshToken') || '', // keep current refresh token
+          user: updatedUser
+        };
+
+        persistSession(newSession);
+      }
+    },
+    [user, unlockModuleUseCase, persistSession]
+  );
+
+  const logout = useCallback(async () => {
     try {
       await logoutUseCase.execute();
     } catch {
@@ -381,9 +409,9 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       setIsSessionExpired(false);
       window.location.href = '/login';
     }
-  };
+  }, [logoutUseCase, clearSession]);
 
-  const handleExtendSession = async () => {
+  const handleExtendSession = useCallback(async () => {
     setIsExtendingSession(true);
     try {
       const session = await tokenRefreshCoordinator.refresh();
@@ -394,35 +422,49 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     } finally {
       setIsExtendingSession(false);
     }
-  };
+  }, [persistSession, logout]);
 
-  const updateUserSession = (updatedUser: AuthSession['user']) => {
+  const updateUserSession = useCallback((updatedUser: AuthSession['user']) => {
     setUser(updatedUser);
     localStorageService.setItem('user', JSON.stringify(updatedUser));
-  };
+  }, []);
 
-  const refreshSession = async (): Promise<AuthSession> => {
+  const refreshSession = useCallback(async (): Promise<AuthSession> => {
     const session = await tokenRefreshCoordinator.refresh();
     persistSession(session);
     return session;
-  };
+  }, [persistSession]);
+
+  const contextValue = useMemo<AuthContextType>(
+    () => ({
+      user,
+      token,
+      login,
+      logout,
+      unlockModule,
+      updateUserSession,
+      refreshSession,
+      verifySessionIntegrity,
+      isLoading,
+      isVerifying,
+      isModuleSpecialUnlocked: user?.module_special_unlocked ?? false
+    }),
+    [
+      user,
+      token,
+      login,
+      logout,
+      unlockModule,
+      updateUserSession,
+      refreshSession,
+      verifySessionIntegrity,
+      isLoading,
+      isVerifying
+    ]
+  );
 
   return (
-    <AuthContext.Provider
-      value={{
-        user,
-        token,
-        login,
-        logout,
-        unlockModule,
-        updateUserSession,
-        refreshSession,
-        verifySessionIntegrity,
-        isLoading,
-        isVerifying,
-        isModuleSpecialUnlocked: user?.module_special_unlocked ?? false
-      }}
-    >
+    <AuthContext.Provider value={contextValue}>
       {children}
       {/* Only render the expiration dialog when a session is active to
           prevent it from appearing on the login page. */}

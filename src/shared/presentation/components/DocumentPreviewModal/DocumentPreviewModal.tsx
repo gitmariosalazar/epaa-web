@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   AlertCircle,
   Download,
@@ -12,6 +12,19 @@ import { Button } from '../Button/Button';
 import { resolveDocumentPreviewKind } from './resolveDocumentPreviewKind';
 import './DocumentPreviewModal.css';
 
+export type DocumentPreviewWidth = 'sm' | 'md' | 'lg' | 'full';
+
+const WIDTH_PRESETS: readonly {
+  readonly value: DocumentPreviewWidth;
+  readonly label: string;
+  readonly title: string;
+}[] = Object.freeze([
+  { value: 'sm', label: 'S', title: 'Ancho pequeño (680px)' },
+  { value: 'md', label: 'M', title: 'Ancho mediano (900px)' },
+  { value: 'lg', label: 'L', title: 'Ancho grande (1180px)' },
+  { value: 'full', label: 'Total', title: 'Ancho total (95%)' }
+]);
+
 export interface DocumentPreviewModalProps {
   isOpen: boolean;
   onClose: () => void;
@@ -20,6 +33,9 @@ export interface DocumentPreviewModalProps {
   description?: string;
   fileName?: string;
   mimeType?: string | null;
+  size?: 'sm' | 'md' | 'lg' | 'xl' | 'xxl' | 'full';
+  width?: DocumentPreviewWidth;
+  showWidthToggle?: boolean;
   onDownload?: () => void;
   onOpenExternal?: () => void;
   isLoading?: boolean;
@@ -50,6 +66,9 @@ export const DocumentPreviewModal: React.FC<DocumentPreviewModalProps> = ({
   description,
   fileName = 'DOCUMENTO.pdf',
   mimeType,
+  size = 'full',
+  width = 'md',
+  showWidthToggle = true,
   onDownload,
   onOpenExternal,
   isLoading = false,
@@ -58,6 +77,11 @@ export const DocumentPreviewModal: React.FC<DocumentPreviewModalProps> = ({
   errorMessage = null
 }) => {
   const [failedUrl, setFailedUrl] = useState<string | null>(null);
+  const [activeWidth, setActiveWidth] = useState<DocumentPreviewWidth>(width);
+
+  useEffect(() => {
+    setActiveWidth(width);
+  }, [width, isOpen]);
 
   const previewKind = useMemo(
     () => resolveDocumentPreviewKind(mimeType, fileName, documentUrl),
@@ -177,8 +201,33 @@ export const DocumentPreviewModal: React.FC<DocumentPreviewModalProps> = ({
       title={title}
       description={description}
       icon={<FileText size={20} />}
-      size="xl"
+      size={size}
       headerColor="indigo"
+      headerActions={
+        showWidthToggle ? (
+          <div
+            className="document-preview-width-switcher"
+            role="group"
+            aria-label="Ancho del visor"
+          >
+            {WIDTH_PRESETS.map((preset) => (
+              <button
+                key={preset.value}
+                type="button"
+                title={preset.title}
+                className={`document-preview-width-btn ${
+                  activeWidth === preset.value
+                    ? 'document-preview-width-btn--active'
+                    : ''
+                }`}
+                onClick={() => setActiveWidth(preset.value)}
+              >
+                {preset.label}
+              </button>
+            ))}
+          </div>
+        ) : undefined
+      }
       footer={
         <div className="document-preview-footer">
           <Button
@@ -213,7 +262,11 @@ export const DocumentPreviewModal: React.FC<DocumentPreviewModalProps> = ({
         </div>
       }
     >
-      <div className="document-preview-container">{renderContent()}</div>
+      <div
+        className={`document-preview-container document-preview-container--w-${activeWidth}`}
+      >
+        {renderContent()}
+      </div>
     </Modal>
   );
 };

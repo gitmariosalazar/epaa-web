@@ -49,6 +49,7 @@ import { TechnicalDataSheetPdfGenerator } from './templates/pdf/TechnicalDataShe
 import { MdAddAPhoto, MdPhotoLibrary } from 'react-icons/md';
 import { TiWarning } from 'react-icons/ti';
 import { ConnectionPhotosPopoverModal } from './ConnectionPhotosPopoverModal';
+import { RelativeTimeCell } from '@/shared/presentation/components/Timeline/RelativeTimeCell';
 // ── Props ──────────────────────────────────────────────────────────────────────
 interface ConnectionsTableProps {
   data: Connection[];
@@ -154,24 +155,24 @@ export const ConnectionsTable: React.FC<ConnectionsTableProps> = ({
             const match =
               (cleanCadastral
                 ? fullDataList.find(
-                    (c) =>
-                      (c.connectionCadastralKey || '')
-                        .trim()
-                        .toLowerCase() === cleanCadastral
-                  )
+                  (c) =>
+                    (c.connectionCadastralKey || '')
+                      .trim()
+                      .toLowerCase() === cleanCadastral
+                )
                 : null) ||
               (cleanId
                 ? fullDataList.find(
-                    (c) =>
-                      (c.connectionId || '').trim().toLowerCase() === cleanId
-                  )
+                  (c) =>
+                    (c.connectionId || '').trim().toLowerCase() === cleanId
+                )
                 : null) ||
               (cleanSector && cleanAccount
                 ? fullDataList.find(
-                    (c) =>
-                      String(c.connectionSector ?? '').trim() === cleanSector &&
-                      String(c.connectionAccount ?? '').trim() === cleanAccount
-                  )
+                  (c) =>
+                    String(c.connectionSector ?? '').trim() === cleanSector &&
+                    String(c.connectionAccount ?? '').trim() === cleanAccount
+                )
                 : null);
 
             if (match) {
@@ -250,6 +251,13 @@ export const ConnectionsTable: React.FC<ConnectionsTableProps> = ({
         sortable: true,
         id: 'connectionMeterNumber'
       },
+      // latest updating
+      {
+        header: t('connections.table.updatedAt', 'Actualización'),
+        accessor: (item: Connection) => <RelativeTimeCell date={item.updatedAt} />,
+        sortable: true,
+        id: 'updatedAt'
+      },
       {
         header: t('connections.table.cadastralKey'),
         accessor: 'connectionCadastralKey',
@@ -291,13 +299,13 @@ export const ConnectionsTable: React.FC<ConnectionsTableProps> = ({
                   content={
                     item.connectionHasFacade
                       ? t(
-                          'connections.table.viewPhotos',
-                          'Ver evidencias fotográficas'
-                        )
+                        'connections.table.viewPhotos',
+                        'Ver evidencias fotográficas'
+                      )
                       : t(
-                          'connections.table.consultPhotos',
-                          'Sin evidencias fotográficas'
-                        )
+                        'connections.table.consultPhotos',
+                        'Sin evidencias fotográficas'
+                      )
                   }
                   position="top"
                   followCursor={false}
@@ -335,13 +343,13 @@ export const ConnectionsTable: React.FC<ConnectionsTableProps> = ({
                   content={
                     item.connectionHasFacade
                       ? t(
-                          'connections.table.viewPhotos',
-                          'Agregar nuevas evidencias fotográficas'
-                        )
+                        'connections.table.viewPhotos',
+                        'Agregar nuevas evidencias fotográficas'
+                      )
                       : t(
-                          'connections.table.consultPhotos',
-                          'Agregar evidencias fotográficas'
-                        )
+                        'connections.table.consultPhotos',
+                        'Agregar evidencias fotográficas'
+                      )
                   }
                   position="top"
                   themeColor={item.connectionHasFacade ? 'success' : 'warning'}
@@ -597,13 +605,13 @@ export const ConnectionsTable: React.FC<ConnectionsTableProps> = ({
               content={
                 row.connectionHasFacade
                   ? t(
-                      'connections.table.viewPhotos',
-                      'Agregar nuevas evidencias fotográficas'
-                    )
+                    'connections.table.viewPhotos',
+                    'Agregar nuevas evidencias fotográficas'
+                  )
                   : t(
-                      'connections.table.consultPhotos',
-                      'Agregar evidencias fotográficas'
-                    )
+                    'connections.table.consultPhotos',
+                    'Agregar evidencias fotográficas'
+                  )
               }
               position="top"
               themeColor={row.connectionHasFacade ? 'success' : 'warning'}
@@ -656,7 +664,7 @@ export const ConnectionsTable: React.FC<ConnectionsTableProps> = ({
       },
       {
         label: '-',
-        onClick: () => {},
+        onClick: () => { },
         divider: true
       },
       {
@@ -673,7 +681,7 @@ export const ConnectionsTable: React.FC<ConnectionsTableProps> = ({
       },
       {
         label: '-',
-        onClick: () => {},
+        onClick: () => { },
         divider: true
       },
       {

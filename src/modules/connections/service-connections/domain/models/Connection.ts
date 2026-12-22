@@ -37,6 +37,7 @@ export interface Connection {
   incidents: number;
   connectionType: string | null;
   connectionTypeName: string | null;
+  updatedAt: Date;
 }
 
 export interface Rate {

@@ -1,88 +1,68 @@
 /**
  * useNotificationBell — presentation hook (SRP)
- * Manages only the bell dropdown state:
- *  - open/close
- *  - tab (all | unread)
- *  - date grouping of notifications
+ * Manages only the bell dropdown interaction state:
+ *  - open/close with outside-click & Escape handling
+ *  - active tab (all | unread)
+ *
+ * Clean Architecture: delegates pure date grouping to Domain (`NotificationQuery`).
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { Notification } from '../../domain/model/Notification';
+import {
+  groupNotificationsByDate,
+  type NotificationDateGroup
+} from '../../domain/model/NotificationQuery';
 
 export type BellTab = 'all' | 'unread';
 
-export interface NotificationGroup {
-  label: string;
-  items: Notification[];
-}
-
-/** Groups notifications by relative date label (Today, Yesterday, or a locale date). */
-export const groupByDate = (items: Notification[]): NotificationGroup[] => {
-  const today     = new Date();
-  const yesterday = new Date(today);
-  yesterday.setDate(yesterday.getDate() - 1);
-
-  const fmt = (d: Date) => d.toLocaleDateString('es-EC', { day: '2-digit', month: 'long', year: 'numeric' });
-
-  const map = new Map<string, Notification[]>();
-
-  for (const n of items) {
-    const d    = new Date(n.createdAt);
-    let label: string;
-    if (fmt(d) === fmt(today))     label = 'Hoy';
-    else if (fmt(d) === fmt(yesterday)) label = 'Ayer';
-    else label = fmt(d);
-
-    if (!map.has(label)) map.set(label, []);
-    map.get(label)!.push(n);
-  }
-
-  return Array.from(map.entries()).map(([label, items]) => ({ label, items }));
-};
+/** Backwards-compatible exports */
+export type NotificationGroup = NotificationDateGroup;
+export const groupByDate = groupNotificationsByDate;
 
 export interface UseNotificationBellReturn {
-  isOpen:       boolean;
-  open:         () => void;
-  close:        () => void;
-  toggle:       () => void;
-  tab:          BellTab;
-  setTab:       (t: BellTab) => void;
-  panelRef:     React.RefObject<HTMLDivElement | null>;
-  triggerRef:   React.RefObject<HTMLButtonElement | null>;
+  isOpen: boolean;
+  open: () => void;
+  close: () => void;
+  toggle: () => void;
+  tab: BellTab;
+  setTab: (t: BellTab) => void;
+  panelRef: React.RefObject<HTMLDivElement | null>;
+  triggerRef: React.RefObject<HTMLButtonElement | null>;
 }
 
 export const useNotificationBell = (): UseNotificationBellReturn => {
   const [isOpen, setIsOpen] = useState(false);
-  const [tab, setTab]       = useState<BellTab>('all');
-  const panelRef            = useRef<HTMLDivElement>(null);
-  const triggerRef          = useRef<HTMLButtonElement>(null);
+  const [tab, setTab] = useState<BellTab>('all');
+  const panelRef = useRef<HTMLDivElement | null>(null);
+  const triggerRef = useRef<HTMLButtonElement | null>(null);
 
   // Close on outside click
   useEffect(() => {
     if (!isOpen) return;
-    const handle = (e: MouseEvent) => {
+    const handleMouseDown = (e: MouseEvent) => {
       const target = e.target as Node;
-      if (
-        panelRef.current   && !panelRef.current.contains(target) &&
-        triggerRef.current && !triggerRef.current.contains(target)
-      ) {
+      const insidePanel = panelRef.current?.contains(target) ?? false;
+      const insideTrigger = triggerRef.current?.contains(target) ?? false;
+      if (!insidePanel && !insideTrigger) {
         setIsOpen(false);
       }
     };
-    document.addEventListener('mousedown', handle);
-    return () => document.removeEventListener('mousedown', handle);
+    document.addEventListener('mousedown', handleMouseDown);
+    return () => document.removeEventListener('mousedown', handleMouseDown);
   }, [isOpen]);
 
   // Close on Escape
   useEffect(() => {
     if (!isOpen) return;
-    const handle = (e: KeyboardEvent) => { if (e.key === 'Escape') setIsOpen(false); };
-    document.addEventListener('keydown', handle);
-    return () => document.removeEventListener('keydown', handle);
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setIsOpen(false);
+    };
+    document.addEventListener('keydown', handleKeyDown);
+    return () => document.removeEventListener('keydown', handleKeyDown);
   }, [isOpen]);
 
-  const open   = useCallback(() => setIsOpen(true),       []);
-  const close  = useCallback(() => setIsOpen(false),      []);
-  const toggle = useCallback(() => setIsOpen((v) => !v),  []);
+  const open = useCallback(() => setIsOpen(true), []);
+  const close = useCallback(() => setIsOpen(false), []);
+  const toggle = useCallback(() => setIsOpen((v) => !v), []);
 
   return { isOpen, open, close, toggle, tab, setTab, panelRef, triggerRef };
 };

@@ -212,9 +212,9 @@ export const DirectSuspensionPage: React.FC = () => {
 
   return (
     <PageLayout>
-      <div className="sp-page">
-        <header className="sp-header">
-          <div className="sp-header__left">
+      <div className="op-page">
+        <header className="op-header">
+          <div className="op-header__left">
             <Button
               size="xs"
               variant="dashed"
@@ -223,14 +223,14 @@ export const DirectSuspensionPage: React.FC = () => {
             >
               Volver
             </Button>
-            <div className="sp-header__icon">
-              <Zap size={22} />
+            <div className="op-header__icon">
+              <Zap size={14} />
             </div>
             <div>
-              <h1 className="sp-header__title">
+              <h1 className="op-header__title">
                 Suspensión Directa de Acometida (Ventanilla / Administración)
               </h1>
-              <p className="sp-header__subtitle">
+              <p className="op-header__subtitle">
                 Invoca atómicamente{' '}
                 <code>public.fn_suspender_servicio_acometida</code> con
                 expediente documental completo en Catastro, Kardex y Legacy
@@ -331,8 +331,8 @@ export const DirectSuspensionPage: React.FC = () => {
                                 type="button"
                                 disabled={!allowed}
                                 className={`sp-modality-card ${typeKey === 'TEMPORAL'
-                                    ? 'is-temporal'
-                                    : 'is-definitiva'
+                                  ? 'is-temporal'
+                                  : 'is-definitiva'
                                   } ${selected ? 'is-selected' : ''}`}
                                 onClick={() => setSuspensionType(typeKey)}
                               >
@@ -501,8 +501,8 @@ export const DirectSuspensionPage: React.FC = () => {
                       <>
                         <div
                           className={`sp-direct__docs-progress ${docProgress.isComplete
-                              ? 'sp-direct__docs-progress--complete'
-                              : ''
+                            ? 'sp-direct__docs-progress--complete'
+                            : ''
                             }`}
                         >
                           <div className="sp-direct__docs-progress-head">

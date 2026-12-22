@@ -70,7 +70,7 @@ export const NotificationToolbar: React.FC<NotificationToolbarProps> = ({
 
   const openFilter = () => { setDraft(filter); setFilterOpen(true); };
   const applyFilter = () => { onFilterChange(draft); setFilterOpen(false); };
-  const resetFilter = () => { setDraft({ channel: '', priority: '' }); };
+  const resetFilter = () => { setDraft({ search: '', channel: '', priority: '' }); };
 
   // Augment tabs with badge
   const tabsWithBadge: TabItem<NotificationTab>[] = TABS.map((t) =>

@@ -238,24 +238,24 @@ export const SuspensionRequestsListPage: React.FC = () => {
 
   return (
     <PageLayout>
-      <div className="sp-page sp-page--list">
-        <header className="sp-header">
-          <div className="sp-header__left">
-            <div className="sp-header__icon">
+      <div className="op-page sp-page--list">
+        <header className="op-header">
+          <div className="op-header__left">
+            <div className="op-header__icon">
               <XCircle size={22} />
             </div>
             <div>
-              <h1 className="sp-header__title">
+              <h1 className="op-header__title">
                 Solicitudes de Suspensión de Servicio (Trámite 7)
               </h1>
-              <p className="sp-header__subtitle">
+              <p className="op-header__subtitle">
                 Gestión integral de suspensiones temporales
                 (SUSPENDIDA_VOLUNTARIA) y definitivas (RETIRADA / CLAUSURA)
               </p>
             </div>
           </div>
 
-          <div className="sp-header__actions">
+          <div className="op-header__actions">
             <Button
               size="xs"
               variant="dashed"

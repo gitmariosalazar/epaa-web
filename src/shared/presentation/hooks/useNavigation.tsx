@@ -4,6 +4,7 @@
 // Clean Architecture: Delegated configuration to modular files.
 // ============================================================
 
+import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { NavSection } from '@/shared/domain/models/Navigation';
 import { getGeneralSection } from './navigation/sections/generalSection';
@@ -19,19 +20,24 @@ import { getNetworkOperationsSection } from './navigation/sections/network-opera
 import { getIncidentsSection } from './navigation/sections/incidentsSection';
 
 export const useNavigation = (): NavSection[] => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
 
-  return [
-    getGeneralSection(t),
-    getAdministrationSection(t),
-    getCustomersSection(t),
-    getCatastrosSection(t),
-    getIncidentsSection(t),
-    getContabilidadSection(),
-    getLecturasSection(),
-    getRecoleccionSection(),
-    getPropiedadesSection(t),
-    getTramitesSection(),
-    getNetworkOperationsSection(),
-  ];
+  return useMemo(
+    () => [
+      getGeneralSection(t),
+      getAdministrationSection(t),
+      getCustomersSection(t),
+      getCatastrosSection(t),
+      getIncidentsSection(t),
+      getContabilidadSection(),
+      getLecturasSection(),
+      getRecoleccionSection(),
+      getPropiedadesSection(t),
+      getTramitesSection(),
+      getNetworkOperationsSection()
+    ],
+    // Rebuild only when the active language changes (keeps icon/item references stable)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [i18n.language]
+  );
 };

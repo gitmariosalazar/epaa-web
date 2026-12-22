@@ -1,24 +1,29 @@
-import React from 'react';
+import React, { Suspense, useCallback, useEffect, useState } from 'react';
+import { Outlet } from 'react-router-dom';
 import { Sidebar } from '../Sidebar/Sidebar';
 import { Header } from '../Header/Header';
-import { Outlet } from 'react-router-dom';
+import { PageSuspenseFallback } from './PageSuspenseFallback';
 import { useReadingsAnalyticsPrefetch } from '@/modules/readings/presentation/hooks/useReadingsAnalyticsPrefetch';
 import '@/shared/presentation/styles/Layout.css';
 
 export const DashboardLayout: React.FC = () => {
   useReadingsAnalyticsPrefetch();
-  const [isCollapsed, setIsCollapsed] = React.useState(window.innerWidth < 768);
+  const [isCollapsed, setIsCollapsed] = useState(
+    () => window.innerWidth < 768
+  );
 
-  const toggleSidebar = () => setIsCollapsed(!isCollapsed);
+  const toggleSidebar = useCallback(() => {
+    setIsCollapsed((prev) => !prev);
+  }, []);
 
-  React.useEffect(() => {
+  useEffect(() => {
     const handleResize = () => {
       if (window.innerWidth < 768) {
         setIsCollapsed(true);
       }
     };
 
-    window.addEventListener('resize', handleResize);
+    window.addEventListener('resize', handleResize, { passive: true });
     return () => window.removeEventListener('resize', handleResize);
   }, []);
 
@@ -30,7 +35,10 @@ export const DashboardLayout: React.FC = () => {
       <div className="dashboard-content-wrapper">
         <Header />
         <main className="dashboard-main">
-          <Outlet />
+          {/* Route-scoped Suspense keeps Sidebar and Header mounted and responsive during lazy chunk loads */}
+          <Suspense fallback={<PageSuspenseFallback />}>
+            <Outlet />
+          </Suspense>
         </main>
       </div>
     </div>

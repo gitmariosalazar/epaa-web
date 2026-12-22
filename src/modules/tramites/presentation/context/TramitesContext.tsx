@@ -10,6 +10,7 @@ import {
   useState,
   useEffect,
   useCallback,
+  useMemo,
   type ReactNode
 } from 'react';
 import type { Tramite, SolicitudTramite } from '../../domain/models/Tramite';
@@ -79,18 +80,29 @@ export const TramitesProvider = ({ children }: { children: ReactNode }) => {
     setMisSolicitudes(mis);
   }, []);
 
+  const contextValue = useMemo<TramitesContextType>(
+    () => ({
+      tramites,
+      misSolicitudes,
+      isLoading,
+      error,
+      getTramiteById,
+      submitSolicitud,
+      refreshSolicitudes
+    }),
+    [
+      tramites,
+      misSolicitudes,
+      isLoading,
+      error,
+      getTramiteById,
+      submitSolicitud,
+      refreshSolicitudes
+    ]
+  );
+
   return (
-    <TramitesContext.Provider
-      value={{
-        tramites,
-        misSolicitudes,
-        isLoading,
-        error,
-        getTramiteById,
-        submitSolicitud,
-        refreshSolicitudes
-      }}
-    >
+    <TramitesContext.Provider value={contextValue}>
       {children}
     </TramitesContext.Provider>
   );

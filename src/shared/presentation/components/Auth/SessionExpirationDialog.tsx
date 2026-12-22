@@ -30,7 +30,9 @@ export const SessionExpirationDialog: React.FC<
         </p>
 
         <div className="session-dialog__actions">
-          <Button variant="ghost" onClick={onCancel} disabled={isExtending}>
+          <Button variant="dashed" onClick={onCancel} disabled={isExtending}
+            color='error'
+          >
             Log Out
           </Button>
           <Button variant="primary" onClick={onExtend} isLoading={isExtending}>

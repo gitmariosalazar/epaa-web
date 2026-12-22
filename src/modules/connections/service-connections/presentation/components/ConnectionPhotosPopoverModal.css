@@ -61,8 +61,8 @@
 }
 
 .connection-photos-tab--active .connection-photos-tab-badge {
-  background: var(--primary);
-  color: #fff;
+  background: var(--background);
+  color: var(--text-primary);
 }
 
 /* ── Scrollable Body ── */

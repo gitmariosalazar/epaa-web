@@ -2,7 +2,7 @@ import { TbClock24, TbFileAnalyticsFilled, TbPhotoSearch } from 'react-icons/tb'
 import { MdAssignmentAdd, MdReport, MdAdminPanelSettings, MdOutlineContentPasteSearch } from 'react-icons/md';
 import { TiThList } from 'react-icons/ti';
 import { FaEdit } from 'react-icons/fa';
-import { ClipboardList, LucideCalendarSync, Route, BarChart3, CalendarClock } from 'lucide-react';
+import { ClipboardList, LucideCalendarSync, Route, BarChart3, CalendarClock, History } from 'lucide-react';
 import type { NavSection } from '@/shared/domain/models/Navigation';
 import { RiListCheck3 } from 'react-icons/ri';
 
@@ -68,6 +68,11 @@ export const getLecturasSection = (): NavSection => ({
               icon: <MdReport size={18} />,
               label: 'Reportes de Lecturas',
               to: '/readings/report'
+            },
+            {
+              icon: <History size={18} />,
+              label: 'Historial por Acometida',
+              to: '/readings/connection-detail-history'
             }
           ]
         },

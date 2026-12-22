@@ -2,7 +2,11 @@ import React from 'react';
 import { ClipboardList, FolderOpen, FileText, Upload } from 'lucide-react';
 import { Card } from '@/shared/presentation/components/Card/Card';
 import { Button } from '@/shared/presentation/components/Button/Button';
-import type { RequestDetailByClientResponse } from '../../../domain/models/Solicitud';
+import type {
+  DocumentoAdjuntoResponse,
+  RequestDetailByClientResponse
+} from '../../../domain/models/Solicitud';
+import { getRejectedDocuments } from '../../../domain/policies/SolicitudDetailPolicy';
 import { SolicitudDocRow } from './SolicitudDocRow';
 
 interface SolicitudDocsCardProps {
@@ -10,6 +14,7 @@ interface SolicitudDocsCardProps {
   setDocsOpen: (open: boolean) => void;
   setSelectedDocId: (id: string) => void;
   onFileReplace?: (docId: string, file: File, documentTypeId: number) => void;
+  onOpenCroquisCorrection?: (doc: DocumentoAdjuntoResponse) => void;
   uploadingDocId?: string | null;
   onBulkCorrectionsClick?: () => void;
 }
@@ -19,12 +24,12 @@ export const SolicitudDocsCard: React.FC<SolicitudDocsCardProps> = ({
   setDocsOpen,
   setSelectedDocId,
   onFileReplace,
+  onOpenCroquisCorrection,
   uploadingDocId,
   onBulkCorrectionsClick,
 }) => {
   const hasDocs = solicitud.documentos?.length > 0;
-  const rejectedDocs = solicitud.documentos?.filter(d => d.estadoValidacion === 'RECHAZADO' || d.estadoValidacion === 'INVALIDO') || [];
-  const hasRejectedDocs = rejectedDocs.length > 0;
+  const hasRejectedDocs = getRejectedDocuments(solicitud.documentos).length > 0;
 
   return (
     <Card className="sol-detail-card">
@@ -69,6 +74,7 @@ export const SolicitudDocsCard: React.FC<SolicitudDocsCardProps> = ({
               doc={doc}
               uploadingDocId={uploadingDocId}
               onFileReplace={onFileReplace}
+              onOpenCroquisCorrection={onOpenCroquisCorrection}
               onClick={() => {
                 setSelectedDocId(doc.id);
                 setDocsOpen(true);

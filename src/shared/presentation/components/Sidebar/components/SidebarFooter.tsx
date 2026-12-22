@@ -15,108 +15,110 @@ interface SidebarFooterProps {
   isCollapsed: boolean;
 }
 
-export const SidebarFooter: React.FC<SidebarFooterProps> = ({
-  isCollapsed
-}) => {
-  const { logout } = useAuth();
-  const { t } = useTranslation();
+export const SidebarFooter: React.FC<SidebarFooterProps> = React.memo(
+  ({ isCollapsed }) => {
+    const { logout } = useAuth();
+    const { t } = useTranslation();
 
-  return (
-    <Box
-      sx={{
-        borderTop: 1,
-        borderColor: 'divider',
-        p: 0.75,
-        display: 'flex',
-        flexDirection: 'column',
-        gap: 0.25,
-        flexShrink: 0
-      }}
-    >
-      <Tooltip
-        title={isCollapsed ? t('sidebar.profile') : ''}
-        placement="right"
-        arrow
+    return (
+      <Box
+        sx={{
+          borderTop: 1,
+          borderColor: 'divider',
+          p: 0.75,
+          display: 'flex',
+          flexDirection: 'column',
+          gap: 0.25,
+          flexShrink: 0
+        }}
       >
-        <NavLink
-          to="/profile"
-          end
-          style={{ textDecoration: 'none', color: 'inherit', display: 'block' }}
+        <Tooltip
+          title={isCollapsed ? t('sidebar.profile') : ''}
+          placement="right"
+          arrow
         >
-          {({ isActive }) => (
-            <ListItemButton
-              selected={isActive}
-              sx={{
-                justifyContent: isCollapsed ? 'center' : 'flex-start',
-                px: isCollapsed ? 1 : 1.5,
-                py: 0.875,
-                color: 'text.secondary',
-                '&:hover': { color: 'text.primary' },
-                '&.Mui-selected': {
-                  color: 'primary.main',
-                  bgcolor: 'action.selected'
-                }
-              }}
-            >
-              <ListItemIcon
+          <NavLink
+            to="/profile"
+            end
+            style={{ textDecoration: 'none', color: 'inherit', display: 'block' }}
+          >
+            {({ isActive }) => (
+              <ListItemButton
+                selected={isActive}
                 sx={{
-                  minWidth: isCollapsed ? 0 : 36,
-                  color: 'inherit',
-                  justifyContent: 'center'
+                  justifyContent: isCollapsed ? 'center' : 'flex-start',
+                  px: isCollapsed ? 1 : 1.5,
+                  py: 0.875,
+                  color: 'text.secondary',
+                  '&:hover': { color: 'text.primary' },
+                  '&.Mui-selected': {
+                    color: 'primary.main',
+                    bgcolor: 'action.selected'
+                  }
                 }}
               >
-                <User size={20} />
-              </ListItemIcon>
-              {!isCollapsed && (
-                <ListItemText
-                  primary={t('sidebar.profile')}
-                  slotProps={{
-                    primary: { sx: { fontSize: '0.9375rem', fontWeight: 500 } }
+                <ListItemIcon
+                  sx={{
+                    minWidth: isCollapsed ? 0 : 36,
+                    color: 'inherit',
+                    justifyContent: 'center'
                   }}
-                />
-              )}
-            </ListItemButton>
-          )}
-        </NavLink>
-      </Tooltip>
+                >
+                  <User size={20} />
+                </ListItemIcon>
+                {!isCollapsed && (
+                  <ListItemText
+                    primary={t('sidebar.profile')}
+                    slotProps={{
+                      primary: { sx: { fontSize: '0.9375rem', fontWeight: 500 } }
+                    }}
+                  />
+                )}
+              </ListItemButton>
+            )}
+          </NavLink>
+        </Tooltip>
 
-      <Tooltip
-        title={isCollapsed ? t('sidebar.signOut') : ''}
-        placement="right"
-        arrow
-      >
-        <ListItemButton
-          onClick={logout}
-          sx={{
-            justifyContent: isCollapsed ? 'center' : 'flex-start',
-            px: isCollapsed ? 1 : 1.5,
-            py: 0.875,
-            color: 'error.main',
-            '&:hover': {
-              bgcolor: 'rgba(239,68,68,0.08)',
-              color: 'error.main'
-            }
-          }}
+        <Tooltip
+          title={isCollapsed ? t('sidebar.signOut') : ''}
+          placement="right"
+          arrow
         >
-          <ListItemIcon
+          <ListItemButton
+            onClick={logout}
             sx={{
-              minWidth: isCollapsed ? 0 : 36,
-              color: 'inherit',
-              justifyContent: 'center'
+              justifyContent: isCollapsed ? 'center' : 'flex-start',
+              px: isCollapsed ? 1 : 1.5,
+              py: 0.875,
+              color: 'error.main',
+              '&:hover': {
+                bgcolor: 'rgba(239,68,68,0.08)',
+                color: 'error.main'
+              }
             }}
           >
-            <LogOut size={20} />
-          </ListItemIcon>
-          {!isCollapsed && (
-            <ListItemText
-              primary={t('sidebar.signOut')}
-              slotProps={{
-                primary: { sx: { fontSize: '0.9375rem', fontWeight: 500 } }
+            <ListItemIcon
+              sx={{
+                minWidth: isCollapsed ? 0 : 36,
+                color: 'inherit',
+                justifyContent: 'center'
               }}
-            />
-          )}
-        </ListItemButton>
-      </Tooltip>
-    </Box>
-  );
-};
+            >
+              <LogOut size={20} />
+            </ListItemIcon>
+            {!isCollapsed && (
+              <ListItemText
+                primary={t('sidebar.signOut')}
+                slotProps={{
+                  primary: { sx: { fontSize: '0.9375rem', fontWeight: 500 } }
+                }}
+              />
+            )}
+          </ListItemButton>
+        </Tooltip>
+      </Box>
+    );
+  }
+);
+
+SidebarFooter.displayName = 'SidebarFooter';

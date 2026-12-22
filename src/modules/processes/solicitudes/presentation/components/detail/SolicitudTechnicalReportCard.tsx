@@ -1,8 +1,10 @@
-import React from 'react';
-import { BarChart2, CheckCircle, DollarSign } from 'lucide-react';
+import React, { useState } from 'react';
+import { BarChart2, CheckCircle, DollarSign, FileCheck2 } from 'lucide-react';
 import { Card } from '@/shared/presentation/components/Card/Card';
+import { Button } from '@/shared/presentation/components/Button/Button';
 import { ColorChip } from '@/shared/presentation/components/chip/ColorChip';
 import type { RequestDetailByClientResponse } from '../../../domain/models/Solicitud';
+import { TechnicalFeasibilitySheetModal } from '../inspection-report/TechnicalFeasibilitySheetModal';
 
 interface SolicitudTechnicalReportCardProps {
   solicitud: RequestDetailByClientResponse;
@@ -11,6 +13,8 @@ interface SolicitudTechnicalReportCardProps {
 export const SolicitudTechnicalReportCard: React.FC<
   SolicitudTechnicalReportCardProps
 > = ({ solicitud }) => {
+  const [sheetModalOpen, setSheetModalOpen] = useState(false);
+
   const showReport =
     !!solicitud.informeId &&
     (!!solicitud.resultadoInforme || solicitud.costoMateriales != null);
@@ -40,7 +44,24 @@ export const SolicitudTechnicalReportCard: React.FC<
         <h3 className="sol-detail-card__title">
           Informe Técnico de Inspección
         </h3>
-        <div style={{ marginLeft: 'auto' }}>
+        <div
+          style={{
+            marginLeft: 'auto',
+            display: 'flex',
+            alignItems: 'center',
+            gap: '0.5rem',
+            flexWrap: 'wrap'
+          }}
+        >
+          <Button
+            type="button"
+            variant="outline"
+            size="xs"
+            leftIcon={<FileCheck2 size={13} />}
+            onClick={() => setSheetModalOpen(true)}
+          >
+            Hoja EPAA-SERV (4 Firmas)
+          </Button>
           <ColorChip
             color={statusColor}
             label={statusLabel}
@@ -114,6 +135,14 @@ export const SolicitudTechnicalReportCard: React.FC<
           </div>
         )}
       </div>
+
+      {sheetModalOpen && (
+        <TechnicalFeasibilitySheetModal
+          isOpen={sheetModalOpen}
+          onClose={() => setSheetModalOpen(false)}
+          solicitud={solicitud}
+        />
+      )}
     </Card>
   );
 };

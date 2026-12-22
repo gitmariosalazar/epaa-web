@@ -15,6 +15,10 @@ export interface ModalProps {
   headerActions?: React.ReactNode;
   footer?: React.ReactNode;
   size?: 'sm' | 'md' | 'lg' | 'xl' | 'xxl' | 'full';
+  width?: string | number;
+  maxWidth?: string | number;
+  height?: string | number;
+  maxHeight?: string | number;
   icon?: React.ReactNode;
   headerColor?:
     | 'teal'
@@ -36,6 +40,10 @@ export const Modal: React.FC<ModalProps> = ({
   headerActions,
   footer,
   size = 'md',
+  width,
+  maxWidth,
+  height,
+  maxHeight,
   icon,
   headerColor = 'default',
   anchorElement
@@ -127,6 +135,29 @@ export const Modal: React.FC<ModalProps> = ({
 
   if (!isOpen) return null;
 
+  const normalizeDimension = (value?: string | number): string | undefined => {
+    if (value === undefined) return undefined;
+    return typeof value === 'number' ? `${value}px` : value;
+  };
+
+  const resolvedWidth = normalizeDimension(width);
+  const resolvedMaxWidth =
+    normalizeDimension(maxWidth) ?? (resolvedWidth ? '100vw' : undefined);
+  const resolvedHeight = normalizeDimension(height);
+  const resolvedMaxHeight =
+    normalizeDimension(maxHeight) ?? (resolvedHeight ? '100%' : undefined);
+
+  const contentStyle: React.CSSProperties = {
+    ...(resolvedWidth ? { width: resolvedWidth } : {}),
+    ...(resolvedMaxWidth ? { maxWidth: resolvedMaxWidth } : {}),
+    ...(resolvedHeight ? { height: resolvedHeight } : {}),
+    ...(resolvedMaxHeight ? { maxHeight: resolvedMaxHeight } : {}),
+    ...popoverStyle
+  };
+
+  const hasCustomWidth = Boolean(resolvedWidth || resolvedMaxWidth);
+  const sizeClassName = hasCustomWidth ? '' : `modal--${size}`;
+
   // Portal: renderiza el overlay directamente en document.body para escapar
   // cualquier stacking context creado por tabs, drawers u otros ancestros con
   // position / z-index / transform / overflow que lo atraparían.
@@ -138,9 +169,9 @@ export const Modal: React.FC<ModalProps> = ({
       }}
     >
       <div
-        className={`modal-content modal--${size} ${anchorElement ? 'modal--popover' : ''}`}
+        className={`modal-content ${sizeClassName} ${anchorElement ? 'modal--popover' : ''}`}
         ref={modalRef}
-        style={popoverStyle}
+        style={contentStyle}
       >
         <div
           className={`modal-header ${headerColor !== 'default' ? `modal-header--${headerColor}` : ''}`}

@@ -6,6 +6,8 @@ import {
   isDiameterServiceType,
   isValidDiameterForServiceType
 } from '../../domain/policies/ConnectionDiameterCatalogPolicy';
+import type { OfficialSolicitudFormDraft } from '../../domain/models/OfficialSolicitudForm';
+import { validateOfficialSolicitudDraft } from '../../domain/policies/OfficialSolicitudFormPolicy';
 
 export interface ValidationResult {
   valid: boolean;
@@ -17,7 +19,8 @@ export class ValidateSolicitudStepUseCase {
     step: number,
     form: SolicitudForm,
     tramite?: Tramite | null,
-    documentos?: DocumentosMap
+    documentos?: DocumentosMap,
+    officialSolicitudDraft?: OfficialSolicitudFormDraft | null
   ): ValidationResult {
     const errors: Record<string, string> = {};
 
@@ -88,10 +91,17 @@ export class ValidateSolicitudStepUseCase {
         }
       }
     } else if (step === 2) {
+      if (!officialSolicitudDraft) {
+        errors.officialForm =
+          'Debe completar o adjuntar la Solicitud de Servicios Varios.';
+      } else {
+        Object.assign(errors, validateOfficialSolicitudDraft(officialSolicitudDraft));
+      }
+    } else if (step === 3) {
       // Validate documents
       const docs = documentos || {};
       const requiredRequisitos = tramite.requisitos.filter((r) => r.obligatorio);
-      
+
       requiredRequisitos.forEach((req) => {
         if (!docs[req.id]) {
           errors[req.id] = `El documento "${req.descripcion}" es obligatorio.`;

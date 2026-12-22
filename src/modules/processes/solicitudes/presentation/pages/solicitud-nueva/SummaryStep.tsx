@@ -7,6 +7,10 @@ import {
 import type { DocumentosMap } from '@/modules/tramites/domain/models/DocumentoAdjunto';
 import type { Tramite } from '@/modules/tramites/domain/models/Tramite';
 import type { SolicitudForm } from './types';
+import {
+  OFFICIAL_SOLICITUD_DOCUMENT_DESCRIPTION,
+  type OfficialSolicitudFormDraft
+} from '../../../domain/models/OfficialSolicitudForm';
 import { TIPO_ACOMETIDA_LABELS } from '../../components/SolicitudConfig';
 import { GetCountriesRepositoryImpl } from '@/modules/location/infrastructure/repositories/GetCountriesRepositoryImpl';
 import { GetProvincesRepositoryImpl } from '@/modules/location/infrastructure/repositories/GetProvincesRepositoryImpl';
@@ -22,6 +26,7 @@ interface SummaryStepProps {
   form: SolicitudForm;
   tramite?: Tramite | null;
   documentos: DocumentosMap;
+  officialSolicitudDraft?: OfficialSolicitudFormDraft | null;
   allDocsReady: boolean;
   docsSubidos: number;
   docsTotal: number;
@@ -31,6 +36,7 @@ export const SummaryStep: React.FC<SummaryStepProps> = ({
   form,
   tramite,
   documentos,
+  officialSolicitudDraft,
   allDocsReady,
   docsSubidos,
   docsTotal
@@ -220,6 +226,15 @@ export const SummaryStep: React.FC<SummaryStepProps> = ({
                       <strong className="premium-value">{resolvedLocation.parish}</strong>
                     </div>
                   )}
+                  {officialSolicitudDraft?.coordinates && (
+                    <div className="summary-card-premium__row">
+                      <span className="premium-label"><Compass size={13} /> Coordenadas GPS:</span>
+                      <strong className="premium-value">
+                        {officialSolicitudDraft.coordinates.lat.toFixed(6)},{' '}
+                        {officialSolicitudDraft.coordinates.lng.toFixed(6)}
+                      </strong>
+                    </div>
+                  )}
                 </>
               )}
             </div>
@@ -272,7 +287,26 @@ export const SummaryStep: React.FC<SummaryStepProps> = ({
           </div>
           <div className="summary-card-premium__content">
             <div className="docs-list-premium">
-              {Object.values(documentos).length === 0 ? (
+              {officialSolicitudDraft?.signedPdfFile && (
+                <div className="doc-item-premium">
+                  <div className="doc-item-premium__info">
+                    <span className="doc-item-premium__number">✓</span>
+                    <div className="doc-item-premium__meta">
+                      <span className="doc-item-premium__req-name">
+                        {OFFICIAL_SOLICITUD_DOCUMENT_DESCRIPTION}
+                      </span>
+                      <span className="doc-item-premium__file-name">
+                        {officialSolicitudDraft.signedPdfFile.name}
+                      </span>
+                    </div>
+                  </div>
+                  <span className="doc-item-premium__status-text">
+                    Listo para enviar
+                  </span>
+                </div>
+              )}
+              {Object.values(documentos).length === 0 &&
+              !officialSolicitudDraft?.signedPdfFile ? (
                 <p className="no-docs-message-premium">No se han cargado documentos en este paso.</p>
               ) : (
                 Object.values(documentos).map((doc) => {

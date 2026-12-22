@@ -1,8 +1,13 @@
 import React, { useState } from 'react';
 import { Modal } from '@/shared/presentation/components/Modal/Modal';
 import { Button } from '@/shared/presentation/components/Button/Button';
-import { Upload, X, FileText, AlertCircle } from 'lucide-react';
-import type { DocumentoAdjuntoResponse } from '../../../domain/models/Solicitud';
+import { Upload, X, FileText, AlertCircle, FilePenLine } from 'lucide-react';
+import type {
+  DocumentoAdjuntoResponse,
+  RequestDetailByClientResponse
+} from '../../../domain/models/Solicitud';
+import { isOfficialCroquisDocument } from '../../../domain/policies/SolicitudDetailPolicy';
+import { CorrectOfficialCroquisModal } from './CorrectOfficialCroquisModal';
 
 interface SubmitCorrectionsModalProps {
   isOpen: boolean;
@@ -10,6 +15,7 @@ interface SubmitCorrectionsModalProps {
   rejectedDocuments: DocumentoAdjuntoResponse[];
   onSubmitCorrections: (files: File[], documentIds: string[]) => Promise<void>;
   isSubmitting: boolean;
+  solicitud?: RequestDetailByClientResponse | null;
 }
 
 export const SubmitCorrectionsModal: React.FC<SubmitCorrectionsModalProps> = ({
@@ -18,9 +24,12 @@ export const SubmitCorrectionsModal: React.FC<SubmitCorrectionsModalProps> = ({
   rejectedDocuments,
   onSubmitCorrections,
   isSubmitting,
+  solicitud
 }) => {
   // State maps documentId to File
   const [selectedFiles, setSelectedFiles] = useState<Record<string, File>>({});
+  const [croquisDocInEditor, setCroquisDocInEditor] =
+    useState<DocumentoAdjuntoResponse | null>(null);
 
   const handleFileChange = (documentId: string, e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files[0]) {
@@ -113,7 +122,8 @@ export const SubmitCorrectionsModal: React.FC<SubmitCorrectionsModalProps> = ({
                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
                   <FileText size={16} color="var(--primary-color)" />
                   <span style={{ fontWeight: 500, fontSize: '0.9rem' }}>
-                    Requisito #{doc.tipodocumento}
+                    {doc.descripcionAdicional?.trim() ||
+                      `Requisito #${doc.tipodocumento}`}
                   </span>
                 </div>
                 {doc.observacion && (
@@ -153,32 +163,67 @@ export const SubmitCorrectionsModal: React.FC<SubmitCorrectionsModalProps> = ({
                   </Button>
                 </div>
               ) : (
-                <label style={{
-                  display: 'flex',
-                  flexDirection: 'column',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  padding: '1.5rem',
-                  border: '1px dashed var(--border-color)',
-                  borderRadius: '6px',
-                  cursor: 'pointer',
-                  background: 'var(--surface)',
-                  width: '100%'
-                }}>
-                  <input
-                    type="file"
-                    onChange={(e) => handleFileChange(doc.id, e)}
-                    accept=".pdf,.png,.jpg,.jpeg"
-                    style={{ display: 'none' }}
-                  />
-                  <Upload size={24} style={{ opacity: 0.5, marginBottom: '0.5rem' }} />
-                  <span style={{ fontSize: '0.875rem', opacity: 0.8 }}>Haz clic para subir la corrección</span>
-                </label>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.6rem' }}>
+                  {solicitud && isOfficialCroquisDocument(doc) && (
+                    <Button
+                      type="button"
+                      variant="primary"
+                      size="xs"
+                      leftIcon={<FilePenLine size={14} />}
+                      onClick={() => setCroquisDocInEditor(doc)}
+                    >
+                      Rehacer Solicitud y Croquis Digitalmente aquí
+                    </Button>
+                  )}
+                  <label style={{
+                    display: 'flex',
+                    flexDirection: 'column',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    padding: '1.25rem',
+                    border: '1px dashed var(--border-color)',
+                    borderRadius: '6px',
+                    cursor: 'pointer',
+                    background: 'var(--surface)',
+                    width: '100%',
+                    boxSizing: 'border-box'
+                  }}>
+                    <input
+                      type="file"
+                      onChange={(e) => handleFileChange(doc.id, e)}
+                      accept=".pdf,.png,.jpg,.jpeg"
+                      style={{ display: 'none' }}
+                    />
+                    <Upload size={24} style={{ opacity: 0.5, marginBottom: '0.5rem' }} />
+                    <span style={{ fontSize: '0.875rem', opacity: 0.8 }}>
+                      {solicitud && isOfficialCroquisDocument(doc)
+                        ? 'O haz clic aquí para subir directamente el PDF firmado'
+                        : 'Haz clic para subir la corrección'}
+                    </span>
+                  </label>
+                </div>
               )}
             </div>
           ))}
         </div>
       </div>
+
+      {solicitud && croquisDocInEditor && (
+        <CorrectOfficialCroquisModal
+          isOpen={Boolean(croquisDocInEditor)}
+          onClose={() => setCroquisDocInEditor(null)}
+          solicitud={solicitud}
+          document={croquisDocInEditor}
+          confirmLabel="Adjuntar Croquis / Solicitud a las Correcciones"
+          onConfirm={(correctedFile) => {
+            setSelectedFiles((prev) => ({
+              ...prev,
+              [croquisDocInEditor.id]: correctedFile
+            }));
+            setCroquisDocInEditor(null);
+          }}
+        />
+      )}
     </Modal>
   );
 };

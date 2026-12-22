@@ -4,6 +4,7 @@ import type {
   SolicitudOrdenTrabajoResponse,
   TrackingSolicitudResponse
 } from '../../domain/models/Solicitud';
+import type { CreatedInspectionInvoiceResult } from '../../domain/models/InspectionInvoicePreview';
 import type {
   SolicitudRepository,
   CreateInspectionInvoiceDto,
@@ -241,20 +242,27 @@ export class SolicitudRepositoryImpl implements SolicitudRepository {
 
   async createInspectionInvoice(
     dto: CreateInspectionInvoiceDto
-  ): Promise<void> {
+  ): Promise<CreatedInspectionInvoiceResult> {
     if (!dto.requestId) throw new Error('El ID de la solicitud es requerido');
-    if (!dto.invoiceNumber)
-      throw new Error('El número de factura es requerido');
     if (dto.conceptId == null)
       throw new Error('El ID del concepto es requerido');
-    if (dto.amount == null) throw new Error('El monto es requerido');
+    if (dto.amount == null || dto.amount <= 0)
+      throw new Error('El monto debe ser mayor a cero');
     if (!dto.expirationDate)
       throw new Error('La fecha de vencimiento es requerida');
 
-    await this.client.post<void>(
-      '/inspection-invoice/create_inspection_invoice',
-      dto
-    );
+    const response = await this.client.post<
+      ApiResponse<CreatedInspectionInvoiceResult>
+    >('/inspection-invoice/create_inspection_invoice', dto);
+
+    const created = response.data?.data;
+    if (!created) {
+      throw new Error(
+        'El servidor no devolvió los datos de la factura generada'
+      );
+    }
+
+    return created;
   }
 
   // ── Fase 5 — Confirmar pago ────────────────────────────────────────────────
@@ -481,13 +489,18 @@ export class SolicitudRepositoryImpl implements SolicitudRepository {
     formData.append('additionalInfo', JSON.stringify(dto.additionalInfo));
 
     const docTypeIds: string[] = [];
+    const docDescriptions: string[] = [];
     dto.documents.forEach((doc) => {
       docTypeIds.push(doc.documentTypeId);
+      docDescriptions.push(doc.descriptionAdditional?.trim() ?? '');
       if (doc.file) {
         formData.append('files', doc.file);
       }
     });
     formData.append('documentTypeIds', docTypeIds.join(','));
+    if (docDescriptions.some((d) => d.length > 0)) {
+      formData.append('documentDescriptions', JSON.stringify(docDescriptions));
+    }
 
     // Print the DTO being sent
     const debugDto: Record<string, unknown> = {};

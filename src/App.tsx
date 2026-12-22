@@ -13,6 +13,7 @@ import {
 import { ThemeProvider } from '@/shared/presentation/context/ThemeContext';
 import { LoginPage } from '@/modules/auth/presentation/pages/auth/LoginPage';
 import { DashboardLayout } from '@/shared/presentation/components/Layout/DashboardLayout';
+import { PageSuspenseFallback } from '@/shared/presentation/components/Layout/PageSuspenseFallback';
 import { PermissionsProvider } from '@/modules/permissions/presentation/context/PermissionsContext';
 import { UsersProvider } from '@/modules/users/presentation/context/UsersContext';
 import './index.css';
@@ -224,6 +225,13 @@ const ReadingsDashboardPage = lazyNamed(
   () => import('./modules/readings/presentation/pages/ReadingsDashboardPage'),
   'ReadingsDashboardPage'
 );
+const ConnectionReadingDetailHistoryPage = lazyNamed(
+  () =>
+    import(
+      './modules/readings/presentation/pages/ConnectionReadingDetailHistoryPage'
+    ),
+  'ConnectionReadingDetailHistoryPage'
+);
 const ReadingRoutesPage = lazyNamed(
   () =>
     import('@/modules/reading-routes/presentation/pages/ReadingRoutesPage/ReadingRoutesPage'),
@@ -396,11 +404,16 @@ const WorkOrdersDashboardPage = lazyNamed(
   'WorkOrdersDashboardPage'
 );
 
-// Network Operations (SCADA) Module
+// Network Operations (SCADA & Hydraulic GIS) Module
 const ScadaDashboardPage = lazyNamed(
   () =>
     import('@/modules/network-operations/presentation/pages/ScadaDashboardPage/ScadaDashboardPage'),
   'ScadaDashboardPage'
+);
+const HydraulicGisPage = lazyNamed(
+  () =>
+    import('@/modules/network-operations/presentation/pages/HydraulicGisPage/HydraulicGisPage'),
+  'HydraulicGisPage'
 );
 
 // Incidents Module
@@ -421,12 +434,6 @@ const UnderDevelopmentPage = lazyNamed(
   () =>
     import('@/shared/presentation/components/common/develop/UnderDevelopment'),
   'UnderDevelopment'
-);
-
-const PageSuspenseFallback = () => (
-  <div className="circular-progress">
-    <CircularProgress />
-  </div>
 );
 
 const ProtectedRoute = () => {
@@ -512,8 +519,6 @@ const RoleGuard = ({ allowedRoles }: { allowedRoles: string[] }) => {
   const hasAccess = allowedRoles.some((role) =>
     userRoles.includes(role.toUpperCase())
   );
-
-  console.log('hasAccess', hasAccess);
 
   if (!hasAccess) {
     return <Navigate to="/unauthorized" replace />;
@@ -637,6 +642,10 @@ function App() {
                                 path="scada"
                                 element={<ScadaDashboardPage />}
                               />
+                              <Route
+                                path="gis"
+                                element={<HydraulicGisPage />}
+                              />
                             </Routes>
                           </NetworkOperationsProvider>
                         }
@@ -745,6 +754,10 @@ function App() {
                               <Route
                                 path="report"
                                 element={<ReadingReports />}
+                              />
+                              <Route
+                                path="connection-detail-history"
+                                element={<ConnectionReadingDetailHistoryPage />}
                               />
                               <Route
                                 path="dashboard"

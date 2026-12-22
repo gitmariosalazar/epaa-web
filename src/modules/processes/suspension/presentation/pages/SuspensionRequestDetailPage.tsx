@@ -233,10 +233,10 @@ export const SuspensionRequestDetailPage: React.FC = () => {
 
   return (
     <PageLayout>
-      <div className="sp-page">
+      <div className="op-page">
         {/* Header */}
-        <header className="sp-header">
-          <div className="sp-header__left">
+        <header className="op-header">
+          <div className="op-header__left">
             <Button
               size="xs"
               variant="dashed"
@@ -245,12 +245,12 @@ export const SuspensionRequestDetailPage: React.FC = () => {
             >
               Volver
             </Button>
-            <div className="sp-header__icon">
-              <XCircle size={18} />
+            <div className="op-header__icon">
+              <XCircle size={14} />
             </div>
             <div>
-              <h1 className="sp-header__title">{request.requestNumber}</h1>
-              <p className="sp-header__subtitle">
+              <h1 className="op-header__title">{request.requestNumber}</h1>
+              <p className="op-header__subtitle">
                 Suspensión de Servicio (Trámite 7) · Acometida{' '}
                 <strong>{request.connectionId ?? '—'}</strong> · Creada{' '}
                 {formatSuspensionDate(request.createdAt)}
@@ -258,7 +258,7 @@ export const SuspensionRequestDetailPage: React.FC = () => {
             </div>
           </div>
 
-          <div className="sp-header__actions">
+          <div className="op-header__actions">
             <SuspensionTypeBadge type={request.suspensionType} />
             <SuspensionStatusBadge status={request.status} />
             <Button
@@ -291,12 +291,12 @@ export const SuspensionRequestDetailPage: React.FC = () => {
                     <div
                       key={st.statusCode}
                       className={`sp-step ${isRejectedStep
-                          ? 'is-rejected'
-                          : isCurrent
-                            ? 'is-current'
-                            : isDone
-                              ? 'is-done'
-                              : ''
+                        ? 'is-rejected'
+                        : isCurrent
+                          ? 'is-current'
+                          : isDone
+                            ? 'is-done'
+                            : ''
                         }`}
                     >
                       <span className="sp-step__num">{st.stepOrder}</span>
@@ -326,10 +326,10 @@ export const SuspensionRequestDetailPage: React.FC = () => {
         {request.status === 'PAGO_PENDIENTE' && (
           <div
             className={`sp-alert ${paymentReceiptStatus === 'RECHAZADO'
-                ? 'sp-alert--danger'
-                : activePaymentReceipt
-                  ? 'sp-alert--info'
-                  : 'sp-alert--warning'
+              ? 'sp-alert--danger'
+              : activePaymentReceipt
+                ? 'sp-alert--info'
+                : 'sp-alert--warning'
               }`}
           >
             <div className="sp-alert__content">
@@ -1130,6 +1130,7 @@ export const SuspensionRequestDetailPage: React.FC = () => {
           errorMessage={kardexDocumentPreview.errorMessage}
           onDownload={() => void kardexDocumentPreview.downloadDocument()}
           onOpenExternal={kardexDocumentPreview.openInNewTab}
+          width='md'
         />
       </div>
     </PageLayout>

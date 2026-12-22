@@ -110,12 +110,12 @@ export const SolicitudInfoCard: React.FC<SolicitudInfoCardProps> = ({
             Clave Catastral
           </span>
           <span className="sol-detail-item__value">
-            {solicitud.claveCatastral.trim() === '' ||
-              solicitud.claveCatastral === null ||
-              solicitud.claveCatastral === undefined ||
-              solicitud.claveCatastral.trim() === 'null'
-              ? 'Sin Asignar'
-              : solicitud.claveCatastral.trim()}
+            {(() => {
+              const trimmed = solicitud.claveCatastral?.trim() ?? '';
+              return !trimmed || trimmed.toLowerCase() === 'null'
+                ? 'Sin Asignar'
+                : trimmed;
+            })()}
           </span>
         </div>
         {solicitud.coordenadas && (

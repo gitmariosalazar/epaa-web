@@ -1,215 +1,189 @@
 import React, { useEffect, useRef } from 'react';
+import { buildSnowflakeSpriteSet } from '../utils/snowflakeSpriteFactory';
 import '../styles/Seasonal.css';
 
 interface Snowflake {
   x: number;
   y: number;
-  radius: number;
+  variantIndex: number;
+  drawSize: number;
   speedY: number;
   speedX: number;
   opacity: number;
   swingAngle: number;
   swingSpeed: number;
-  rotation: number; // rotación individual
-  rotationSpeed: number; // velocidad de giro
+  rotation: number;
+  rotationSpeed: number;
 }
 
 export interface SnowCanvasProps {
   flakeCount?: number;
 }
 
-export const SnowCanvas: React.FC<SnowCanvasProps> = ({ flakeCount = 55 }) => {
-  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+// 30fps is visually identical for gentle falling snow while cutting CPU/GPU work by 50%.
+const TARGET_FRAME_INTERVAL_MS = 1000 / 30;
 
-  useEffect(() => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
+export const SnowCanvas: React.FC<SnowCanvasProps> = React.memo(
+  ({ flakeCount = 55 }) => {
+    const canvasRef = useRef<HTMLCanvasElement | null>(null);
 
-    const ctx = canvas.getContext('2d', { alpha: true });
-    if (!ctx) return;
-
-    let animationFrameId: number;
-    let dpr = window.devicePixelRatio || 1;
-    let width = window.innerWidth;
-    let height = window.innerHeight;
-
-    const setupCanvasSize = () => {
-      dpr = window.devicePixelRatio || 1;
-      width = window.innerWidth;
-      height = window.innerHeight;
-      canvas.width = Math.round(width * dpr);
-      canvas.height = Math.round(height * dpr);
-      canvas.style.width = `${width}px`;
-      canvas.style.height = `${height}px`;
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    };
-
-    setupCanvasSize();
-
-    // Inicializar copos de nieve
-    const flakes: Snowflake[] = Array.from({ length: flakeCount }, () => ({
-      x: Math.random() * width,
-      y: Math.random() * height,
-      radius: Math.random() * 2.8 + 1.4, // 1.4px a 4.2px
-      speedY: Math.random() * 1.4 + 0.55,
-      speedX: (Math.random() - 0.5) * 0.35,
-      opacity: Math.random() * 0.4 + 0.35,
-      swingAngle: Math.random() * Math.PI * 2,
-      swingSpeed: Math.random() * 0.018 + 0.008,
-      rotation: Math.random() * Math.PI * 2,
-      rotationSpeed: (Math.random() - 0.5) * 0.015 // giro suave
-    }));
-
-    // Función para dibujar un copo de nieve real
-    const drawSnowflake = (
-      x: number,
-      y: number,
-      size: number,
-      rotation: number,
-      opacity: number,
-      rgb: string,
-      shadowColor: string,
-      isDark: boolean
-    ) => {
-      ctx.save();
-      ctx.translate(x, y);
-      ctx.rotate(rotation);
-
-      ctx.strokeStyle = `rgba(${rgb}, ${opacity.toFixed(2)})`;
-      ctx.fillStyle = `rgba(${rgb}, ${(opacity * 0.9).toFixed(2)})`;
-      ctx.lineWidth = Math.max(0.7, size * 0.28);
-      ctx.lineCap = 'round';
-      ctx.lineJoin = 'round';
-
-      // Sombra suave
-      ctx.shadowColor = shadowColor;
-      ctx.shadowBlur = isDark ? (size > 2.8 ? 5 : 2.5) : 1.2;
-
-      const arms = 6;
-      const armLength = size;
-
-      for (let i = 0; i < arms; i++) {
-        ctx.save();
-        ctx.rotate((Math.PI * 2 * i) / arms);
-
-        // Brazo principal
-        ctx.beginPath();
-        ctx.moveTo(0, 0);
-        ctx.lineTo(0, -armLength);
-        ctx.stroke();
-
-        // Ramas laterales (solo en copos medianos/grandes)
-        if (size > 2.2) {
-          const branchStart = armLength * 0.45;
-          const branchLength = armLength * 0.38;
-
-          // Rama izquierda
-          ctx.beginPath();
-          ctx.moveTo(0, -branchStart);
-          ctx.lineTo(-branchLength * 0.55, -branchStart - branchLength * 0.35);
-          ctx.stroke();
-
-          // Rama derecha
-          ctx.beginPath();
-          ctx.moveTo(0, -branchStart);
-          ctx.lineTo(branchLength * 0.55, -branchStart - branchLength * 0.35);
-          ctx.stroke();
-        }
-
-        // Pequeña punta o cristal en el extremo (opcional, se ve muy bien)
-        if (size > 2.6) {
-          ctx.beginPath();
-          ctx.arc(0, -armLength, size * 0.18, 0, Math.PI * 2);
-          ctx.fill();
-        }
-
-        ctx.restore();
+    useEffect(() => {
+      if (
+        typeof window !== 'undefined' &&
+        window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+      ) {
+        return;
       }
 
-      // Centro del copo
-      ctx.beginPath();
-      ctx.arc(0, 0, size * 0.22, 0, Math.PI * 2);
-      ctx.fill();
+      const canvas = canvasRef.current;
+      if (!canvas) return;
 
-      ctx.restore();
-    };
+      const ctx = canvas.getContext('2d', { alpha: true });
+      if (!ctx) return;
 
-    // Bucle de renderizado
-    const render = () => {
-      ctx.clearRect(0, 0, width, height);
+      let animationFrameId = 0;
+      let resizeTimeoutId: ReturnType<typeof setTimeout> | null = null;
+      let dpr = Math.min(window.devicePixelRatio || 1, 2);
+      let width = window.innerWidth;
+      let height = window.innerHeight;
+      let isDark = document.documentElement.classList.contains('dark');
+      let sprites = buildSnowflakeSpriteSet(isDark, dpr);
 
-      const isDark = document.documentElement.classList.contains('dark');
-      const rgb = isDark ? '255, 255, 255' : '100, 116, 139'; // slate-500
-      const shadowColor = isDark
-        ? 'rgba(255, 255, 255, 0.65)'
-        : 'rgba(71, 85, 105, 0.22)';
+      const setupCanvasSize = () => {
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
+        width = window.innerWidth;
+        height = window.innerHeight;
+        canvas.width = Math.round(width * dpr);
+        canvas.height = Math.round(height * dpr);
+        canvas.style.width = `${width}px`;
+        canvas.style.height = `${height}px`;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        sprites = buildSnowflakeSpriteSet(isDark, dpr);
+      };
 
-      for (let i = 0; i < flakes.length; i++) {
-        const f = flakes[i];
+      setupCanvasSize();
 
-        // Movimiento + viento
-        f.swingAngle += f.swingSpeed;
-        const wind = Math.sin(f.swingAngle) * 0.55;
-
-        f.y += f.speedY;
-        f.x += f.speedX + wind;
-        f.rotation += f.rotationSpeed;
-
-        // Reciclar copo
-        if (f.y > height + 8) {
-          f.y = -8;
-          f.x = Math.random() * width;
-        }
-        if (f.x > width + 8) f.x = -8;
-        else if (f.x < -8) f.x = width + 8;
-
-        const currentOpacity = isDark
-          ? f.opacity
-          : Math.min(1, f.opacity + 0.32);
-
-        // Dibujar el copo real
-        drawSnowflake(
-          f.x,
-          f.y,
-          f.radius,
-          f.rotation,
-          currentOpacity,
-          rgb,
-          shadowColor,
-          isDark
+      const flakes: Snowflake[] = Array.from({ length: flakeCount }, () => {
+        const variantIndex = Math.floor(
+          Math.random() * sprites.variants.length
         );
-      }
+        const sprite = sprites.variants[variantIndex];
+        return {
+          x: Math.random() * width,
+          y: Math.random() * height,
+          variantIndex,
+          drawSize: sprite.width / dpr,
+          speedY: Math.random() * 1.4 + 0.55,
+          speedX: (Math.random() - 0.5) * 0.35,
+          opacity: Math.random() * 0.4 + 0.35,
+          swingAngle: Math.random() * Math.PI * 2,
+          swingSpeed: Math.random() * 0.018 + 0.008,
+          rotation: Math.random() * Math.PI * 2,
+          rotationSpeed: (Math.random() - 0.5) * 0.015
+        };
+      });
+
+      let lastFrameTime = performance.now();
+
+      const render = (now: number) => {
+        animationFrameId = requestAnimationFrame(render);
+
+        const elapsed = now - lastFrameTime;
+        if (elapsed < TARGET_FRAME_INTERVAL_MS) return;
+
+        // Scale movement by elapsed time relative to 60fps so speed stays constant at 30fps
+        const step = Math.min(elapsed / 16.667, 3);
+        lastFrameTime = now - (elapsed % TARGET_FRAME_INTERVAL_MS);
+
+        ctx.clearRect(0, 0, width, height);
+
+        for (let i = 0; i < flakes.length; i++) {
+          const f = flakes[i];
+
+          f.swingAngle += f.swingSpeed * step;
+          const wind = Math.sin(f.swingAngle) * 0.55;
+
+          f.y += f.speedY * step;
+          f.x += (f.speedX + wind) * step;
+          f.rotation += f.rotationSpeed * step;
+
+          if (f.y > height + 10) {
+            f.y = -10;
+            f.x = Math.random() * width;
+          }
+          if (f.x > width + 10) f.x = -10;
+          else if (f.x < -10) f.x = width + 10;
+
+          const currentOpacity = isDark
+            ? f.opacity
+            : Math.min(1, f.opacity + 0.32);
+
+          const sprite = sprites.variants[f.variantIndex];
+          const half = f.drawSize / 2;
+
+          ctx.globalAlpha = currentOpacity;
+          ctx.save();
+          ctx.translate(f.x, f.y);
+          ctx.rotate(f.rotation);
+          ctx.drawImage(sprite, -half, -half, f.drawSize, f.drawSize);
+          ctx.restore();
+        }
+
+        ctx.globalAlpha = 1;
+      };
 
       animationFrameId = requestAnimationFrame(render);
-    };
 
-    render();
+      const handleResize = () => {
+        if (resizeTimeoutId) clearTimeout(resizeTimeoutId);
+        resizeTimeoutId = setTimeout(setupCanvasSize, 150);
+      };
 
-    const handleResize = () => setupCanvasSize();
+      const handleVisibilityChange = () => {
+        if (document.hidden) {
+          cancelAnimationFrame(animationFrameId);
+        } else {
+          lastFrameTime = performance.now();
+          animationFrameId = requestAnimationFrame(render);
+        }
+      };
 
-    const handleVisibilityChange = () => {
-      if (document.hidden) {
+      const themeObserver = new MutationObserver(() => {
+        const nextIsDark = document.documentElement.classList.contains('dark');
+        if (nextIsDark !== isDark) {
+          isDark = nextIsDark;
+          sprites = buildSnowflakeSpriteSet(isDark, dpr);
+        }
+      });
+
+      themeObserver.observe(document.documentElement, {
+        attributes: true,
+        attributeFilter: ['class']
+      });
+
+      window.addEventListener('resize', handleResize, { passive: true });
+      document.addEventListener('visibilitychange', handleVisibilityChange);
+
+      return () => {
         cancelAnimationFrame(animationFrameId);
-      } else {
-        animationFrameId = requestAnimationFrame(render);
-      }
-    };
+        if (resizeTimeoutId) clearTimeout(resizeTimeoutId);
+        themeObserver.disconnect();
+        window.removeEventListener('resize', handleResize);
+        document.removeEventListener(
+          'visibilitychange',
+          handleVisibilityChange
+        );
+      };
+    }, [flakeCount]);
 
-    window.addEventListener('resize', handleResize, { passive: true });
-    document.addEventListener('visibilitychange', handleVisibilityChange);
+    return (
+      <canvas
+        ref={canvasRef}
+        className="seasonal-snow-canvas"
+        aria-hidden="true"
+      />
+    );
+  }
+);
 
-    return () => {
-      cancelAnimationFrame(animationFrameId);
-      window.removeEventListener('resize', handleResize);
-      document.removeEventListener('visibilitychange', handleVisibilityChange);
-    };
-  }, [flakeCount]);
-
-  return (
-    <canvas
-      ref={canvasRef}
-      className="seasonal-snow-canvas"
-      aria-hidden="true"
-    />
-  );
-};
+SnowCanvas.displayName = 'SnowCanvas';

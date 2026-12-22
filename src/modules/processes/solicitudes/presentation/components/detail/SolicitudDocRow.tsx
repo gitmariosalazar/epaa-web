@@ -1,20 +1,27 @@
 import React from 'react';
 import { ColorChip } from '@/shared/presentation/components/chip/ColorChip';
 import type { DocumentoAdjuntoResponse } from '../../../domain/models/Solicitud';
+import {
+  isOfficialCroquisDocument,
+  isRejectedDocument
+} from '../../../domain/policies/SolicitudDetailPolicy';
 import { getDocEstadoUI } from '@/shared/presentation/utils/colors/docs.colors';
 import { DocumentIcon } from '@/shared/presentation/utils/icons/CustomIcons';
-import { Upload, Clock } from 'lucide-react';
+import { Upload, Clock, FilePenLine } from 'lucide-react';
 import { Button } from '@/shared/presentation/components/Button/Button';
 import { Tooltip } from '@/shared/presentation/components/common/Tooltip/Tooltip';
 
 const TIPO_DOC_LABEL: Record<number | string, string> = {
-  1: 'Cédula de Identidad',
-  2: 'Plano del Predio',
-  3: 'Escritura Pública',
-  4: 'Formulario de Solicitud',
-  5: 'Permiso Municipal',
-  6: 'Certificado de No Adeudar',
-  7: 'RUC / Nombramiento'
+  1: 'Cédula de identidad o pasaporte (copia)',
+  2: 'RUC',
+  3: 'Papeleta de votación vigente',
+  4: 'Escritura del predio debidamente inscrita',
+  5: 'Comprobante de pago del Impuesto Predial',
+  6: 'Certificado de no adeudar al GADM-AA',
+  7: 'Nombramiento de representante legal',
+  8: 'Autorización del propietario',
+  9: 'Plano de instalación',
+  10: 'Croquis de ubicación'
 };
 
 interface SolicitudDocRowProps {
@@ -22,19 +29,25 @@ interface SolicitudDocRowProps {
   onClick: () => void;
   uploadingDocId?: string | null;
   onFileReplace?: (docId: string, file: File, documentTypeId: number) => void;
+  onOpenCroquisCorrection?: (doc: DocumentoAdjuntoResponse) => void;
 }
 
 export const SolicitudDocRow: React.FC<SolicitudDocRowProps> = ({
   doc,
   onClick,
   uploadingDocId,
-  onFileReplace
+  onFileReplace,
+  onOpenCroquisCorrection
 }) => {
   const docUI = getDocEstadoUI(doc.estadoValidacion);
   const docLabel =
-    TIPO_DOC_LABEL[Number(doc.tipodocumento)] ??
+    doc.descripcionAdicional?.trim() ||
+    TIPO_DOC_LABEL[Number(doc.tipodocumento)] ||
     `Documento ${doc.tipodocumento}`;
   const StateIcon = docUI.icon;
+  const isRejected = isRejectedDocument(doc);
+  const canRecreateCroquis =
+    isRejected && isOfficialCroquisDocument(doc) && Boolean(onOpenCroquisCorrection);
 
   return (
     <Tooltip
@@ -69,40 +82,59 @@ export const SolicitudDocRow: React.FC<SolicitudDocRowProps> = ({
           size="xs"
           icon={<StateIcon size={12} />}
         />
-        {onFileReplace && (doc.estadoValidacion.toUpperCase() === 'RECHAZADO' || doc.estadoValidacion.toUpperCase() === 'INVALIDO') && (
-          <>
-            <Button
-              type="button"
-              disabled={uploadingDocId === doc.id}
-              onClick={(e) => {
-                e.stopPropagation();
-                const input = document.getElementById(`file-input-admin-${doc.id}`);
-                if (input) input.click();
-              }}
-              variant='dashed'
-              size='xs'
-            >
-              {uploadingDocId === doc.id ? (
-                <Clock size={10} className="sol-detail-loading__spinner" />
-              ) : (
-                <Upload size={10} />
-              )}
-              {uploadingDocId === doc.id ? 'Subiendo...' : 'Subir Corrección'}
-            </Button>
-            <input
-              type="file"
-              id={`file-input-admin-${doc.id}`}
-              style={{ display: 'none' }}
-              accept=".pdf,image/*"
-              onClick={(e) => e.stopPropagation()}
-              onChange={(e) => {
-                const file = e.target.files?.[0];
-                if (file && onFileReplace) {
-                  onFileReplace(doc.id, file, Number(doc.tipodocumento));
-                }
-              }}
-            />
-          </>
+        {isRejected && (canRecreateCroquis || onFileReplace) && (
+          <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'flex-end', gap: '0.35rem' }}>
+            {canRecreateCroquis && onOpenCroquisCorrection && (
+              <Button
+                type="button"
+                disabled={uploadingDocId === doc.id}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onOpenCroquisCorrection(doc);
+                }}
+                variant="primary"
+                size="xs"
+                leftIcon={<FilePenLine size={11} />}
+              >
+                Rehacer / Subir Croquis
+              </Button>
+            )}
+            {onFileReplace && (
+              <>
+                <Button
+                  type="button"
+                  disabled={uploadingDocId === doc.id}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    const input = document.getElementById(`file-input-admin-${doc.id}`);
+                    if (input) input.click();
+                  }}
+                  variant='dashed'
+                  size='xs'
+                >
+                  {uploadingDocId === doc.id ? (
+                    <Clock size={10} className="sol-detail-loading__spinner" />
+                  ) : (
+                    <Upload size={10} />
+                  )}
+                  {uploadingDocId === doc.id ? 'Subiendo...' : 'Subir Corrección'}
+                </Button>
+                <input
+                  type="file"
+                  id={`file-input-admin-${doc.id}`}
+                  style={{ display: 'none' }}
+                  accept=".pdf,image/*"
+                  onClick={(e) => e.stopPropagation()}
+                  onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    if (file && onFileReplace) {
+                      onFileReplace(doc.id, file, Number(doc.tipodocumento));
+                    }
+                  }}
+                />
+              </>
+            )}
+          </div>
         )}
       </div>
     </Tooltip>

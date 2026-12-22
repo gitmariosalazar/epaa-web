@@ -13,6 +13,7 @@ import type {
   SolicitudOrdenTrabajoResponse,
   TrackingSolicitudResponse
 } from '../models/Solicitud';
+import type { CreatedInspectionInvoiceResult } from '../models/InspectionInvoicePreview';
 
 export type {
   SubmitInspectionReportDto,
@@ -62,7 +63,9 @@ export interface SolicitudRepository {
   ): Promise<void>;
 
   // Fase 4 — Factura de inspección
-  createInspectionInvoice(dto: CreateInspectionInvoiceDto): Promise<void>;
+  createInspectionInvoice(
+    dto: CreateInspectionInvoiceDto
+  ): Promise<CreatedInspectionInvoiceResult>;
 
   // Fase 5 — Confirmar pago (analista)
   confirmPayment(dto: ConfirmPaymentDto): Promise<void>;
@@ -124,13 +127,29 @@ export interface SolicitudRepository {
 
 // ─── DTOs ────────────────────────────────────────────────────────────────────
 
+export interface CreateInspectionInvoiceLineItemDto {
+  readonly billingConceptId?: number;
+  readonly mainCode: string;
+  readonly auxiliaryCode?: string;
+  readonly description: string;
+  readonly unitOfMeasure?: string;
+  readonly quantity: number;
+  readonly unitPrice: number;
+  readonly discount?: number;
+  readonly sriTaxId?: number;
+  readonly sriTaxCode?: string;
+}
+
 export interface CreateInspectionInvoiceDto {
   requestId: string;
-  invoiceNumber: string;
+  invoiceNumber?: string;
   conceptId: number;
   amount: number;
   expirationDate: Date | string;
   collectorId?: string;
+  description?: string;
+  sriTaxCode?: string;
+  lineItems?: readonly CreateInspectionInvoiceLineItemDto[];
 }
 
 export interface ConfirmPaymentDto {

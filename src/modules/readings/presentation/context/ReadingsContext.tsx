@@ -27,6 +27,8 @@ import { GetMapGeojsonByDayAndByUserImpl } from '../../infrastructure/repositori
 import { GetReadingAdjustmentHistoryByReadingIdUseCase } from '../../application/usecases/GetReadingAdjustmentHistoryByReadingIdUseCase';
 import { GetReadingAdjustmentHistoryByReadingIdRepositoryImpl } from '../../infrastructure/repositories/GetReadingAdjustmentHistoryByReadingIdRepositoryImpl';
 import { FindReadingImagesByFilterUseCase } from '../../application/usecases/FindReadingImagesByFilterUseCase';
+import { GetConnectionReadingDetailHistoryUseCase } from '../../application/usecases/GetConnectionReadingDetailHistoryUseCase';
+import { ConnectionReadingDetailHistoryRepositoryImpl } from '../../infrastructure/repositories/ConnectionReadingDetailHistoryRepositoryImpl';
 
 interface ReadingsContextType {
   getReadingInfoUseCase: GetReadingInfoUseCase;
@@ -47,6 +49,7 @@ interface ReadingsContextType {
   getMapGeojsonByDayAndByUserUseCase: GetMapGeojsonByDayAndByUserUseCase;
   getReadingAdjustmentHistoryByReadingIdUseCase: GetReadingAdjustmentHistoryByReadingIdUseCase;
   findReadingImagesByFilterUseCase: FindReadingImagesByFilterUseCase;
+  getConnectionReadingDetailHistoryUseCase: GetConnectionReadingDetailHistoryUseCase;
 }
 
 const ReadingsContext = createContext<ReadingsContextType | null>(null);
@@ -68,6 +71,8 @@ export const ReadingsProvider: React.FC<{ children: ReactNode }> = ({
   const getMapGeojsonByDayAndByUserRepository = new GetMapGeojsonByDayAndByUserImpl();
   const updateSpecialReadingRepository = new UpdateSpecialReadingRepositoryImpl();
   const getReadingAdjustmentHistoryByReadingIdRepository = new GetReadingAdjustmentHistoryByReadingIdRepositoryImpl();
+  const connectionReadingDetailHistoryRepository =
+    new ConnectionReadingDetailHistoryRepositoryImpl();
 
   // Use Cases
   const getTakenReadingEstimatesOrAverageUseCase =
@@ -122,6 +127,10 @@ export const ReadingsProvider: React.FC<{ children: ReactNode }> = ({
   const getReadingAdjustmentHistoryByReadingIdUseCase = new GetReadingAdjustmentHistoryByReadingIdUseCase(
     getReadingAdjustmentHistoryByReadingIdRepository
   );
+  const getConnectionReadingDetailHistoryUseCase =
+    new GetConnectionReadingDetailHistoryUseCase(
+      connectionReadingDetailHistoryRepository
+    );
 
   const value = {
     getReadingInfoUseCase,
@@ -141,7 +150,8 @@ export const ReadingsProvider: React.FC<{ children: ReactNode }> = ({
     getAuditHistoryBySectorUseCase,
     getMapGeojsonByDayAndByUserUseCase,
     getReadingAdjustmentHistoryByReadingIdUseCase,
-    findReadingImagesByFilterUseCase
+    findReadingImagesByFilterUseCase,
+    getConnectionReadingDetailHistoryUseCase
   };
 
   return (

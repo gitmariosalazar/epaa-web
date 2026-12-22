@@ -27,6 +27,7 @@ export interface SubmitDocumentItem {
   originalName: string;
   mimeType: string;
   sizeInBytes: number;
+  descriptionAdditional?: string;
   file?: File;
 }
 

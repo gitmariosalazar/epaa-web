@@ -1,0 +1,439 @@
+/* ============================================================================
+ * ServiceErrorOverlay.css
+ * Executive error overlay/banner adaptable 100% a Light & Dark Mode.
+ * Uses semantic tokens from variables.css & palette.css + color-mix().
+ * ========================================================================== */
+
+/* ── Root placement modes ─────────────────────────────────────────────────── */
+
+.seo-root {
+  --seo-z: 50;
+  box-sizing: border-box;
+}
+
+.seo-root--overlay {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: min(410px, calc(100% - 2rem));
+  z-index: var(--seo-z);
+  pointer-events: auto;
+}
+
+.seo-root--floating-bottom {
+  position: absolute;
+  bottom: 1.25rem;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(440px, calc(100% - 2rem));
+  z-index: var(--seo-z);
+  pointer-events: auto;
+}
+
+.seo-root--inline {
+  position: relative;
+  width: 100%;
+  max-width: 480px;
+  margin: 0 auto;
+}
+
+/* ── Glassmorphic card shell ──────────────────────────────────────────────── */
+
+.seo-card {
+  --seo-accent: var(--palette-red);
+  --seo-accent-2: var(--palette-rose);
+
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--surface) 94%, transparent);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid color-mix(in srgb, var(--seo-accent) 26%, var(--border-color));
+  box-shadow:
+    0 24px 54px -14px rgb(15 23 42 / 0.22),
+    0 8px 22px -8px color-mix(in srgb, var(--seo-accent) 18%, transparent),
+    0 0 0 1px rgb(15 23 42 / 0.03);
+  animation: seoCardIn 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+:is(.dark, [data-theme='dark']) .seo-card {
+  background: color-mix(in srgb, var(--surface) 90%, #020617);
+  border-color: color-mix(in srgb, var(--seo-accent) 34%, var(--border-hover));
+  box-shadow:
+    0 28px 64px -12px rgb(0 0 0 / 0.72),
+    0 10px 28px -8px color-mix(in srgb, var(--seo-accent) 24%, transparent),
+    inset 0 1px 0 rgb(255 255 255 / 0.06);
+}
+
+.seo-card__accent-bar {
+  height: 3px;
+  width: 100%;
+  flex-shrink: 0;
+  background: linear-gradient(
+    90deg,
+    var(--seo-accent) 0%,
+    var(--seo-accent-2) 100%
+  );
+}
+
+/* ── Header ───────────────────────────────────────────────────────────────── */
+
+.seo-card__header {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.8rem;
+  padding: 1rem 1.05rem 0.75rem;
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--seo-accent) 6%, var(--surface)) 0%,
+    transparent 100%
+  );
+}
+
+:is(.dark, [data-theme='dark']) .seo-card__header {
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--seo-accent) 11%, transparent) 0%,
+    transparent 100%
+  );
+}
+
+.seo-card__emblem {
+  position: relative;
+  width: 42px;
+  height: 42px;
+  min-width: 42px;
+  min-height: 42px;
+  border-radius: 12px;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: color-mix(in srgb, var(--seo-accent) 12%, transparent);
+  border: 1px solid color-mix(in srgb, var(--seo-accent) 28%, transparent);
+  color: color-mix(in srgb, var(--seo-accent), var(--text-main) 14%);
+}
+
+:is(.dark, [data-theme='dark']) .seo-card__emblem {
+  background: color-mix(in srgb, var(--seo-accent) 18%, transparent);
+  border-color: color-mix(in srgb, var(--seo-accent) 38%, transparent);
+  color: color-mix(in srgb, var(--seo-accent), white 14%);
+}
+
+.seo-card__emblem--pulse::after {
+  content: '';
+  position: absolute;
+  inset: -4px;
+  border-radius: 15px;
+  border: 1.5px solid var(--seo-accent);
+  opacity: 0.45;
+  animation: seoPulseRing 2.4s cubic-bezier(0.24, 0, 0.38, 1) infinite;
+  pointer-events: none;
+}
+
+.seo-card__head-meta {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+
+.seo-card__badges {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.seo-card__status-chip.color-chip {
+  height: 20px;
+  padding: 0 7px;
+  font-size: 0.64rem;
+  font-weight: 700 !important;
+}
+
+.seo-card__status-chip .color-chip__dot {
+  margin-right: 0;
+}
+
+.seo-card__context-tag {
+  display: inline-flex;
+  align-items: center;
+  height: 20px;
+  padding: 0 7px;
+  border-radius: 9999px;
+  font-size: 0.63rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+  background: var(--surface-subtle);
+  border: 1px solid var(--border-color);
+  max-width: 160px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.seo-card__title {
+  margin: 0;
+  font-size: 0.92rem;
+  font-weight: 800;
+  color: var(--text-main);
+  line-height: 1.28;
+  letter-spacing: -0.015em;
+}
+
+.seo-card__close-btn.btn-pro {
+  --btn-h: 28px;
+
+  width: var(--btn-h);
+  height: var(--btn-h);
+  min-width: var(--btn-h);
+  min-height: var(--btn-h);
+  max-width: var(--btn-h);
+  max-height: var(--btn-h);
+  padding: 0;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: transparent;
+  border: 1px solid transparent;
+  color: var(--text-secondary);
+  box-shadow: none;
+}
+
+.seo-card__close-btn.btn-pro:hover {
+  background: var(--surface-hover);
+  border-color: var(--border-color);
+  color: var(--text-main);
+  transform: none;
+  box-shadow: none;
+}
+
+/* ── Body ─────────────────────────────────────────────────────────────────── */
+
+.seo-card__body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  padding: 0 1.05rem 0.95rem;
+}
+
+.seo-card__description {
+  margin: 0;
+  font-size: 0.79rem;
+  line-height: 1.5;
+  color: var(--text-secondary);
+}
+
+.seo-card__hint {
+  padding: 0.55rem 0.72rem;
+  border-radius: 9px;
+  font-size: 0.73rem;
+  line-height: 1.42;
+  color: var(--text-secondary);
+  background: var(--surface-subtle);
+  border: 1px solid var(--border-color);
+  border-left: 3px solid color-mix(in srgb, var(--seo-accent) 65%, transparent);
+}
+
+:is(.dark, [data-theme='dark']) .seo-card__hint {
+  background: color-mix(in srgb, var(--surface-subtle) 72%, transparent);
+}
+
+/* ── Collapsible technical detail ─────────────────────────────────────────── */
+
+.seo-card__tech {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.seo-card__tech-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 0.38rem 0.6rem;
+  border-radius: 8px;
+  border: 1px dashed color-mix(in srgb, var(--border-hover) 85%, transparent);
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 0.71rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease,
+    color 0.15s ease;
+}
+
+.seo-card__tech-toggle:hover {
+  background: var(--surface-hover);
+  border-color: var(--border-hover);
+  color: var(--text-main);
+}
+
+.seo-card__tech-toggle-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.seo-card__tech-box {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.55rem 0.65rem;
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--background) 85%, var(--surface-subtle));
+  border: 1px solid var(--border-color);
+}
+
+:is(.dark, [data-theme='dark']) .seo-card__tech-box {
+  background: rgb(2 6 23 / 0.72);
+}
+
+.seo-card__tech-code {
+  flex: 1;
+  min-width: 0;
+  font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+  font-size: 0.7rem;
+  line-height: 1.45;
+  color: color-mix(in srgb, var(--seo-accent), var(--text-main) 22%);
+  word-break: break-word;
+  user-select: text;
+}
+
+:is(.dark, [data-theme='dark']) .seo-card__tech-code {
+  color: color-mix(in srgb, var(--seo-accent), white 22%);
+}
+
+.seo-card__copy-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  flex-shrink: 0;
+  border-radius: 6px;
+  border: 1px solid var(--border-color);
+  background: var(--surface);
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease,
+    color 0.15s ease;
+}
+
+.seo-card__copy-btn:hover {
+  background: var(--surface-hover);
+  color: var(--text-main);
+}
+
+.seo-card__copy-btn--copied {
+  border-color: color-mix(in srgb, var(--palette-emerald) 45%, transparent);
+  background: color-mix(in srgb, var(--palette-emerald) 14%, transparent);
+  color: var(--palette-emerald);
+}
+
+/* ── Footer ───────────────────────────────────────────────────────────────── */
+
+.seo-card__footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  padding: 0.7rem 1.05rem;
+  border-top: 1px solid var(--border-color);
+  background: color-mix(in srgb, var(--surface-subtle) 65%, var(--surface));
+}
+
+:is(.dark, [data-theme='dark']) .seo-card__footer {
+  background: color-mix(in srgb, var(--surface-subtle) 45%, var(--surface));
+}
+
+.seo-card__dismiss-btn.btn-pro {
+  height: 30px;
+  padding: 0 0.75rem;
+  border-radius: 8px;
+  font-size: 0.74rem;
+  box-shadow: none;
+}
+
+.seo-card__dismiss-btn.btn-pro:hover {
+  transform: none;
+  box-shadow: none;
+}
+
+.seo-card__retry-btn.btn-pro {
+  height: 30px;
+  padding: 0 0.9rem;
+  border-radius: 8px;
+  font-size: 0.74rem;
+  font-weight: 700;
+  border: 1px solid color-mix(in srgb, var(--seo-accent) 28%, transparent);
+  box-shadow: none;
+}
+
+.seo-card__retry-btn.btn-pro:hover {
+  border-color: color-mix(in srgb, var(--seo-accent) 46%, transparent);
+  transform: none;
+  box-shadow: 0 4px 12px -4px
+    color-mix(in srgb, var(--seo-accent) 32%, transparent);
+}
+
+/* ── Animations & Accessibility ───────────────────────────────────────────── */
+
+@keyframes seoCardIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes seoPulseRing {
+  0% {
+    transform: scale(0.92);
+    opacity: 0.55;
+  }
+  70% {
+    transform: scale(1.16);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1.16);
+    opacity: 0;
+  }
+}
+
+@media (max-width: 480px) {
+  .seo-card__header {
+    padding: 0.85rem 0.9rem 0.65rem;
+  }
+
+  .seo-card__body {
+    padding: 0 0.9rem 0.85rem;
+  }
+
+  .seo-card__footer {
+    padding: 0.65rem 0.9rem;
+    flex-wrap: wrap;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .seo-card,
+  .seo-card__emblem--pulse::after {
+    animation: none;
+  }
+}

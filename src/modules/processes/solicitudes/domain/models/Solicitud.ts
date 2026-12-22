@@ -1,6 +1,7 @@
 export interface DocumentoAdjuntoResponse {
   id: string;
   tipodocumento: string;
+  descripcionAdicional?: string | null;
   url: string;
   estadoValidacion: string;
   observacion: string | null;
@@ -14,7 +15,7 @@ export interface ExpedienteResponse {
   tipoAcometida: string;
   usoPredio: string;
   direccion: string;
-  claveCatastral: string;
+  claveCatastral: string | null;
   coordenadas: string | null;
   datosAdicionales: Record<string, any>;
   fechaSolicitud: Date | string;
@@ -140,6 +141,7 @@ export interface HistorialTrackingEntry {
 export interface DocumentoAdjuntoResponse {
   id: string;
   tipodocumento: string;
+  descripcionAdicional?: string | null;
   url: string;
   estadoValidacion: string;
   observacion: string | null;

@@ -1,0 +1,190 @@
+/* TechnicalFeasibilitySheetModal — EPAA-SERV Institutional Feasibility Form */
+
+.tech-sheet-modal__body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+  padding: 0.75rem 0.5rem 1.25rem 0.5rem;
+}
+
+.tech-sheet-modal__loading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.65rem;
+  padding: 3rem 1rem;
+  color: var(--text-secondary);
+  font-size: 0.9rem;
+}
+
+.tech-sheet-modal__footer {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.55rem;
+  width: 100%;
+  padding: 0.6rem 1rem;
+  border-top: 1px solid var(--border-color);
+}
+
+.tech-sheet-card {
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md, 10px);
+  padding: 0.95rem 1rem;
+  background: var(--surface);
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.tech-sheet-card__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  padding-bottom: 0.45rem;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.tech-sheet-card__title {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  color: var(--accent);
+}
+
+.tech-sheet-card__title h4 {
+  margin: 0;
+  font-size: 0.86rem;
+  font-weight: 700;
+  color: var(--text-main);
+  letter-spacing: 0.03em;
+}
+
+.tech-sheet-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--text-main);
+  cursor: pointer;
+}
+
+.tech-sheet-toggle input[type='checkbox'],
+.tech-sheet-check-inline input[type='checkbox'] {
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+
+.tech-sheet-section-content {
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+}
+
+.tech-sheet-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
+.tech-sheet-grid-3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
+.tech-sheet-grid-4 {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
+.tech-sheet-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  font-size: 0.76rem;
+  color: var(--text-secondary);
+}
+
+.tech-sheet-check-inline {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  color: var(--text-main);
+  font-weight: 600;
+}
+
+.tech-sheet-field input[type='text'],
+.tech-sheet-field input[type='number'],
+.tech-sheet-field textarea {
+  padding: 0.48rem 0.65rem;
+  border-radius: var(--radius-sm, 6px);
+  border: 1px solid var(--border-color);
+  background: var(--surface-hover);
+  color: var(--text-main);
+  font-size: 0.83rem;
+  font-family: inherit;
+}
+
+.tech-sheet-field input[readonly] {
+  opacity: 0.78;
+  cursor: default;
+}
+
+.tech-sheet-field textarea {
+  resize: vertical;
+}
+
+.tech-sheet-alert {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.65rem 0.85rem;
+  border-radius: var(--radius-sm, 6px);
+  font-size: 0.8rem;
+}
+
+.tech-sheet-alert--warn {
+  background: rgba(245, 158, 11, 0.12);
+  color: #b45309;
+  border: 1px solid rgba(245, 158, 11, 0.3);
+}
+
+.tech-sheet-alert--error {
+  background: rgba(239, 68, 68, 0.1);
+  color: var(--error, #ef4444);
+  border: 1px solid rgba(239, 68, 68, 0.3);
+}
+
+.tech-sheet-spin {
+  animation: tech-sheet-rotate 0.9s linear infinite;
+}
+
+@keyframes tech-sheet-rotate {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (max-width: 900px) {
+  .tech-sheet-grid-4,
+  .tech-sheet-grid-3 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 600px) {
+  .tech-sheet-grid-4,
+  .tech-sheet-grid-3,
+  .tech-sheet-grid-2 {
+    grid-template-columns: 1fr;
+  }
+}

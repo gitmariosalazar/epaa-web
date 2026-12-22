@@ -2,86 +2,66 @@
  * SolicitudDetailPage — Enterprise Portal
  *
  * Clean Architecture:
- *   Presentation layer only. No business logic here.
- *   All actions are delegated to Use Cases via modals.
+ *   Presentation layer only. No infrastructure imports or business rules here.
+ *   Data loading, refresh and workflow mutations live in useSolicitudDetailViewModel.
  *
  * SOLID:
- *   SRP: page orchestrates panels/modals, not business rules.
- *   OCP: new phases → new modal, no changes needed here beyond adding modal state.
- *   DIP: all data flows through use cases (interfaces), not direct repo calls.
+ *   SRP: page composes layout, header, phase actions and modal state.
+ *   OCP: new phases → new modal/action; domain rules live in SolicitudDetailPolicy.
+ *   DIP: consumes useSolicitudDetailViewModel and reusable SolicitudDetailHeader.
  *
  * Covered BPMN phases for the analyst/operator:
- *   Fase 3  — Validar documentos      (existing: SolicitudDocumentPreviewModal)
- *   Fase 4  — Crear factura inspección (existing: CreateInspectionInvoiceModal)
- *   Fase 5  — Confirmar pago           (existing: inline form)
- *   Fase 6  — Emitir OT inspección     (NEW: EmitInspectionOrderModal)
- *   Fase 7  — Iniciar inspección        (NEW: inline quick-action)
- *   Fase 8  — Subir informe técnico     (NEW: SubmitInspectionReportModal)
- *   Fase 9  — Aprobar/rechazar informe  (NEW: ApproveInspectionReportModal)
- *   Fase 10 — Generar contrato          (NEW: GenerateContractModal)
- *   Fase 11 — Firmar contrato           (NEW: SignContractModal)
- *   Fase 12 — Emitir OT instalación     (NEW: EmitInstallationOrderModal)
- *   Fase 13 — Iniciar instalación       (NEW: inline quick-action)
- *   Fase 14 — Registro catastral        (NEW: RegisterCadastralModal)
+ *   Fase 3  — Validar documentos      (SolicitudDocumentPreviewModal / AssignAnalystToSolicitudModal)
+ *   Fase 4  — Crear factura inspección (CreateInspectionInvoiceModal)
+ *   Fase 5  — Confirmar/rechazar pago  (PaymentReceiptPreviewModal)
+ *   Fase 6  — Emitir OT inspección     (EmitInspectionOrderModal)
+ *   Fase 7  — Iniciar inspección       (inline quick-action)
+ *   Fase 8  — Subir informe técnico    (SubmitInspectionReportModal)
+ *   Fase 9  — Aprobar/rechazar informe (ApproveInspectionReportModal)
+ *   Fase 10 — Generar contrato         (GenerateContractModal)
+ *   Fase 11 — Firmar contrato          (SignContractModal)
+ *   Fase 12 — Emitir OT instalación    (EmitInstallationOrderModal)
+ *   Fase 13 — Iniciar instalación      (inline quick-action)
+ *   Fase 14 — Registro catastral       (RegisterCadastralModal)
  */
 import React, { useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { PageLayout } from '@/shared/presentation/components/Layout/PageLayout';
 import { Button } from '@/shared/presentation/components/Button/Button';
+import { useAuth } from '@/shared/presentation/context/AuthContext';
 
-// ── Use Cases ─────────────────────────────────────────────────────────────────
-import { GetRequestDetailByRequestIdOrNumberUseCase } from '../../application/usecases/GetRequestDetailByRequestIdOrNumberUseCase';
-import { GetTrackingBySolicitudIdUseCase } from '../../application/usecases/GetTrackingBySolicitudIdUseCase';
-import { ConfirmPaymentUseCase } from '../../application/usecases/ConfirmPaymentUseCase';
-import { RejectPaymentUseCase } from '../../application/usecases/RejectPaymentUseCase';
-import { StartInspectionUseCase } from '../../application/usecases/StartInspectionUseCase';
-import { StartInstallationUseCase } from '../../application/usecases/StartInstallationUseCase';
-import { SolicitudRepositoryImpl } from '../../infrastructure/repositories/SolicitudRepositoryImpl';
-import { UpdateConnectionDocumentUseCase } from '../../application/usecases/UpdateConnectionDocumentUseCase';
-import { UploadInspectionInvoiceReceiptUseCase } from '../../application/usecases/UploadInspectionInvoiceReceiptUseCase';
+// ── ViewModel ─────────────────────────────────────────────────────────────────
+import { useSolicitudDetailViewModel } from '../hooks/useSolicitudDetailViewModel';
+import { extractSolicitudConnectionDiameter } from '../hooks/useSubmitInspectionReportViewModel';
 
-// ── Domain Models ─────────────────────────────────────────────────────────────
-import type {
-  DocumentoAdjuntoResponse,
-  RequestDetailByClientResponse,
-  SolicitudOrdenTrabajoResponse,
-  TrackingSolicitudResponse
-} from '../../domain/models/Solicitud';
-
-// ── Existing Modals ───────────────────────────────────────────────────────────
+// ── Modals ────────────────────────────────────────────────────────────────────
 import { SolicitudDocumentPreviewModal } from '../components/SolicitudDocumentPreviewModal';
+import { AssignAnalystToSolicitudModal } from '../components/AssignAnalystToRequestModal';
 import { CreateInspectionInvoiceModal } from '../components/CreateInspectionInvoiceModal';
 import { PaymentReceiptPreviewModal } from '../components/PaymentReceiptPreviewModal';
 import { SubmitCorrectionsModal } from '../components/modals/SubmitCorrectionsModal';
-
-// ── New Phase Modals ──────────────────────────────────────────────────────────
+import { CorrectOfficialCroquisModal } from '../components/modals/CorrectOfficialCroquisModal';
+import type { DocumentoAdjuntoResponse } from '../../domain/models/Solicitud';
 import { EmitInspectionOrderModal } from '../components/EmitInspectionOrderModal';
 import { SubmitInspectionReportModal } from '../components/SubmitInspectionReportModal';
-import { extractSolicitudConnectionDiameter } from '../hooks/useSubmitInspectionReportViewModel';
 import { ApproveInspectionReportModal } from '../components/ApproveInspectionReportModal';
 import { GenerateContractModal } from '../components/GenerateContractModal';
 import { SignContractModal } from '../components/SignContractModal';
 import { EmitInstallationOrderModal } from '../components/EmitInstallationOrderModal';
 import { RegisterCadastralModal } from '../components/RegisterCadastralModal';
 
-// ── Shared Components ─────────────────────────────────────────────────────────
-import { MessageToastCustom } from '@/shared/presentation/components/toast/CustomMessageToast';
-import { useAuth } from '@/shared/presentation/context/AuthContext';
-
 // ── Subcomponents ─────────────────────────────────────────────────────────────
+import { SolicitudDetailHeader } from '../components/detail/SolicitudDetailHeader';
 import { SolicitudHeroCard } from '../components/detail/SolicitudHeroCard';
-// PaymentConfirmationCard removed — form now lives inside PaymentReceiptPreviewModal
 import { SolicitudInfoCard } from '../components/detail/SolicitudInfoCard';
 import { SolicitudDocsCard } from '../components/detail/SolicitudDocsCard';
 import { SolicitudMetricsCard } from '../components/detail/SolicitudMetricsCard';
 import { SolicitudTimelineCard } from '../components/detail/SolicitudTimelineCard';
 import { SolicitudTechnicalReportCard } from '../components/detail/SolicitudTechnicalReportCard';
 import { SolicitudWorkOrderCard } from '../components/detail/SolicitudWorkOrderCard';
-import '../styles/SolicitudDetailHeader.css';
 
-// ── Icons ─────────────────────────────────────────────────────────────────────
+// ── Icons & Styles ────────────────────────────────────────────────────────────
 import {
-  ArrowLeft,
   FileText,
   Clock,
   FileCheck,
@@ -93,14 +73,9 @@ import {
   ShieldCheck,
   Zap,
   Play,
-  ChevronRight,
-  User
+  ChevronRight
 } from 'lucide-react';
 import '../styles/SolicitudDetailPage.css';
-import { GetOrdenesTrabajoBysSolicitudIdUseCase } from '../../application/usecases/GetOrdenesTrabajoBysSolicitudIdUseCase';
-import { ColorChip } from '@/shared/presentation/components/chip/ColorChip';
-import { GiMatterStates } from 'react-icons/gi';
-import { AssignAnalystToSolicitudModal } from '../components/AssignAnalystToRequestModal';
 
 // ─── Phase Action Button ───────────────────────────────────────────────────────
 interface ActionBtnProps {
@@ -164,27 +139,48 @@ export const SolicitudDetailPage: React.FC = () => {
   const navigate = useNavigate();
   const { user } = useAuth();
 
-  // ── Data state ─────────────────────────────────────────────────────────────
-  const [solicitud, setSolicitud] =
-    useState<RequestDetailByClientResponse | null>(null);
-  const [matchedTracking, setMatchedTracking] =
-    useState<TrackingSolicitudResponse | null>(null);
-  const [workOrders, setWorkOrders] = useState<SolicitudOrdenTrabajoResponse[]>(
-    []
-  );
-  const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [reloadTrigger, setReloadTrigger] = useState(0);
+  const {
+    solicitud,
+    matchedTracking,
+    workOrders,
+    rejectedDocuments,
+    paymentDocument,
+    inspectionWorkOrder,
+    isInspectionCompleted,
+    isLoading,
+    isRefreshing,
+    error,
+    uploadingDocId,
+    isSubmittingCorrections,
+    isConfirmingPayment,
+    isRejectingPayment,
+    isStartingInspection,
+    isStartingInstallation,
+    paymentMethod,
+    setPaymentMethod,
+    paymentReference,
+    setPaymentReference,
+    refresh,
+    handleConfirmPayment,
+    handleRejectPayment,
+    handleDocFileReplace,
+    handleBulkCorrectionsSubmit,
+    handleStartInspection,
+    handleStartInstallation
+  } = useSolicitudDetailViewModel(id);
 
-  // ── Modal state ────────────────────────────────────────────────────────────
+  // ── Modal state (strictly local UI) ────────────────────────────────────────
   const [docsOpen, setDocsOpen] = useState(false);
   const [assignAnalystOpen, setAssignAnalystOpen] = useState(false);
   const [selectedDocId, setSelectedDocId] = useState<string | undefined>(
     undefined
   );
-  const [uploadingDocId, setUploadingDocId] = useState<string | null>(null);
   const [invoiceModalOpen, setInvoiceModalOpen] = useState(false);
   const [receiptModalOpen, setReceiptModalOpen] = useState(false);
+  const [submitCorrectionsModalOpen, setSubmitCorrectionsModalOpen] =
+    useState(false);
+  const [croquisDocToCorrect, setCroquisDocToCorrect] =
+    useState<DocumentoAdjuntoResponse | null>(null);
   const [emitInspectionOpen, setEmitInspectionOpen] = useState(false);
   const [submitReportOpen, setSubmitReportOpen] = useState(false);
   const [approveReportOpen, setApproveReportOpen] = useState(false);
@@ -193,351 +189,12 @@ export const SolicitudDetailPage: React.FC = () => {
   const [emitInstallationOpen, setEmitInstallationOpen] = useState(false);
   const [registerCadastralOpen, setRegisterCadastralOpen] = useState(false);
 
-  const [isConfirmingPayment, setIsConfirmingPayment] = useState(false);
-  const [isRejectingPayment, setIsRejectingPayment] = useState(false);
-  const [paymentMethod, setPaymentMethod] = useState('TRANSFERENCIA');
-  const [paymentReference, setPaymentReference] = useState('');
-
-  const [submitCorrectionsModalOpen, setSubmitCorrectionsModalOpen] =
-    useState(false);
-  const [isSubmittingCorrections, setIsSubmittingCorrections] = useState(false);
-
-  // ── Quick-action loading state (for inline start buttons) ──────────────────
-  const [isStartingInspection, setIsStartingInspection] = useState(false);
-  const [isStartingInstallation, setIsStartingInstallation] = useState(false);
-
-  // ── Use cases (memoized) ───────────────────────────────────────────────────
-  const repo = React.useMemo(() => new SolicitudRepositoryImpl(), []);
-  const requestDetailUseCase = React.useMemo(
-    () => new GetRequestDetailByRequestIdOrNumberUseCase(repo),
-    [repo]
-  );
-  const trackingUseCase = React.useMemo(
-    () => new GetTrackingBySolicitudIdUseCase(repo),
-    [repo]
-  );
-  const workOrderUseCase = React.useMemo(
-    () => new GetOrdenesTrabajoBysSolicitudIdUseCase(repo),
-    [repo]
-  );
-  const confirmPaymentUseCase = React.useMemo(
-    () => new ConfirmPaymentUseCase(repo),
-    [repo]
-  );
-  const rejectPaymentUseCase = React.useMemo(
-    () => new RejectPaymentUseCase(repo),
-    [repo]
-  );
-  const startInspectionUseCase = React.useMemo(
-    () => new StartInspectionUseCase(repo),
-    [repo]
-  );
-  const startInstallUseCase = React.useMemo(
-    () => new StartInstallationUseCase(repo),
-    [repo]
-  );
-  const updateDocUseCase = React.useMemo(
-    () => new UpdateConnectionDocumentUseCase(repo),
-    [repo]
-  );
-  const uploadReceiptUseCase = React.useMemo(
-    () => new UploadInspectionInvoiceReceiptUseCase(repo),
-    [repo]
-  );
-
-  // ── Helpers ────────────────────────────────────────────────────────────────
-  const reload = () => setReloadTrigger((p) => p + 1);
-
-  // ── Load data ──────────────────────────────────────────────────────────────
-  React.useEffect(() => {
-    if (!id) return;
-    let isMounted = true;
-    const load = async () => {
-      setIsLoading(true);
-      setError(null);
-      try {
-        const [sol, trk, workOrders] = await Promise.all([
-          requestDetailUseCase.execute(id),
-          trackingUseCase.execute(id),
-          workOrderUseCase.execute(id)
-        ]);
-        if (isMounted) {
-          setSolicitud(sol);
-          setMatchedTracking(trk);
-          setWorkOrders(workOrders);
-        }
-      } catch (e: any) {
-        if (isMounted) setError(e.message || 'Error al cargar el expediente.');
-      } finally {
-        if (isMounted) setIsLoading(false);
-      }
-    };
-    load();
-    return () => {
-      isMounted = false;
-    };
-  }, [id, requestDetailUseCase, trackingUseCase, reloadTrigger]);
-  // ── Confirm Payment (Fase 5) ───────────────────────────────────────────────
-  const handleConfirmPayment = async (localFile?: File) => {
-    if (!solicitud?.facturaId) {
-      MessageToastCustom('error', 'Error', 'ID de factura no encontrado.');
-      return;
-    }
-    if (!paymentReference.trim()) {
-      MessageToastCustom(
-        'error',
-        'Requerido',
-        'Ingrese la referencia de pago.'
-      );
-      return;
-    }
-    if (!user?.userId) {
-      MessageToastCustom('error', 'Sesión', 'Inicie sesión nuevamente.');
-      return;
-    }
-    setIsConfirmingPayment(true);
-    try {
-      // 1. If a local file is provided, upload it first
-      if (localFile) {
-        const uploadSuccess = await uploadReceiptUseCase.execute(
-          solicitud.facturaId,
-          localFile
-        );
-        if (!uploadSuccess) {
-          throw new Error(
-            'No se pudo subir el comprobante. Abortando confirmación.'
-          );
-        }
-      }
-
-      // 2. Proceed with confirmation
-      await confirmPaymentUseCase.execute({
-        invoiceId: solicitud.facturaId,
-        paymentMethod,
-        paymentReference: paymentReference.trim(),
-        proofOfPaymentUrl: solicitud.urlComprobante || undefined,
-        collectorId: user.userId
-      });
-      MessageToastCustom(
-        'success',
-        'Pago Confirmado',
-        'El pago fue registrado exitosamente.'
-      );
-      setPaymentReference('');
-      reload();
-    } catch (e: any) {
-      MessageToastCustom(
-        'error',
-        'Error',
-        e.message || 'Error al confirmar el pago.'
-      );
-    } finally {
-      setIsConfirmingPayment(false);
-    }
-  };
-
-  const handleRejectPayment = async (reason: string) => {
-    if (!solicitud?.facturaId) {
-      MessageToastCustom('error', 'Error', 'ID de factura no encontrado.');
-      return;
-    }
-    if (!user?.userId) {
-      MessageToastCustom('error', 'Sesión', 'Inicie sesión nuevamente.');
-      return;
-    }
-
-    setIsRejectingPayment(true);
-    try {
-      await rejectPaymentUseCase.execute({
-        invoiceId: solicitud.facturaId,
-        adminId: user.userId,
-        reason: reason.trim()
-      });
-      MessageToastCustom(
-        'success',
-        'Comprobante Rechazado',
-        'El trámite regresó a Recolección de Pago.'
-      );
-      setReceiptModalOpen(false); // Close the modal
-      reload();
-    } catch (e: any) {
-      MessageToastCustom(
-        'error',
-        'Error',
-        e.message || 'Error al rechazar el pago.'
-      );
-    } finally {
-      setIsRejectingPayment(false);
-    }
-  };
-
-  // ── File Replace (Document Corrección) ─────────────────────────────────────
-  const handleDocFileReplace = async (
-    docId: string,
-    file: File,
-    documentTypeId: number
-  ) => {
-    if (!solicitud || !user) return;
-    setUploadingDocId(docId);
-    try {
-      const success = await updateDocUseCase.execute(
-        docId,
-        file,
-        user.userId,
-        solicitud.solicitudId,
-        documentTypeId
-      );
-      if (success) {
-        MessageToastCustom(
-          'success',
-          'Documento Actualizado',
-          'El documento se subió correctamente.'
-        );
-        reload();
-      } else {
-        throw new Error('Error al actualizar el documento.');
-      }
-    } catch (e: any) {
-      MessageToastCustom(
-        'error',
-        'Error',
-        e.message || 'Error al actualizar el documento.'
-      );
-    } finally {
-      setUploadingDocId(null);
-    }
-  };
-
-  const handleBulkCorrectionsSubmit = async (
-    files: File[],
-    documentIds: string[]
-  ) => {
-    if (!solicitud || !user) return;
-    setIsSubmittingCorrections(true);
-    try {
-      const uploadPromises = files.map((file, index) => {
-        const docId = documentIds[index];
-        const doc = solicitud.documentos.find((d) => d.id === docId);
-        if (!doc) throw new Error(`Documento original no encontrado: ${docId}`);
-
-        return updateDocUseCase.execute(
-          docId,
-          file,
-          user.userId,
-          solicitud.solicitudId,
-          Number(doc.tipodocumento)
-        );
-      });
-
-      const results = await Promise.all(uploadPromises);
-      const allSuccess = results.every((r) => r === true);
-
-      if (allSuccess) {
-        MessageToastCustom(
-          'success',
-          'Correcciones Subidas',
-          'Los documentos fueron subidos y enviados a revisión correctamente.'
-        );
-        setSubmitCorrectionsModalOpen(false);
-        reload();
-      } else {
-        throw new Error('Error al subir las correcciones en lote.');
-      }
-    } catch (e: any) {
-      MessageToastCustom(
-        'error',
-        'Error',
-        e.message || 'Error al subir las correcciones en lote.'
-      );
-    } finally {
-      setIsSubmittingCorrections(false);
-    }
-  };
-
-  // ── Start inspection (Fase 7) ──────────────────────────────────────────────
-  const handleStartInspection = async () => {
-    // Buscar la OT de INSPECCION en el array cargado de work orders
-    const otInspeccion = workOrders.find((wo) => wo.tipoOrden === 'INSPECCION');
-    const workOrderId = otInspeccion?.workOrderId ?? '';
-    if (!workOrderId) {
-      MessageToastCustom(
-        'error',
-        'Error',
-        'No se encontró el ID de la OT de inspección. Recarga la página.'
-      );
-      return;
-    }
-    if (!user?.userId) {
-      MessageToastCustom('error', 'Sesión', 'Inicie sesión nuevamente.');
-      return;
-    }
-    setIsStartingInspection(true);
-    try {
-      await startInspectionUseCase.execute({
-        workOrderId,
-        technicianId: user.userId
-      });
-      MessageToastCustom(
-        'success',
-        'Inspección Iniciada',
-        'El estado cambió a INSPECCION_EN_PROCESO.'
-      );
-      reload();
-    } catch (e: any) {
-      MessageToastCustom(
-        'error',
-        'Error',
-        e.message || 'No se pudo iniciar la inspección.'
-      );
-    } finally {
-      setIsStartingInspection(false);
-    }
-  };
-
-  // ── Start installation (Fase 13) ──────────────────────────────────────────
-  const handleStartInstallation = async () => {
-    // Buscar la OT de INSTALACION en el array cargado de work orders
-    const otInstalacion = workOrders.find(
-      (wo) => wo.tipoOrden === 'INSTALACION'
-    );
-    const workOrderId = otInstalacion?.workOrderId ?? '';
-    if (!workOrderId) {
-      MessageToastCustom(
-        'error',
-        'Error',
-        'No se encontró el ID de la OT de instalación. Recarga la página.'
-      );
-      return;
-    }
-    if (!user?.userId) {
-      MessageToastCustom('error', 'Sesión', 'Inicie sesión nuevamente.');
-      return;
-    }
-    setIsStartingInstallation(true);
-    try {
-      await startInstallUseCase.execute({
-        workOrderId,
-        technicianId: user.userId
-      });
-      MessageToastCustom(
-        'success',
-        'Instalación Iniciada',
-        'El estado cambió a INSTALACION_EN_PROCESO.'
-      );
-      reload();
-    } catch (e: any) {
-      MessageToastCustom(
-        'error',
-        'Error',
-        e.message || 'No se pudo iniciar la instalación.'
-      );
-    } finally {
-      setIsStartingInstallation(false);
-    }
+  const reload = () => {
+    void refresh();
   };
 
   // ── Loading / Error ────────────────────────────────────────────────────────
-  if (isLoading)
+  if (isLoading) {
     return (
       <PageLayout>
         <div className="sol-detail-loading">
@@ -546,8 +203,9 @@ export const SolicitudDetailPage: React.FC = () => {
         </div>
       </PageLayout>
     );
+  }
 
-  if (error || !solicitud)
+  if (error || !solicitud) {
     return (
       <PageLayout>
         <div className="sol-detail-error">
@@ -557,108 +215,24 @@ export const SolicitudDetailPage: React.FC = () => {
           />
           <h3>Expediente no encontrado</h3>
           <p>{error || 'No se pudo localizar la solicitud.'}</p>
-          <Button variant="dashed" size='xs' onClick={() => navigate(-1)}>
+          <Button variant="dashed" size="xs" onClick={() => navigate(-1)}>
             Volver Atrás
           </Button>
         </div>
       </PageLayout>
     );
-
-  // ── Derived data ───────────────────────────────────────────────────────────
-  const fechaStr = solicitud.fechaSolicitud
-    ? new Date(solicitud.fechaSolicitud).toLocaleDateString('es-EC', {
-      day: '2-digit',
-      month: 'long',
-      year: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit'
-    })
-    : '—';
-
-  // Determine actual payment document logic
-  const getPreviewUrl = (url?: string | null) => {
-    if (!url) return undefined;
-    // Map /uploads/connection-documents/xxx.ext to /files/connection_documents/xxx.ext/preview
-    if (url.startsWith('/uploads/connection-documents/')) {
-      const filename = url.replace('/uploads/connection-documents/', '');
-      return `/files/connection_documents/${filename}/preview`;
-    }
-    return url;
-  };
-
-  const paymentDocument: DocumentoAdjuntoResponse | null =
-    solicitud.urlComprobante
-      ? {
-        id: '',
-        tipodocumento: 'COMPROBANTE_PAGO_INSPECCION',
-        url:
-          getPreviewUrl(solicitud.urlComprobante) || solicitud.urlComprobante,
-        estadoValidacion: 'PENDIENTE',
-        observacion: null
-      }
-      : null;
-
-  console.log(solicitud);
+  }
 
   // ── Render ─────────────────────────────────────────────────────────────────
   return (
     <PageLayout
       header={
-        <div className="sol-detail-header-nav">
-          <Button
-            variant="dashed"
-            size="xs"
-            leftIcon={<ArrowLeft size={16} />}
-            onClick={() => navigate(-1)}
-          >
-            Volver
-          </Button>
-          <div className="sol-detail-header-nav__info">
-            <h2 className="sol-detail-header-nav__title">
-              Expediente: {solicitud.solicitudNumero}
-            </h2>
-            <span className="sol-detail-header-nav__subtitle">
-              Creado el {fechaStr}
-            </span>
-          </div>
-          <div className="sol-detail-header-nav__info">
-            <div className="sol-detail-header-nav__analist">
-              <p className="sol-detail-header-nav__analist__label">
-                Analista Asignado:
-              </p>
-              {solicitud.analistaUsername ? (
-                <ColorChip
-                  label={solicitud.analistaUsername}
-                  variant="ghost"
-                  size="sm"
-                  color="green"
-                  icon={<User size={16} />}
-                  borderRadius={4}
-                />
-              ) : (
-                <ColorChip
-                  label="Sin asignar"
-                  variant="ghost"
-                  size="sm"
-                  color="red"
-                  icon={<User size={16} />}
-                  borderRadius={4}
-                />
-              )}
-            </div>
-            <div className="sol-detail-header-nav__analist">
-              <p className="sol-detail-header-nav__analist__label">Estado:</p>
-              <ColorChip
-                label={solicitud.estado}
-                variant="ghost"
-                size="sm"
-                color="gray"
-                icon={<GiMatterStates size={16} />}
-                borderRadius={4}
-              />
-            </div>
-          </div>
-        </div>
+        <SolicitudDetailHeader
+          solicitud={solicitud}
+          onBack={() => navigate(-1)}
+          onRefresh={reload}
+          isRefreshing={isRefreshing}
+        />
       }
     >
       <div className="sol-detail-container">
@@ -669,7 +243,7 @@ export const SolicitudDetailPage: React.FC = () => {
 
           {/* ══ ACCIONES POR FASE ══ */}
           <div className="sol-detail-phase-actions">
-            {/* Fase 3: Validar documentos */}
+            {/* Fase 3: Asignar analista */}
             {solicitud.estado === 'DOCS_SUBMITTED' &&
               solicitud.analistaUsername === null && (
                 <PhaseActionBtn
@@ -681,6 +255,7 @@ export const SolicitudDetailPage: React.FC = () => {
                   onClick={() => setAssignAnalystOpen(true)}
                 />
               )}
+
             {/* Fase 3: Validar documentos */}
             {solicitud.estado === 'DOCS_SUBMITTED' &&
               solicitud.analistaUsername !== null && (
@@ -709,123 +284,123 @@ export const SolicitudDetailPage: React.FC = () => {
             {/* Fase 4.5 / 5: Confirmar pago — abre el modal con preview + formulario */}
             {(solicitud.estado === 'FACTURA_INSPECCION_EMITIDA' ||
               solicitud.estado === 'PAGO_PENDIENTE') && (
-                <>
-                  <PhaseActionBtn
-                    color="#10b981"
-                    bg="rgba(16,185,129,0.1)"
-                    icon={<CreditCard size={18} />}
-                    label={
-                      solicitud.urlComprobante
-                        ? 'Validar y Confirmar Pago'
-                        : 'Subir y Confirmar Pago'
-                    }
-                    description={
-                      solicitud.urlComprobante
-                        ? 'Revise el comprobante del cliente y registre la confirmación del pago'
-                        : 'Suba el comprobante de pago entregado por el cliente y confirme el pago en un solo paso'
-                    }
-                    onClick={() => setReceiptModalOpen(true)}
-                  />
-                  {/* Info básica de la factura debajo del botón */}
-                  <div className="sol-detail-payment-info-card">
-                    <div className="sol-detail-payment-info-card__grid">
-                      {solicitud.numeroFactura && (
-                        <div className="sol-detail-payment-info-card__item">
-                          <span className="sol-detail-payment-info-card__label">
-                            N° Factura
-                          </span>
-                          <span className="sol-detail-payment-info-card__value">
-                            {solicitud.numeroFactura}
-                          </span>
-                        </div>
-                      )}
+              <>
+                <PhaseActionBtn
+                  color="#10b981"
+                  bg="rgba(16,185,129,0.1)"
+                  icon={<CreditCard size={18} />}
+                  label={
+                    solicitud.urlComprobante
+                      ? 'Validar y Confirmar Pago'
+                      : 'Subir y Confirmar Pago'
+                  }
+                  description={
+                    solicitud.urlComprobante
+                      ? 'Revise el comprobante del cliente y registre la confirmación del pago'
+                      : 'Suba el comprobante de pago entregado por el cliente y confirme el pago en un solo paso'
+                  }
+                  onClick={() => setReceiptModalOpen(true)}
+                />
+                {/* Info básica de la factura debajo del botón */}
+                <div className="sol-detail-payment-info-card">
+                  <div className="sol-detail-payment-info-card__grid">
+                    {solicitud.numeroFactura && (
                       <div className="sol-detail-payment-info-card__item">
                         <span className="sol-detail-payment-info-card__label">
-                          Concepto
+                          N° Factura
                         </span>
                         <span className="sol-detail-payment-info-card__value">
-                          Inspección Técnica de Acometida
+                          {solicitud.numeroFactura}
                         </span>
                       </div>
-                      {solicitud.montofactura != null && (
-                        <div className="sol-detail-payment-info-card__item">
-                          <span className="sol-detail-payment-info-card__label">
-                            Monto
-                          </span>
-                          <span className="sol-detail-payment-info-card__value sol-detail-payment-info-card__value--accent">
-                            ${solicitud.montofactura.toFixed(2)}
-                          </span>
-                        </div>
-                      )}
-                      {solicitud.fechaVencimiento && (
-                        <div className="sol-detail-payment-info-card__item">
-                          <span className="sol-detail-payment-info-card__label">
-                            Vence
-                          </span>
-                          <span className="sol-detail-payment-info-card__value">
-                            {new Date(
-                              solicitud.fechaVencimiento
-                            ).toLocaleDateString('es-EC', {
-                              day: '2-digit',
-                              month: 'short',
-                              year: 'numeric'
-                            })}
-                          </span>
-                        </div>
-                      )}
-                      {solicitud.estadoPago && (
-                        <div className="sol-detail-payment-info-card__item">
-                          <span className="sol-detail-payment-info-card__label">
-                            Estado
-                          </span>
-                          <span className="sol-detail-payment-info-card__value">
-                            {solicitud.estadoPago}
-                          </span>
-                        </div>
-                      )}
-                      {solicitud.urlComprobante ? (
-                        <div className="sol-detail-payment-info-card__item sol-detail-payment-info-card__item--full">
-                          <span className="sol-detail-payment-info-card__label">
-                            Comprobante
-                          </span>
-                          <span
-                            className="sol-detail-payment-info-card__value"
-                            style={{ color: '#10b981' }}
-                          >
-                            ✓ Subido por el cliente
-                          </span>
-                        </div>
-                      ) : (
-                        <div className="sol-detail-payment-info-card__item sol-detail-payment-info-card__item--full">
-                          <span className="sol-detail-payment-info-card__label">
-                            Comprobante
-                          </span>
-                          <span
-                            className="sol-detail-payment-info-card__value"
-                            style={{
-                              color: '#f59e0b',
-                              display: 'flex',
-                              alignItems: 'center',
-                              gap: '0.5rem',
-                              flexWrap: 'wrap'
-                            }}
-                          >
-                            ⚠ Pendiente de subir
-                            <Button
-                              size="xs"
-                              variant="dashed"
-                              color="primary"
-                              onClick={() => setReceiptModalOpen(true)}
-                            >
-                              Subir por el cliente
-                            </Button>
-                          </span>
-                        </div>
-                      )}
+                    )}
+                    <div className="sol-detail-payment-info-card__item">
+                      <span className="sol-detail-payment-info-card__label">
+                        Concepto
+                      </span>
+                      <span className="sol-detail-payment-info-card__value">
+                        Inspección Técnica de Acometida
+                      </span>
                     </div>
+                    {solicitud.montofactura != null && (
+                      <div className="sol-detail-payment-info-card__item">
+                        <span className="sol-detail-payment-info-card__label">
+                          Monto
+                        </span>
+                        <span className="sol-detail-payment-info-card__value sol-detail-payment-info-card__value--accent">
+                          ${solicitud.montofactura.toFixed(2)}
+                        </span>
+                      </div>
+                    )}
+                    {solicitud.fechaVencimiento && (
+                      <div className="sol-detail-payment-info-card__item">
+                        <span className="sol-detail-payment-info-card__label">
+                          Vence
+                        </span>
+                        <span className="sol-detail-payment-info-card__value">
+                          {new Date(
+                            solicitud.fechaVencimiento
+                          ).toLocaleDateString('es-EC', {
+                            day: '2-digit',
+                            month: 'short',
+                            year: 'numeric'
+                          })}
+                        </span>
+                      </div>
+                    )}
+                    {solicitud.estadoPago && (
+                      <div className="sol-detail-payment-info-card__item">
+                        <span className="sol-detail-payment-info-card__label">
+                          Estado
+                        </span>
+                        <span className="sol-detail-payment-info-card__value">
+                          {solicitud.estadoPago}
+                        </span>
+                      </div>
+                    )}
+                    {solicitud.urlComprobante ? (
+                      <div className="sol-detail-payment-info-card__item sol-detail-payment-info-card__item--full">
+                        <span className="sol-detail-payment-info-card__label">
+                          Comprobante
+                        </span>
+                        <span
+                          className="sol-detail-payment-info-card__value"
+                          style={{ color: '#10b981' }}
+                        >
+                          ✓ Subido por el cliente
+                        </span>
+                      </div>
+                    ) : (
+                      <div className="sol-detail-payment-info-card__item sol-detail-payment-info-card__item--full">
+                        <span className="sol-detail-payment-info-card__label">
+                          Comprobante
+                        </span>
+                        <span
+                          className="sol-detail-payment-info-card__value"
+                          style={{
+                            color: '#f59e0b',
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: '0.5rem',
+                            flexWrap: 'wrap'
+                          }}
+                        >
+                          ⚠ Pendiente de subir
+                          <Button
+                            size="xs"
+                            variant="dashed"
+                            color="primary"
+                            onClick={() => setReceiptModalOpen(true)}
+                          >
+                            Subir por el cliente
+                          </Button>
+                        </span>
+                      </div>
+                    )}
                   </div>
-                </>
-              )}
+                </div>
+              </>
+            )}
 
             {/* Fase 6: Emitir OT de inspección */}
             {solicitud.estado === 'PAGO_CONFIRMADO' && (
@@ -847,7 +422,9 @@ export const SolicitudDetailPage: React.FC = () => {
                 icon={<Play size={18} />}
                 label="Iniciar Inspección Técnica"
                 description="Marcar el inicio de la inspección técnica en el predio del solicitante"
-                onClick={handleStartInspection}
+                onClick={() => {
+                  void handleStartInspection();
+                }}
                 loading={isStartingInspection}
               />
             )}
@@ -859,12 +436,8 @@ export const SolicitudDetailPage: React.FC = () => {
                   color="#a855f7"
                   bg="rgba(168,85,247,0.1)"
                   icon={<FileText size={18} />}
-                  label={`Enviar Informe Técnico de Campo (${workOrders.find((o) => o.codigoOrden === solicitud.solicitudNumero)?.estadoOt === 'INSPECCION_COMPLETADA' ? 'INSPECCION REALIZADA' : 'INSPECCION NO REALIZADA'})`}
-                  disabled={
-                    workOrders.find(
-                      (o) => o.codigoOrden === solicitud.solicitudNumero
-                    )?.estadoOt !== 'INSPECCION_COMPLETADA'
-                  }
+                  label={`Enviar Informe Técnico de Campo (${isInspectionCompleted ? 'INSPECCION REALIZADA' : 'INSPECCION NO REALIZADA'})`}
+                  disabled={!isInspectionCompleted}
                   description="Cargar el informe con los resultados y observaciones de la inspección realizada"
                   onClick={() => setSubmitReportOpen(true)}
                 />
@@ -874,15 +447,15 @@ export const SolicitudDetailPage: React.FC = () => {
             {(solicitud.estado === 'INFORME_EN_REVISION' ||
               (solicitud.estado === 'INSPECCION_EN_PROCESO' &&
                 solicitud.informeId)) && (
-                <PhaseActionBtn
-                  color="#06b6d4"
-                  bg="rgba(6,182,212,0.1)"
-                  icon={<ShieldCheck size={18} />}
-                  label="Emitir Dictamen — Aprobar o Rechazar Informe"
-                  description="Revisar el informe técnico y emitir la resolución de aprobación o rechazo"
-                  onClick={() => setApproveReportOpen(true)}
-                />
-              )}
+              <PhaseActionBtn
+                color="#06b6d4"
+                bg="rgba(6,182,212,0.1)"
+                icon={<ShieldCheck size={18} />}
+                label="Emitir Dictamen — Aprobar o Rechazar Informe"
+                description="Revisar el informe técnico y emitir la resolución de aprobación o rechazo"
+                onClick={() => setApproveReportOpen(true)}
+              />
+            )}
 
             {/* Fase 10: Generar contrato */}
             {solicitud.estado === 'INFORME_APROBADO' && (
@@ -929,7 +502,9 @@ export const SolicitudDetailPage: React.FC = () => {
                 icon={<Play size={18} />}
                 label="Iniciar Proceso de Instalación"
                 description="Iniciar la ejecución de la instalación física de la acometida en el predio"
-                onClick={handleStartInstallation}
+                onClick={() => {
+                  void handleStartInstallation();
+                }}
                 loading={isStartingInstallation}
               />
             )}
@@ -937,15 +512,15 @@ export const SolicitudDetailPage: React.FC = () => {
             {/* Fase 14: Registro catastral */}
             {(solicitud.estado === 'INSTALACION_COMPLETADA' ||
               solicitud.estado === 'REGISTRO_CATASTRAL_PENDIENTE') && (
-                <PhaseActionBtn
-                  color="#10b981"
-                  bg="rgba(16,185,129,0.1)"
-                  icon={<Zap size={18} />}
-                  label="Registro Catastral y Activación del Suministro"
-                  description="Registrar la clave catastral y activar el suministro de agua en el sistema"
-                  onClick={() => setRegisterCadastralOpen(true)}
-                />
-              )}
+              <PhaseActionBtn
+                color="#10b981"
+                bg="rgba(16,185,129,0.1)"
+                icon={<Zap size={18} />}
+                label="Registro Catastral y Activación del Suministro"
+                description="Registrar la clave catastral y activar el suministro de agua en el sistema"
+                onClick={() => setRegisterCadastralOpen(true)}
+              />
+            )}
           </div>
 
           {/* ══ PANEL INFORME (cuando aplica) ══ */}
@@ -967,7 +542,10 @@ export const SolicitudDetailPage: React.FC = () => {
             solicitud={solicitud}
             setDocsOpen={setDocsOpen}
             setSelectedDocId={setSelectedDocId}
-            onFileReplace={handleDocFileReplace}
+            onFileReplace={(docId, file, documentTypeId) => {
+              void handleDocFileReplace(docId, file, documentTypeId);
+            }}
+            onOpenCroquisCorrection={(doc) => setCroquisDocToCorrect(doc)}
             uploadingDocId={uploadingDocId}
             onBulkCorrectionsClick={() => setSubmitCorrectionsModalOpen(true)}
           />
@@ -1013,6 +591,7 @@ export const SolicitudDetailPage: React.FC = () => {
           }}
         />
       )}
+
       {/* Crear factura inspección */}
       {invoiceModalOpen && (
         <CreateInspectionInvoiceModal
@@ -1041,25 +620,58 @@ export const SolicitudDetailPage: React.FC = () => {
         paymentReference={paymentReference}
         setPaymentReference={setPaymentReference}
         isConfirmingPayment={isConfirmingPayment}
-        handleConfirmPayment={async (file) => {
-          await handleConfirmPayment(file);
-          setReceiptModalOpen(false);
+        handleConfirmPayment={(file) => {
+          void (async () => {
+            const ok = await handleConfirmPayment(file);
+            if (ok) {
+              setReceiptModalOpen(false);
+            }
+          })();
         }}
         isRejectingPayment={isRejectingPayment}
-        handleRejectPayment={handleRejectPayment}
+        handleRejectPayment={(reason) => {
+          void (async () => {
+            const ok = await handleRejectPayment(reason);
+            if (ok) {
+              setReceiptModalOpen(false);
+            }
+          })();
+        }}
       />
 
       {solicitud.documentos && (
         <SubmitCorrectionsModal
           isOpen={submitCorrectionsModalOpen}
           onClose={() => setSubmitCorrectionsModalOpen(false)}
-          rejectedDocuments={solicitud.documentos.filter(
-            (d) =>
-              d.estadoValidacion === 'RECHAZADO' ||
-              d.estadoValidacion === 'INVALIDO'
-          )}
-          onSubmitCorrections={handleBulkCorrectionsSubmit}
+          rejectedDocuments={rejectedDocuments}
+          onSubmitCorrections={async (files, documentIds) => {
+            const ok = await handleBulkCorrectionsSubmit(files, documentIds);
+            if (ok) {
+              setSubmitCorrectionsModalOpen(false);
+            }
+          }}
           isSubmitting={isSubmittingCorrections}
+          solicitud={solicitud}
+        />
+      )}
+
+      {croquisDocToCorrect && (
+        <CorrectOfficialCroquisModal
+          isOpen={Boolean(croquisDocToCorrect)}
+          onClose={() => setCroquisDocToCorrect(null)}
+          solicitud={solicitud}
+          document={croquisDocToCorrect}
+          isSubmitting={uploadingDocId === croquisDocToCorrect.id}
+          onConfirm={async (correctedFile) => {
+            const ok = await handleDocFileReplace(
+              croquisDocToCorrect.id,
+              correctedFile,
+              Number(croquisDocToCorrect.tipodocumento)
+            );
+            if (ok) {
+              setCroquisDocToCorrect(null);
+            }
+          }}
         />
       )}
 
@@ -1082,22 +694,12 @@ export const SolicitudDetailPage: React.FC = () => {
           onClose={() => setSubmitReportOpen(false)}
           solicitudId={solicitud.solicitudId}
           solicitudNumero={solicitud.solicitudNumero}
-          workOrderId={
-            workOrders.find(
-              (wo) =>
-                (solicitud && wo.codigoOrden === solicitud.solicitudNumero) ||
-                wo.tipoOrden === 'INSPECCION'
-            )?.workOrderId ?? ''
-          }
-          codigoOrden={
-            workOrders.find(
-              (wo) =>
-                (solicitud && wo.codigoOrden === solicitud.solicitudNumero) ||
-                wo.tipoOrden === 'INSPECCION'
-            )?.codigoOrden ?? ''
-          }
+          workOrderId={inspectionWorkOrder?.workOrderId ?? ''}
+          codigoOrden={inspectionWorkOrder?.codigoOrden ?? ''}
           technicianId={user?.userId ?? ''}
-          initialConnectionDiameter={extractSolicitudConnectionDiameter(solicitud)}
+          initialConnectionDiameter={extractSolicitudConnectionDiameter(
+            solicitud
+          )}
           initialServiceType={solicitud.tipoAcometida}
           onSuccess={reload}
         />
@@ -1111,6 +713,7 @@ export const SolicitudDetailPage: React.FC = () => {
           reportId={solicitud.informeId ?? ''}
           solicitudNumero={solicitud.solicitudNumero}
           approverId={user?.userId ?? ''}
+          solicitud={solicitud}
           onSuccess={reload}
         />
       )}

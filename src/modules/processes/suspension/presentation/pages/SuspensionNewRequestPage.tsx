@@ -288,9 +288,9 @@ export const SuspensionNewRequestPage: React.FC = () => {
 
   return (
     <PageLayout>
-      <div className="sp-page">
-        <header className="sp-header">
-          <div className="sp-header__left">
+      <div className="op-page">
+        <header className="op-header">
+          <div className="op-header__left">
             <Button
               size="xs"
               variant="dashed"
@@ -299,14 +299,14 @@ export const SuspensionNewRequestPage: React.FC = () => {
             >
               Volver
             </Button>
-            <div className="sp-header__icon">
-              <XCircle size={22} />
+            <div className="op-header__icon">
+              <XCircle size={14} />
             </div>
             <div>
-              <h1 className="sp-header__title">
+              <h1 className="op-header__title">
                 Nueva Solicitud de Suspensión (Ventanilla)
               </h1>
-              <p className="sp-header__subtitle">
+              <p className="op-header__subtitle">
                 Registre una solicitud formal de Suspensión Temporal o
                 Definitiva (Trámite 7)
               </p>
@@ -508,8 +508,8 @@ export const SuspensionNewRequestPage: React.FC = () => {
               </div>
               <span
                 className={`sp-pill ${allInitialMandatoryUploaded
-                    ? 'sp-pill--success'
-                    : 'sp-pill--warn'
+                  ? 'sp-pill--success'
+                  : 'sp-pill--warn'
                   }`}
               >
                 Adjuntados: {uploadedEntries.length} / {requirements.length}

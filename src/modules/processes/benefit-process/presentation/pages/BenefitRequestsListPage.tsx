@@ -183,11 +183,10 @@ export const BenefitRequestsListPage: React.FC = () => {
         header: 'CONADIS / Grado',
         accessor: (item) =>
           item.benefitType === 'DISCAPACIDAD'
-            ? `${item.conadisCard ?? '—'}${
-                item.disabilityPercentage !== null
-                  ? ` (${item.disabilityPercentage}%)`
-                  : ''
-              }`
+            ? `${item.conadisCard ?? '—'}${item.disabilityPercentage !== null
+              ? ` (${item.disabilityPercentage}%)`
+              : ''
+            }`
             : 'N/A (65+)',
         filterValueGetter: (item) => item.conadisCard ?? ''
       },
@@ -512,11 +511,10 @@ export const BenefitRequestsListPage: React.FC = () => {
                   <BenefitTypeBadge type={item.benefitType} />
                   <span className="bp-list-row__sub">
                     {item.benefitType === 'DISCAPACIDAD'
-                      ? `${item.conadisCard ?? '—'}${
-                          item.disabilityPercentage !== null
-                            ? ` · ${item.disabilityPercentage}%`
-                            : ''
-                        }`
+                      ? `${item.conadisCard ?? '—'}${item.disabilityPercentage !== null
+                        ? ` · ${item.disabilityPercentage}%`
+                        : ''
+                      }`
                       : 'Adulto Mayor (65+)'}
                   </span>
                 </div>

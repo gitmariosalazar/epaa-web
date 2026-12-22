@@ -1,0 +1,710 @@
+/* Official EPAA-SERV Solicitud & Croquis Step */
+
+.official-step {
+  display: flex;
+  flex-direction: column;
+  gap: 1.15rem;
+}
+
+.official-step__subtitle {
+  margin: 0;
+  font-size: 0.875rem;
+  color: var(--text-muted);
+  line-height: 1.5;
+}
+
+.official-template-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.85rem;
+  padding: 0.85rem 1rem;
+  border-radius: var(--radius-md);
+  border: 1px dashed var(--accent);
+  background: rgba(59, 130, 246, 0.06);
+}
+
+.official-template-banner__info {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.65rem;
+  color: var(--accent);
+  flex: 1;
+  min-width: 240px;
+}
+
+.official-template-banner__info strong {
+  display: block;
+  font-size: 0.86rem;
+  color: var(--text-main);
+  margin-bottom: 0.15rem;
+}
+
+.official-template-banner__info span {
+  display: block;
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  line-height: 1.4;
+}
+
+.official-template-banner__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.official-mode-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.85rem;
+}
+
+.official-mode-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.85rem;
+  text-align: left;
+  padding: 1rem;
+  border-radius: var(--radius-md);
+  border: 1.5px solid var(--border-color);
+  background: var(--surface);
+  color: var(--text-main);
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.official-mode-card:hover {
+  border-color: var(--accent);
+  background: var(--surface-hover);
+}
+
+.official-mode-card--active {
+  border-color: var(--accent);
+  background: rgba(59, 130, 246, 0.08);
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.14);
+}
+
+.official-mode-card__icon {
+  flex-shrink: 0;
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  background: rgba(59, 130, 246, 0.14);
+  color: var(--accent);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.official-mode-card__body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.official-mode-card__body strong {
+  font-size: 0.92rem;
+  color: var(--text-main);
+}
+
+.official-mode-card__body span {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  line-height: 1.4;
+}
+
+.official-card-block {
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  padding: 1.1rem;
+  background: var(--surface);
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+}
+
+.official-card-block__header {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--accent);
+  padding-bottom: 0.5rem;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.official-card-block__header h4 {
+  margin: 0;
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: var(--text-main);
+}
+
+.official-block-hint {
+  margin: 0;
+  font-size: 0.82rem;
+  color: var(--text-muted);
+}
+
+/* Services checklist */
+.official-services-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.official-service-col {
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+  padding: 0.85rem;
+  background: var(--surface-hover);
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.official-service-col h5 {
+  margin: 0 0 0.25rem 0;
+  font-size: 0.78rem;
+  letter-spacing: 0.05em;
+  color: var(--accent);
+  font-weight: 700;
+}
+
+.official-check-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.official-check-label {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  font-size: 0.84rem;
+  color: var(--text-main);
+  cursor: pointer;
+}
+
+.official-check-label input[type='checkbox'] {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+
+.official-inline-input {
+  margin-left: 1.55rem;
+  padding: 0.42rem 0.65rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-color);
+  background: var(--surface);
+  color: var(--text-main);
+  font-size: 0.82rem;
+}
+
+.official-extra-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.85rem;
+}
+
+.official-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+.official-field input {
+  padding: 0.5rem 0.75rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-color);
+  background: var(--surface-hover);
+  color: var(--text-main);
+  font-size: 0.85rem;
+}
+
+.official-lot-check {
+  font-weight: 600;
+}
+
+/* Croquis tabs */
+.official-croquis-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.official-tab-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.5rem 0.9rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-color);
+  background: var(--surface-hover);
+  color: var(--text-muted);
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.official-tab-btn--active {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: #ffffff;
+}
+
+/* Map picker */
+.map-picker-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.map-picker-panel__toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  padding: 0.55rem 0.75rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-color);
+  background: var(--surface-hover);
+}
+
+.map-picker-panel__coords {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.8rem;
+  color: var(--text-main);
+}
+
+.map-picker-panel__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.map-picker-panel__viewport {
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  border: 1px solid var(--border-color);
+}
+
+.map-picker-panel__fallback {
+  padding: 0.85rem;
+  border-radius: var(--radius-sm);
+  border: 1px dashed var(--border-color);
+  background: var(--surface-hover);
+  font-size: 0.82rem;
+  color: var(--text-muted);
+}
+
+.map-picker-panel__manual-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+  margin-top: 0.65rem;
+}
+
+.map-picker-panel__manual-grid label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.map-picker-panel__manual-grid input {
+  padding: 0.45rem 0.65rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-color);
+  background: var(--surface);
+  color: var(--text-main);
+}
+
+.map-picker-panel__hint {
+  margin: 0;
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+
+/* Croquis canvas editor */
+.croquis-editor {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.croquis-editor__toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.55rem;
+  padding: 0.6rem 0.75rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-color);
+  background: var(--surface-hover);
+}
+
+.croquis-editor__tool-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.croquis-tool-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.4rem 0.65rem;
+  border-radius: 6px;
+  border: 1px solid var(--border-color);
+  background: var(--surface);
+  color: var(--text-main);
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.croquis-tool-btn:hover {
+  border-color: var(--accent);
+}
+
+.croquis-tool-btn--active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #ffffff;
+}
+
+.croquis-colors {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0 0.25rem;
+}
+
+.croquis-color-dot {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  border: 2px solid transparent;
+  cursor: pointer;
+  transition: transform 0.15s ease;
+}
+
+.croquis-color-dot--active {
+  border-color: #ffffff;
+  box-shadow: 0 0 0 2px var(--accent);
+  transform: scale(1.1);
+}
+
+.croquis-width-select {
+  padding: 0.35rem 0.5rem;
+  border-radius: 6px;
+  border: 1px solid var(--border-color);
+  background: var(--surface);
+  color: var(--text-main);
+  font-size: 0.78rem;
+}
+
+.croquis-editor__stage {
+  position: relative;
+  width: 100%;
+  border: 1.5px solid var(--border-color);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  background: #ffffff;
+}
+
+.croquis-editor__canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 800 / 500;
+  touch-action: none;
+}
+
+.croquis-editor__canvas--pen,
+.croquis-editor__canvas--line,
+.croquis-editor__canvas--arrow {
+  cursor: crosshair;
+}
+
+.croquis-editor__canvas--text {
+  cursor: text;
+}
+
+.croquis-editor__canvas--marker {
+  cursor: copy;
+}
+
+.croquis-text-popover {
+  position: absolute;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  min-width: 220px;
+  padding: 0.6rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--accent);
+  background: var(--surface);
+  box-shadow: var(--shadow-md);
+}
+
+.croquis-text-popover input {
+  padding: 0.42rem 0.6rem;
+  border-radius: 5px;
+  border: 1px solid var(--border-color);
+  background: var(--surface-hover);
+  color: var(--text-main);
+  font-size: 0.82rem;
+}
+
+.croquis-text-popover__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.35rem;
+}
+
+.croquis-editor__hint {
+  margin: 0;
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+
+/* Signature modes & pad */
+.official-signature-modes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
+.official-sig-option {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.65rem;
+  padding: 0.85rem;
+  text-align: left;
+  border-radius: var(--radius-sm);
+  border: 1.5px solid var(--border-color);
+  background: var(--surface-hover);
+  color: var(--text-main);
+  cursor: pointer;
+}
+
+.official-sig-option--active {
+  border-color: var(--accent);
+  background: rgba(59, 130, 246, 0.08);
+}
+
+.official-sig-option strong {
+  display: block;
+  font-size: 0.84rem;
+  margin-bottom: 0.2rem;
+}
+
+.official-sig-option span {
+  display: block;
+  font-size: 0.76rem;
+  color: var(--text-muted);
+}
+
+.official-sign-flow {
+  display: flex;
+  flex-direction: column;
+  gap: 0.8rem;
+}
+
+.official-sign-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.55rem;
+  align-items: center;
+}
+
+.signature-pad-card {
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+  padding: 0.75rem;
+  background: var(--surface-hover);
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.signature-pad-card__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.signature-pad-card__title {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--text-main);
+}
+
+.signature-pad-card__canvas-wrap {
+  background: #ffffff;
+  border: 1px dashed #94a3b8;
+  border-radius: 6px;
+  overflow: hidden;
+  max-width: 540px;
+}
+
+.signature-pad-card__canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 540 / 150;
+  touch-action: none;
+  cursor: crosshair;
+}
+
+.signature-pad-card__guide {
+  border-top: 1px solid #cbd5e1;
+  padding: 0.35rem 0.6rem;
+  text-align: center;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: #475569;
+  background: #f8fafc;
+}
+
+/* Dropzone */
+.official-dropzone {
+  border: 1.5px dashed var(--border-color);
+  border-radius: var(--radius-md);
+  padding: 1.15rem;
+  background: var(--surface-hover);
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.official-dropzone:hover {
+  border-color: var(--accent);
+}
+
+.official-dropzone--ready {
+  border-style: solid;
+  border-color: var(--success);
+  background: rgba(34, 197, 94, 0.06);
+}
+
+.official-dropzone__empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 0.35rem;
+  color: var(--text-muted);
+}
+
+.official-dropzone__empty strong {
+  color: var(--text-main);
+  font-size: 0.88rem;
+}
+
+.official-dropzone__empty span {
+  font-size: 0.78rem;
+}
+
+.official-dropzone__loaded {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.85rem;
+  flex-wrap: wrap;
+}
+
+.official-dropzone__loaded > div:nth-child(2) {
+  flex: 1;
+  min-width: 180px;
+  display: flex;
+  flex-direction: column;
+}
+
+.official-dropzone__loaded strong {
+  font-size: 0.88rem;
+  color: var(--text-main);
+  word-break: break-all;
+}
+
+.official-dropzone__loaded span {
+  font-size: 0.76rem;
+  color: var(--text-muted);
+}
+
+.official-dropzone__file-actions {
+  display: flex;
+  gap: 0.35rem;
+}
+
+.official-icon-success {
+  color: var(--success);
+  flex-shrink: 0;
+}
+
+/* Alerts */
+.official-alert {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.65rem 0.85rem;
+  border-radius: var(--radius-sm);
+  font-size: 0.8rem;
+  line-height: 1.4;
+}
+
+.official-alert--success {
+  background: rgba(34, 197, 94, 0.12);
+  color: var(--success);
+  border: 1px solid rgba(34, 197, 94, 0.3);
+}
+
+.official-alert--error {
+  background: rgba(239, 68, 68, 0.1);
+  color: var(--error);
+  border: 1px solid rgba(239, 68, 68, 0.3);
+}
+
+.official-alert--info {
+  background: rgba(59, 130, 246, 0.1);
+  color: var(--accent);
+  border: 1px solid rgba(59, 130, 246, 0.3);
+}
+
+.official-spin {
+  animation: official-rotate 0.9s linear infinite;
+}
+
+@keyframes official-rotate {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (max-width: 768px) {
+  .official-mode-grid,
+  .official-services-grid,
+  .official-extra-fields,
+  .official-signature-modes {
+    grid-template-columns: 1fr;
+  }
+}

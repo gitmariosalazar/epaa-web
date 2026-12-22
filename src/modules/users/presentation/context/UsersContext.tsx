@@ -114,24 +114,44 @@ export const UsersProvider: React.FC<{ children: ReactNode }> = ({
     [userRepository]
   );
 
-  const value = {
-    getUsersUseCase,
-    createUserUseCase,
-    updateUserUseCase,
-    deleteUserUseCase,
-    getUserDetailUseCase,
-    getProfileUseCase,
-    changePasswordUseCase,
-    getCustomerByIdentificationUseCase,
-    existsByUsernameUseCase,
-    assignRoleToUserUseCase,
-    removeRoleFromUserUseCase,
-    assignPermissionToUserUseCase,
-    removePermissionFromUserUseCase,
-    getPermissionsByUserUseCase,
-    getRolesByUserUseCase,
-    findByUsernameOrEmailUseCase
-  };
+  const value = useMemo<UsersContextType>(
+    () => ({
+      getUsersUseCase,
+      createUserUseCase,
+      updateUserUseCase,
+      deleteUserUseCase,
+      getUserDetailUseCase,
+      getProfileUseCase,
+      changePasswordUseCase,
+      getCustomerByIdentificationUseCase,
+      existsByUsernameUseCase,
+      assignRoleToUserUseCase,
+      removeRoleFromUserUseCase,
+      assignPermissionToUserUseCase,
+      removePermissionFromUserUseCase,
+      getPermissionsByUserUseCase,
+      getRolesByUserUseCase,
+      findByUsernameOrEmailUseCase
+    }),
+    [
+      getUsersUseCase,
+      createUserUseCase,
+      updateUserUseCase,
+      deleteUserUseCase,
+      getUserDetailUseCase,
+      getProfileUseCase,
+      changePasswordUseCase,
+      getCustomerByIdentificationUseCase,
+      existsByUsernameUseCase,
+      assignRoleToUserUseCase,
+      removeRoleFromUserUseCase,
+      assignPermissionToUserUseCase,
+      removePermissionFromUserUseCase,
+      getPermissionsByUserUseCase,
+      getRolesByUserUseCase,
+      findByUsernameOrEmailUseCase
+    ]
+  );
 
   return (
     <UsersContext.Provider value={value}>{children}</UsersContext.Provider>

@@ -1,0 +1,293 @@
+/* ==========================================================================
+   CreatedAtCell
+   Celda de fecha de creación y antigüedad adaptable a Light & Dark Mode
+   ========================================================================== */
+
+.cac-container {
+  --cac-accent: var(--palette-slate);
+
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  cursor: default;
+  vertical-align: middle;
+  transition: transform var(--transition-fast);
+}
+
+/* --- Ajustes finos sobre ColorChip --- */
+.cac-chip.color-chip {
+  gap: 5px;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.01em;
+  transition:
+    transform var(--transition-fast),
+    box-shadow var(--transition-fast),
+    border-color var(--transition-fast),
+    background-color var(--transition-fast);
+}
+
+.cac-chip.color-chip .color-chip__dot {
+  width: 6px;
+  height: 6px;
+  margin-right: 0;
+  flex-shrink: 0;
+}
+
+/* Destello sutil para registros recién creados (< 24 h) */
+.cac-chip--new.color-chip svg {
+  animation: cac-sparkle-pop 2.8s ease-in-out infinite;
+}
+
+/* Micro-interacción elegante al pasar el cursor */
+.cac-container:hover .cac-chip:not(.cac-chip--empty) {
+  transform: translateY(-0.5px);
+  box-shadow: 0 3px 10px -2px color-mix(in srgb, var(--cac-accent) 28%, transparent);
+  border-color: color-mix(in srgb, var(--cac-accent) 45%, transparent);
+}
+
+:is(.dark, [data-theme='dark'])
+  .cac-container:hover
+  .cac-chip:not(.cac-chip--empty) {
+  box-shadow: 0 4px 14px -2px color-mix(in srgb, var(--cac-accent) 36%, transparent);
+  border-color: color-mix(in srgb, var(--cac-accent) 55%, transparent);
+}
+
+/* Estado vacío discreto y limpio */
+.cac-chip--empty.color-chip {
+  opacity: 0.72;
+  font-style: italic;
+}
+
+.cac-chip--empty.color-chip span {
+  font-weight: 500 !important;
+}
+
+.cac-container--empty:hover .cac-chip--empty.color-chip {
+  opacity: 0.95;
+}
+
+/* --- Subtexto con hora y antigüedad --- */
+.cac-subtext {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding-left: 6px;
+  font-size: 0.6875rem; /* 11px */
+  line-height: 1.25;
+  color: var(--text-secondary);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  transition: color var(--transition-fast);
+}
+
+.cac-container:hover .cac-subtext {
+  color: var(--text-main);
+}
+
+.cac-time-part {
+  font-weight: 500;
+  color: var(--text-secondary);
+  transition: color var(--transition-fast);
+}
+
+.cac-container:hover .cac-time-part {
+  color: var(--text-main);
+}
+
+.cac-subtext-sep {
+  color: var(--text-muted);
+  font-weight: 700;
+}
+
+.cac-age-part {
+  color: var(--text-muted);
+  font-weight: 500;
+  transition: color var(--transition-fast);
+}
+
+.cac-container:hover .cac-age-part {
+  color: var(--text-secondary);
+}
+
+/* --- Contenido enriquecido del Tooltip --- */
+.cac-tooltip-icon-badge {
+  --cac-accent: var(--palette-slate);
+
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  flex-shrink: 0;
+  background-color: color-mix(in srgb, var(--cac-accent) 16%, transparent);
+  border: 1px solid color-mix(in srgb, var(--cac-accent) 32%, transparent);
+  color: color-mix(in srgb, var(--cac-accent), var(--text-main) 22%);
+}
+
+:is(.dark, [data-theme='dark']) .cac-tooltip-icon-badge {
+  background-color: color-mix(in srgb, var(--cac-accent) 20%, transparent);
+  border-color: color-mix(in srgb, var(--cac-accent) 42%, transparent);
+  color: color-mix(in srgb, var(--cac-accent), white 15%);
+}
+
+.cac-tooltip-icon-badge svg {
+  width: 14px;
+  height: 14px;
+}
+
+.cac-tooltip-state-icon {
+  display: block;
+}
+
+.cac-tooltip-state-icon--slate {
+  color: var(--palette-slate);
+}
+
+.cac-tooltip-state-icon--rose {
+  color: var(--palette-rose);
+}
+
+.cac-tooltip-content {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 180px;
+}
+
+.cac-tooltip-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.cac-tooltip-eyebrow {
+  font-size: 0.65rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-secondary);
+}
+
+.cac-tooltip-tier {
+  --cac-accent: var(--palette-slate);
+
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 6px;
+  border-radius: 9999px;
+  font-size: 0.625rem;
+  font-weight: 700;
+  line-height: 1.3;
+  background-color: color-mix(in srgb, var(--cac-accent) 16%, transparent);
+  color: color-mix(in srgb, var(--cac-accent), black 45%);
+  border: 1px solid color-mix(in srgb, var(--cac-accent) 28%, transparent);
+}
+
+:is(.dark, [data-theme='dark']) .cac-tooltip-tier {
+  background-color: color-mix(in srgb, var(--cac-accent) 22%, transparent);
+  color: color-mix(in srgb, var(--cac-accent), white 20%);
+  border-color: color-mix(in srgb, var(--cac-accent) 38%, transparent);
+}
+
+.cac-tooltip-date {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--text-main);
+  line-height: 1.3;
+}
+
+.cac-tooltip-footer {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+  font-size: 0.7rem;
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.cac-tooltip-time {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.cac-tooltip-mini-icon {
+  width: 11px;
+  height: 11px;
+  opacity: 0.85;
+  flex-shrink: 0;
+}
+
+.cac-tooltip-dot {
+  color: var(--text-muted);
+}
+
+.cac-tooltip-age {
+  --cac-accent: var(--palette-slate);
+
+  font-weight: 600;
+  color: color-mix(in srgb, var(--cac-accent), black 40%);
+}
+
+:is(.dark, [data-theme='dark']) .cac-tooltip-age {
+  color: color-mix(in srgb, var(--cac-accent), white 18%);
+}
+
+.cac-tooltip-author {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 3px;
+  padding-top: 4px;
+  border-top: 1px solid color-mix(in srgb, var(--border-color) 80%, transparent);
+  font-size: 0.6875rem;
+  color: var(--text-secondary);
+}
+
+.cac-tooltip-author-label {
+  color: var(--text-muted);
+}
+
+.cac-tooltip-author-name {
+  font-weight: 600;
+  color: var(--text-main);
+}
+
+.cac-tooltip-note {
+  font-size: 0.72rem;
+  font-weight: 500;
+  color: var(--text-main);
+}
+
+/* --- Animaciones --- */
+@keyframes cac-sparkle-pop {
+  0%,
+  100% {
+    transform: scale(1) rotate(0deg);
+    opacity: 0.9;
+  }
+  50% {
+    transform: scale(1.12) rotate(8deg);
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cac-chip--new.color-chip svg {
+    animation: none;
+  }
+
+  .cac-container,
+  .cac-chip.color-chip,
+  .cac-subtext,
+  .cac-time-part,
+  .cac-age-part {
+    transition: none;
+  }
+}
