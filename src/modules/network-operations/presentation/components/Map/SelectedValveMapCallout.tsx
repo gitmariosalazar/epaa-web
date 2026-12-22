@@ -41,7 +41,7 @@ export const SelectedValveMapCallout: React.FC<
       <div className="gis-selected-zone-header">
         <span className="gis-selected-zone-pill">
           <span className="gis-selected-zone-dot" />
-          VÁLVULA ENFOCADA
+          VÁLVULA ({props.code})
         </span>
         <div className="gis-selected-zone-header-right">
           <span

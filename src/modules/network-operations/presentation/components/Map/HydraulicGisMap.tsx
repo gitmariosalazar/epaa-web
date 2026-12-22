@@ -33,6 +33,7 @@ import { HydraulicGisCameraController } from './controllers/HydraulicGisCameraCo
 import { SelectedZoneMapCallout } from './SelectedZoneMapCallout';
 import { SelectedValveMapCallout } from './SelectedValveMapCallout';
 import './HydraulicGisMap.css';
+import { Button } from '@/shared/presentation/components/Button/Button';
 
 export interface HydraulicGisMapProps {
   readonly mapInstanceId?: string;
@@ -442,30 +443,30 @@ export const HydraulicGisMap: React.FC<HydraulicGisMapProps> = ({
 
   const selectedZoneFeature =
     showHydraulic &&
-    selectedHydraulicFeature &&
-    HydraulicGisVisualPolicy.isZoningFeature(selectedHydraulicFeature)
+      selectedHydraulicFeature &&
+      HydraulicGisVisualPolicy.isZoningFeature(selectedHydraulicFeature)
       ? selectedHydraulicFeature
       : null;
 
   const selectedValveFeature =
     showHydraulic &&
-    selectedHydraulicFeature &&
-    HydraulicGisVisualPolicy.isValveFeature(selectedHydraulicFeature)
+      selectedHydraulicFeature &&
+      HydraulicGisVisualPolicy.isValveFeature(selectedHydraulicFeature)
       ? selectedHydraulicFeature
       : null;
 
   const isSelectedValveClosed = selectedValveFeature
     ? simulationImpact.closedValveCodes.has(
-        selectedValveFeature.properties.code.toUpperCase()
-      )
+      selectedValveFeature.properties.code.toUpperCase()
+    )
     : false;
 
   const selectedZoneCentroid = useMemo<[number, number] | null>(
     () =>
       selectedZoneFeature
         ? HydraulicGisVisualPolicy.computeGeometryCentroidLngLat(
-            selectedZoneFeature.geometry
-          )
+          selectedZoneFeature.geometry
+        )
         : null,
     [selectedZoneFeature]
   );
@@ -474,8 +475,8 @@ export const HydraulicGisMap: React.FC<HydraulicGisMapProps> = ({
     () =>
       selectedZoneFeature
         ? simulationImpact.affectedZones.find(
-            (zone) => zone.zoneId === selectedZoneFeature.properties.zoneId
-          ) ?? null
+          (zone) => zone.zoneId === selectedZoneFeature.properties.zoneId
+        ) ?? null
         : null,
     [selectedZoneFeature, simulationImpact.affectedZones]
   );
@@ -632,24 +633,26 @@ export const HydraulicGisMap: React.FC<HydraulicGisMapProps> = ({
           aria-label="Filtro rápido de vista GIS"
         >
           {QUICK_MODES.map((item) => (
-            <button
+            <Button
               key={item.value}
               type="button"
+              size='xs'
               className={`gis-mode-pill ${mapDisplayMode === item.value ? 'active' : ''}`}
               onClick={() => onChangeMapDisplayMode(item.value)}
             >
               {item.label}
-            </button>
+            </Button>
           ))}
           <span className="gis-mode-divider" aria-hidden="true" />
-          <button
+          <Button
             type="button"
+            size='xs'
             className={`gis-mode-pill tank-poly-toggle ${showDmaCoverageLayer ? 'tank-poly-active' : ''}`}
             onClick={onToggleDmaCoverageLayer}
             title="Mostrar u ocultar polígonos de cobertura de tanques con colores diferenciados (Fucsia / Lima)"
           >
             🗺️ Polígonos Tanques ({dmaCoveragePolygons.length})
-          </button>
+          </Button>
         </div>
       )}
 

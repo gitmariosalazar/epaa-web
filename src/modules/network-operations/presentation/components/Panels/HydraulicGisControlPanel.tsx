@@ -475,6 +475,7 @@ export const HydraulicGisControlPanel: React.FC<
                           onChange={(e) =>
                             onSelectSector(e.target.value || null)
                           }
+                          size='small'
                           aria-label="Filtrar capas GIS por sector"
                         >
                           <option value="">
@@ -493,6 +494,7 @@ export const HydraulicGisControlPanel: React.FC<
                               ? String(selectedDiameterMm)
                               : ''
                           }
+                          size='small'
                           onChange={(e) => {
                             const raw = e.target.value;
                             onSelectDiameterMm(
@@ -662,215 +664,215 @@ export const HydraulicGisControlPanel: React.FC<
             }
           />
         ) : (
-        <>
-        <div className={gisStyles.section}>
-          <span className={gisStyles.sectionLabel}>Vista del mapa</span>
-          <div
-            className={gisStyles.modeSegmented}
-            role="group"
-            aria-label="Modo de visualización de capas del mapa"
-          >
-            {DISPLAY_MODE_OPTIONS.map((option) => (
-              <button
-                key={option.value}
-                type="button"
-                title={option.title}
-                className={`${gisStyles.modeBtn} ${mapDisplayMode === option.value ? gisStyles.modeBtnActive : ''}`}
-                onClick={() => onChangeMapDisplayMode(option.value)}
-              >
-                {option.label}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        {!showGisControls && (
           <>
-            <div className={panelStyles.sectionDivider} />
             <div className={gisStyles.section}>
-              <span className={gisStyles.sectionLabel}>Capas de Tanques</span>
-              <div className={gisStyles.togglesGrid}>
-                <button
-                  type="button"
-                  className={`${gisStyles.toggleChip} ${showTanksLayer ? gisStyles.toggleChipActive : ''}`}
-                  onClick={onToggleTanksLayer}
-                  title="Mostrar u ocultar Plantas, Tanques y Bombas"
-                >
-                  <span>Tanques / Plantas</span>
-                  <span className={gisStyles.chipCount}>{tanksCount}</span>
-                </button>
-                <button
-                  type="button"
-                  className={`${gisStyles.toggleChip} ${showDmaCoverageLayer ? gisStyles.toggleChipActive : ''}`}
-                  onClick={onToggleDmaCoverageLayer}
-                  title="Mostrar polígonos de cobertura de tanques con colores diferenciados"
-                >
-                  <span>Polígonos Tanques</span>
-                  <span className={gisStyles.chipCount}>{dmaCoverageCount}</span>
-                </button>
-              </div>
-            </div>
-          </>
-        )}
-
-        {showGisControls && (
-          <>
-            <div className={panelStyles.sectionDivider} />
-
-            <div className={gisStyles.section}>
-              <span className={gisStyles.sectionLabel}>Capas visibles</span>
-              <div className={gisStyles.togglesGrid}>
-                <button
-                  type="button"
-                  className={`${gisStyles.toggleChip} ${visibility.zoning ? gisStyles.toggleChipActive : ''}`}
-                  onClick={() => onToggleLayer('zoning')}
-                >
-                  <span>Zonificación</span>
-                  <span className={gisStyles.chipCount}>{counts.zoning}</span>
-                </button>
-                <button
-                  type="button"
-                  className={`${gisStyles.toggleChip} ${visibility.regulatingValves ? gisStyles.toggleChipActive : ''}`}
-                  onClick={() => onToggleLayer('regulatingValves')}
-                >
-                  <span>Reguladoras</span>
-                  <span className={gisStyles.chipCount}>
-                    {counts.regulatingValves}
-                  </span>
-                </button>
-                <button
-                  type="button"
-                  className={`${gisStyles.toggleChip} ${visibility.controlValves ? gisStyles.toggleChipActive : ''}`}
-                  onClick={() => onToggleLayer('controlValves')}
-                >
-                  <span>Control</span>
-                  <span className={gisStyles.chipCount}>
-                    {counts.controlValves}
-                  </span>
-                </button>
-                <button
-                  type="button"
-                  className={`${gisStyles.toggleChip} ${showTanksLayer ? gisStyles.toggleChipActive : ''}`}
-                  onClick={onToggleTanksLayer}
-                  disabled={mapDisplayMode === 'zoning_only'}
-                  title="Mostrar u ocultar Plantas, Tanques y Bombas"
-                >
-                  <span>Tanques / Plantas</span>
-                  <span className={gisStyles.chipCount}>{tanksCount}</span>
-                </button>
-                <button
-                  type="button"
-                  className={`${gisStyles.toggleChip} ${showDmaCoverageLayer ? gisStyles.toggleChipActive : ''}`}
-                  onClick={onToggleDmaCoverageLayer}
-                  title="Mostrar polígonos de cobertura de tanques con colores diferenciados (Fucsia / Lima)"
-                >
-                  <span>Polígonos Tanques</span>
-                  <span className={gisStyles.chipCount}>{dmaCoverageCount}</span>
-                </button>
-                <button
-                  type="button"
-                  className={`${gisStyles.toggleChip} ${gisStyles.toggleChipDanger} ${showAffectedZonesLayer ? gisStyles.toggleChipDangerActive : ''}`}
-                  onClick={onToggleAffectedZonesLayer}
-                  title="Activar o desactivar los polígonos rojos de zonas cortadas"
-                >
-                  <span>Zonas Cortadas</span>
-                  <span className={gisStyles.chipCount}>
-                    {affectedZonesCount}
-                  </span>
-                </button>
-              </div>
-            </div>
-
-            <div className={panelStyles.sectionDivider} />
-
-            <div className={gisStyles.section}>
-              <span className={gisStyles.sectionLabel}>Filtros</span>
+              <span className={gisStyles.sectionLabel}>Vista del mapa</span>
               <div
-                className={`${gisStyles.filterRow} ${isModalMode ? gisStyles.filterRowModal : ''}`}
+                className={gisStyles.modeSegmented}
+                role="group"
+                aria-label="Modo de visualización de capas del mapa"
               >
-                <Select
-                  value={selectedSector ?? ''}
-                  onChange={(e) => onSelectSector(e.target.value || null)}
-                  aria-label="Filtrar capas GIS por sector"
-                >
-                  <option value="">
-                    Todos los sectores ({availableSectors.length})
-                  </option>
-                  {availableSectors.map((sector) => (
-                    <option key={sector} value={sector}>
-                      {sector}
-                    </option>
-                  ))}
-                </Select>
-
-                <Select
-                  value={
-                    selectedDiameterMm !== null ? String(selectedDiameterMm) : ''
-                  }
-                  onChange={(e) => {
-                    const raw = e.target.value;
-                    onSelectDiameterMm(raw ? Number.parseInt(raw, 10) : null);
-                  }}
-                  aria-label="Filtrar válvulas reguladoras por diámetro"
-                >
-                  <option value="">Todos los diámetros</option>
-                  {availableDiametersMm.map((diameter) => (
-                    <option key={diameter} value={String(diameter)}>
-                      Reguladora Ø {diameter} mm
-                    </option>
-                  ))}
-                </Select>
+                {DISPLAY_MODE_OPTIONS.map((option) => (
+                  <button
+                    key={option.value}
+                    type="button"
+                    title={option.title}
+                    className={`${gisStyles.modeBtn} ${mapDisplayMode === option.value ? gisStyles.modeBtnActive : ''}`}
+                    onClick={() => onChangeMapDisplayMode(option.value)}
+                  >
+                    {option.label}
+                  </button>
+                ))}
               </div>
             </div>
 
-            <div className={panelStyles.sectionDivider} />
-
-            <div className={gisStyles.section}>
-              <span className={gisStyles.sectionLabel}>
-                Buscar válvula por código
-              </span>
-              <form
-                className={gisStyles.searchForm}
-                onSubmit={handleSearchSubmit}
-              >
-                <Input
-                  type="text"
-                  size='small'
-                  placeholder="Ej. VREG-40MM-01 o VCTRL-020"
-                  value={valveSearchText}
-                  onChange={(e) => setValveSearchText(e.target.value)}
-                />
-                <Tooltip
-                  content="Buscar válvula"
-                  followCursor={false}
-                >
-                  <Button
-                    type="submit"
-                    size="xs"
-                    variant="outline"
-                    circle
-                    leftIcon={<Search size={13} />}
-                    disabled={loading || !valveSearchText.trim()}
-                    title="Buscar válvula"
-                  />
-                </Tooltip>
-              </form>
-            </div>
-
-            {sectorSummaries.length > 0 && (
+            {!showGisControls && (
               <>
                 <div className={panelStyles.sectionDivider} />
-                <SectorSummaryList
-                  sectorSummaries={sectorSummaries}
-                  selectedSector={selectedSector}
-                  onSelectSector={onSelectSector}
-                  variant="compact"
-                />
+                <div className={gisStyles.section}>
+                  <span className={gisStyles.sectionLabel}>Capas de Tanques</span>
+                  <div className={gisStyles.togglesGrid}>
+                    <button
+                      type="button"
+                      className={`${gisStyles.toggleChip} ${showTanksLayer ? gisStyles.toggleChipActive : ''}`}
+                      onClick={onToggleTanksLayer}
+                      title="Mostrar u ocultar Plantas, Tanques y Bombas"
+                    >
+                      <span>Tanques / Plantas</span>
+                      <span className={gisStyles.chipCount}>{tanksCount}</span>
+                    </button>
+                    <button
+                      type="button"
+                      className={`${gisStyles.toggleChip} ${showDmaCoverageLayer ? gisStyles.toggleChipActive : ''}`}
+                      onClick={onToggleDmaCoverageLayer}
+                      title="Mostrar polígonos de cobertura de tanques con colores diferenciados"
+                    >
+                      <span>Polígonos Tanques</span>
+                      <span className={gisStyles.chipCount}>{dmaCoverageCount}</span>
+                    </button>
+                  </div>
+                </div>
+              </>
+            )}
+
+            {showGisControls && (
+              <>
+                <div className={panelStyles.sectionDivider} />
+
+                <div className={gisStyles.section}>
+                  <span className={gisStyles.sectionLabel}>Capas visibles</span>
+                  <div className={gisStyles.togglesGrid}>
+                    <button
+                      type="button"
+                      className={`${gisStyles.toggleChip} ${visibility.zoning ? gisStyles.toggleChipActive : ''}`}
+                      onClick={() => onToggleLayer('zoning')}
+                    >
+                      <span>Zonificación</span>
+                      <span className={gisStyles.chipCount}>{counts.zoning}</span>
+                    </button>
+                    <button
+                      type="button"
+                      className={`${gisStyles.toggleChip} ${visibility.regulatingValves ? gisStyles.toggleChipActive : ''}`}
+                      onClick={() => onToggleLayer('regulatingValves')}
+                    >
+                      <span>Reguladoras</span>
+                      <span className={gisStyles.chipCount}>
+                        {counts.regulatingValves}
+                      </span>
+                    </button>
+                    <button
+                      type="button"
+                      className={`${gisStyles.toggleChip} ${visibility.controlValves ? gisStyles.toggleChipActive : ''}`}
+                      onClick={() => onToggleLayer('controlValves')}
+                    >
+                      <span>Control</span>
+                      <span className={gisStyles.chipCount}>
+                        {counts.controlValves}
+                      </span>
+                    </button>
+                    <button
+                      type="button"
+                      className={`${gisStyles.toggleChip} ${showTanksLayer ? gisStyles.toggleChipActive : ''}`}
+                      onClick={onToggleTanksLayer}
+                      disabled={mapDisplayMode === 'zoning_only'}
+                      title="Mostrar u ocultar Plantas, Tanques y Bombas"
+                    >
+                      <span>Tanques / Plantas</span>
+                      <span className={gisStyles.chipCount}>{tanksCount}</span>
+                    </button>
+                    <button
+                      type="button"
+                      className={`${gisStyles.toggleChip} ${showDmaCoverageLayer ? gisStyles.toggleChipActive : ''}`}
+                      onClick={onToggleDmaCoverageLayer}
+                      title="Mostrar polígonos de cobertura de tanques con colores diferenciados (Fucsia / Lima)"
+                    >
+                      <span>Polígonos Tanques</span>
+                      <span className={gisStyles.chipCount}>{dmaCoverageCount}</span>
+                    </button>
+                    <button
+                      type="button"
+                      className={`${gisStyles.toggleChip} ${gisStyles.toggleChipDanger} ${showAffectedZonesLayer ? gisStyles.toggleChipDangerActive : ''}`}
+                      onClick={onToggleAffectedZonesLayer}
+                      title="Activar o desactivar los polígonos rojos de zonas cortadas"
+                    >
+                      <span>Zonas Cortadas</span>
+                      <span className={gisStyles.chipCount}>
+                        {affectedZonesCount}
+                      </span>
+                    </button>
+                  </div>
+                </div>
+
+                <div className={panelStyles.sectionDivider} />
+
+                <div className={gisStyles.section}>
+                  <span className={gisStyles.sectionLabel}>Filtros</span>
+                  <div
+                    className={`${gisStyles.filterRow} ${isModalMode ? gisStyles.filterRowModal : ''}`}
+                  >
+                    <Select
+                      value={selectedSector ?? ''}
+                      onChange={(e) => onSelectSector(e.target.value || null)}
+                      aria-label="Filtrar capas GIS por sector"
+                    >
+                      <option value="">
+                        Todos los sectores ({availableSectors.length})
+                      </option>
+                      {availableSectors.map((sector) => (
+                        <option key={sector} value={sector}>
+                          {sector}
+                        </option>
+                      ))}
+                    </Select>
+
+                    <Select
+                      value={
+                        selectedDiameterMm !== null ? String(selectedDiameterMm) : ''
+                      }
+                      onChange={(e) => {
+                        const raw = e.target.value;
+                        onSelectDiameterMm(raw ? Number.parseInt(raw, 10) : null);
+                      }}
+                      aria-label="Filtrar válvulas reguladoras por diámetro"
+                    >
+                      <option value="">Todos los diámetros</option>
+                      {availableDiametersMm.map((diameter) => (
+                        <option key={diameter} value={String(diameter)}>
+                          Reguladora Ø {diameter} mm
+                        </option>
+                      ))}
+                    </Select>
+                  </div>
+                </div>
+
+                <div className={panelStyles.sectionDivider} />
+
+                <div className={gisStyles.section}>
+                  <span className={gisStyles.sectionLabel}>
+                    Buscar válvula por código
+                  </span>
+                  <form
+                    className={gisStyles.searchForm}
+                    onSubmit={handleSearchSubmit}
+                  >
+                    <Input
+                      type="text"
+                      size='small'
+                      placeholder="Ej. VREG-40MM-01 o VCTRL-020"
+                      value={valveSearchText}
+                      onChange={(e) => setValveSearchText(e.target.value)}
+                    />
+                    <Tooltip
+                      content="Buscar válvula"
+                      followCursor={false}
+                    >
+                      <Button
+                        type="submit"
+                        size="xs"
+                        variant="outline"
+                        circle
+                        leftIcon={<Search size={13} />}
+                        disabled={loading || !valveSearchText.trim()}
+                        title="Buscar válvula"
+                      />
+                    </Tooltip>
+                  </form>
+                </div>
+
+                {sectorSummaries.length > 0 && (
+                  <>
+                    <div className={panelStyles.sectionDivider} />
+                    <SectorSummaryList
+                      sectorSummaries={sectorSummaries}
+                      selectedSector={selectedSector}
+                      onSelectSector={onSelectSector}
+                      variant="compact"
+                    />
+                  </>
+                )}
               </>
             )}
           </>
-        )}
-        </>
         )}
       </HydraulicGisPanelShell>
     );

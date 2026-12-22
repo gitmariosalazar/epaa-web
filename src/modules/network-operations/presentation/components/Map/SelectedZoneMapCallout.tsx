@@ -47,7 +47,7 @@ export const SelectedZoneMapCallout: React.FC<SelectedZoneMapCalloutProps> = ({
       <div className="gis-selected-zone-header">
         <span className="gis-selected-zone-pill">
           <span className="gis-selected-zone-dot" />
-          ENFOCADA
+          {props.code}
         </span>
         <div className="gis-selected-zone-header-right">
           <span

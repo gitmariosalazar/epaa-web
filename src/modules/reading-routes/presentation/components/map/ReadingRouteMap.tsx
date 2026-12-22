@@ -351,17 +351,17 @@ export const ReadingRouteMap: React.FC<ReadingRouteMapProps> = ({
   isConnectionsLoading = false,
   isOptimizing = false,
   selectedSector = undefined,
-  onSectorChange = () => {},
+  onSectorChange = () => { },
   periodoFilter = '',
-  onPeriodoChange = () => {},
+  onPeriodoChange = () => { },
   estadoFilter = 'TODOS',
-  onEstadoChange = () => {},
+  onEstadoChange = () => { },
   onResetFilters,
   hasActiveFilters,
-  onSelectRouteId = () => {},
-  onCloseSidePanel = () => {},
-  onOptimizeSequence = async () => {},
-  onRefresh = () => {},
+  onSelectRouteId = () => { },
+  onCloseSidePanel = () => { },
+  onOptimizeSequence = async () => { },
+  onRefresh = () => { },
   isLoading = false,
   isSidePanelOpen = false,
   onAssignRoute,
@@ -826,7 +826,7 @@ export const ReadingRouteMap: React.FC<ReadingRouteMapProps> = ({
               >
                 <div
                   className="focused-connection-pin"
-                  title="Acometida enfocada"
+                  title="Acometida seleccionada"
                 >
                   <div className="focused-connection-pulse" />
                   <div className="focused-connection-dot" />

@@ -135,8 +135,8 @@
   padding: 6px 12px;
   border-radius: 7px;
   border: none;
-  background: transparent;
-  color: #cbd5e1;
+  background: var(--background);
+  color: var(--primary-text);
   font-family: 'Inter', sans-serif;
   font-size: 0.76rem;
   font-weight: 700;
@@ -157,8 +157,8 @@
 }
 
 .gis-mode-pill.active {
-  background: #0ea5e9;
-  color: #ffffff;
+  background: var(--info);
+  color: var(--primary-text);
   box-shadow: 0 2px 8px rgba(14, 165, 233, 0.4);
 }
 
@@ -184,17 +184,17 @@
 }
 
 .gis-mode-pill.tank-poly-toggle {
-  color: #e879f9;
+  color: var(--primary-text);
 }
 
 .gis-mode-pill-bar.light .gis-mode-pill.tank-poly-toggle {
-  color: #a21caf;
+  color: var(--primary-text);
 }
 
 .gis-mode-pill.tank-poly-toggle.tank-poly-active {
-  background: #c026d3;
+  background: var(--success);
   color: #ffffff;
-  box-shadow: 0 2px 10px rgba(192, 38, 211, 0.45);
+  box-shadow: 0 2px 10px rgba(34, 197, 94, 0.45);
 }
 
 @keyframes gis-sim-frame-pulse {
@@ -330,7 +330,9 @@
   color: #cbd5e1;
   cursor: pointer;
   padding: 0;
-  transition: background 0.15s ease, color 0.15s ease;
+  transition:
+    background 0.15s ease,
+    color 0.15s ease;
 }
 
 .gis-selected-zone-close-btn:hover {
@@ -401,7 +403,9 @@
   font-size: 0.72rem;
   font-weight: 700;
   cursor: pointer;
-  transition: transform 0.12s ease, background 0.15s ease;
+  transition:
+    transform 0.12s ease,
+    background 0.15s ease;
 }
 
 .gis-selected-zone-toggle-btn:active {

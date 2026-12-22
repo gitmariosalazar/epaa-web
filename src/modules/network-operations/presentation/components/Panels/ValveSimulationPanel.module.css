@@ -168,7 +168,10 @@
   background: rgba(220, 38, 38, 0.1);
   color: var(--text-primary);
   box-sizing: border-box;
-  transition: background 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+  transition:
+    background 0.15s ease,
+    border-color 0.15s ease,
+    box-shadow 0.15s ease;
 }
 
 .affectedZoneCardModal:hover {
@@ -226,7 +229,9 @@
   font-weight: 700;
   cursor: pointer;
   flex-shrink: 0;
-  transition: background 0.15s ease, color 0.15s ease;
+  transition:
+    background 0.15s ease,
+    color 0.15s ease;
 }
 
 .zoneRestoreBtn:hover {
@@ -305,7 +310,11 @@
 
 .valveRowClosed.valveRowFocused {
   border-color: #facc15;
-  background: color-mix(in srgb, rgba(220, 38, 38, 0.18), rgba(250, 204, 21, 0.16));
+  background: color-mix(
+    in srgb,
+    rgba(220, 38, 38, 0.18),
+    rgba(250, 204, 21, 0.16)
+  );
   box-shadow: 0 0 0 2px rgba(250, 204, 21, 0.32);
 }
 
@@ -333,7 +342,11 @@
 }
 
 .focusedSummaryCardClosed {
-  background: color-mix(in srgb, rgba(220, 38, 38, 0.14), rgba(250, 204, 21, 0.12));
+  background: color-mix(
+    in srgb,
+    rgba(220, 38, 38, 0.14),
+    rgba(250, 204, 21, 0.12)
+  );
 }
 
 .focusedSummaryTop {
@@ -413,7 +426,10 @@
   cursor: pointer;
   flex-shrink: 0;
   border: 1px solid transparent;
-  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+  transition:
+    background 0.15s ease,
+    color 0.15s ease,
+    border-color 0.15s ease;
 }
 
 .actionToggleBtnClose {
@@ -584,7 +600,9 @@
   color: #16a34a;
   cursor: pointer;
   flex-shrink: 0;
-  transition: background 0.15s ease, color 0.15s ease;
+  transition:
+    background 0.15s ease,
+    color 0.15s ease;
 }
 
 .zoneRestoreBtnCompact:hover {

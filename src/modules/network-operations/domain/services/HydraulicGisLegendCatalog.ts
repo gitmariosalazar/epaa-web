@@ -62,7 +62,7 @@ const HYDRAULIC_GIS_LEGEND_GROUPS: readonly MapLegendGroup[] = [
       },
       {
         id: 'gis-affected-zone',
-        label: 'Zona Afectada (Corte Simulado)',
+        label: 'Zona Afectada (Corte)',
         category: 'SYSTEMS',
         symbolType: 'line',
         colorHex: '#dc2626'
@@ -104,7 +104,7 @@ const HYDRAULIC_GIS_LEGEND_GROUPS: readonly MapLegendGroup[] = [
       },
       {
         id: 'gis-closed-valve',
-        label: 'Válvula Cerrada (Simulación)',
+        label: 'Válvula Cerrada',
         category: 'SYSTEMS',
         symbolType: 'dot',
         colorHex: '#b91c1c'

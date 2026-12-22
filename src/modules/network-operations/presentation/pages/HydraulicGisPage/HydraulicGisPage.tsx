@@ -349,7 +349,7 @@ export const HydraulicGisPage: React.FC = () => {
     <div className={styles.container}>
       <header className={styles.header}>
         <div className={styles.headerTitleGroup}>
-          <h1>Zonificación, Válvulas y Tanques — Mapa GIS y Simulación</h1>
+          <h1>Zonificación, Válvulas y Tanques — Mapa GIS</h1>
         </div>
         <div className={styles.headerActions}>
           <Button
@@ -397,157 +397,157 @@ export const HydraulicGisPage: React.FC = () => {
           </div>
 
           <aside className={styles.sidebar}>
-          <ValveSimulationPanel
-            features={hydraulicMapData?.features ?? []}
-            simulationImpact={simulationImpact}
-            affectedConnectionsSummary={affectedConnectionsData?.summary ?? null}
-            loadingAffectedConnections={loadingAffectedConnections}
-            showAffectedConnectionsOnMap={showAffectedConnectionsOnMap}
-            onToggleShowAffectedConnectionsOnMap={
-              toggleShowAffectedConnectionsOnMap
-            }
-            onOpenAffectedConnectionsModal={() => {
-              if (isModalOpen('simulation')) {
-                closeModal();
+            <ValveSimulationPanel
+              features={hydraulicMapData?.features ?? []}
+              simulationImpact={simulationImpact}
+              affectedConnectionsSummary={affectedConnectionsData?.summary ?? null}
+              loadingAffectedConnections={loadingAffectedConnections}
+              showAffectedConnectionsOnMap={showAffectedConnectionsOnMap}
+              onToggleShowAffectedConnectionsOnMap={
+                toggleShowAffectedConnectionsOnMap
               }
-              setIsAffectedModalOpen(true);
-            }}
-            isExpanded={isSimulationExpanded}
-            isModalOpen={isModalOpen('simulation')}
-            onOpenModal={() => openModal('simulation')}
-            onCloseModal={closeModal}
-            onTogglePanel={() => setIsSimulationExpanded((prev) => !prev)}
-            selectedZoneId={
-              selectedFeature &&
-              HydraulicGisVisualPolicy.isZoningFeature(selectedFeature)
-                ? selectedFeature.properties.zoneId
-                : null
-            }
-            selectedValveCode={
-              selectedFeature &&
-              HydraulicGisVisualPolicy.isValveFeature(selectedFeature)
-                ? selectedFeature.properties.code
-                : null
-            }
-            onToggleValveClosure={handleToggleValveClosure}
-            onOpenZoneValves={openZoneValves}
-            onOpenAllValves={handleOpenAllValves}
-            onFocusFeature={(feature) => {
-              setSelectedTankFeature(null);
-              setSelectedAffectedConnection(null);
-              setIsDetailExpanded(true);
-              if (isModalOpen('simulation')) {
-                closeModal();
+              onOpenAffectedConnectionsModal={() => {
+                if (isModalOpen('simulation')) {
+                  closeModal();
+                }
+                setIsAffectedModalOpen(true);
+              }}
+              isExpanded={isSimulationExpanded}
+              isModalOpen={isModalOpen('simulation')}
+              onOpenModal={() => openModal('simulation')}
+              onCloseModal={closeModal}
+              onTogglePanel={() => setIsSimulationExpanded((prev) => !prev)}
+              selectedZoneId={
+                selectedFeature &&
+                  HydraulicGisVisualPolicy.isZoningFeature(selectedFeature)
+                  ? selectedFeature.properties.zoneId
+                  : null
               }
-              void selectFeature(feature);
-            }}
-          />
+              selectedValveCode={
+                selectedFeature &&
+                  HydraulicGisVisualPolicy.isValveFeature(selectedFeature)
+                  ? selectedFeature.properties.code
+                  : null
+              }
+              onToggleValveClosure={handleToggleValveClosure}
+              onOpenZoneValves={openZoneValves}
+              onOpenAllValves={handleOpenAllValves}
+              onFocusFeature={(feature) => {
+                setSelectedTankFeature(null);
+                setSelectedAffectedConnection(null);
+                setIsDetailExpanded(true);
+                if (isModalOpen('simulation')) {
+                  closeModal();
+                }
+                void selectFeature(feature);
+              }}
+            />
 
-          <HydraulicGisControlPanel
-            mapDisplayMode={mapDisplayMode}
-            onChangeMapDisplayMode={handleChangeMapDisplayMode}
-            visibility={visibility}
-            showTanksLayer={showTanksLayer}
-            showDmaCoverageLayer={showDmaCoverageLayer}
-            showAffectedZonesLayer={showAffectedZonesLayer}
-            onlyAffectedZones={onlyAffectedZones}
-            showAffectedConnectionsOnMap={showAffectedConnectionsOnMap}
-            tanksCount={facilityNodes.length}
-            dmaCoverageCount={dmaCoveragePolygons.length}
-            affectedZonesCount={simulationImpact.affectedZones.length}
-            closedValvesCount={simulationImpact.closedValves.length}
-            affectedAreaHectares={simulationImpact.totalAffectedAreaHectares}
-            affectedConnectionsCount={
-              affectedConnectionsData?.summary.totalAffectedConnections ?? 0
-            }
-            onToggleTanksLayer={() => setShowTanksLayer((prev) => !prev)}
-            onToggleDmaCoverageLayer={() =>
-              setShowDmaCoverageLayer((prev) => !prev)
-            }
-            onToggleAffectedZonesLayer={() =>
-              setShowAffectedZonesLayer((prev) => !prev)
-            }
-            onToggleOnlyAffectedZones={handleToggleOnlyAffectedZones}
-            onToggleAffectedConnectionsLayer={
-              toggleShowAffectedConnectionsOnMap
-            }
-            onOpenAllValves={handleOpenAllValves}
-            onOpenAffectedConnectionsModal={() => {
-              if (isModalOpen('controls')) {
-                closeModal();
+            <HydraulicGisControlPanel
+              mapDisplayMode={mapDisplayMode}
+              onChangeMapDisplayMode={handleChangeMapDisplayMode}
+              visibility={visibility}
+              showTanksLayer={showTanksLayer}
+              showDmaCoverageLayer={showDmaCoverageLayer}
+              showAffectedZonesLayer={showAffectedZonesLayer}
+              onlyAffectedZones={onlyAffectedZones}
+              showAffectedConnectionsOnMap={showAffectedConnectionsOnMap}
+              tanksCount={facilityNodes.length}
+              dmaCoverageCount={dmaCoveragePolygons.length}
+              affectedZonesCount={simulationImpact.affectedZones.length}
+              closedValvesCount={simulationImpact.closedValves.length}
+              affectedAreaHectares={simulationImpact.totalAffectedAreaHectares}
+              affectedConnectionsCount={
+                affectedConnectionsData?.summary.totalAffectedConnections ?? 0
               }
-              setIsAffectedModalOpen(true);
-            }}
-            counts={
-              hydraulicMapData?.metadata.countsByLayer ?? {
-                zoning: 0,
-                regulatingValves: 0,
-                controlValves: 0
+              onToggleTanksLayer={() => setShowTanksLayer((prev) => !prev)}
+              onToggleDmaCoverageLayer={() =>
+                setShowDmaCoverageLayer((prev) => !prev)
               }
-            }
-            sectorSummaries={sectorSummaries}
-            availableSectors={availableSectors}
-            availableDiametersMm={availableDiametersMm}
-            selectedSector={selectedSector}
-            selectedDiameterMm={selectedDiameterMm}
-            loading={loadingHydraulic}
-            isExpanded={isControlExpanded}
-            isModalOpen={isModalOpen('controls')}
-            onOpenModal={() => openModal('controls')}
-            onCloseModal={closeModal}
-            onTogglePanel={() => setIsControlExpanded((prev) => !prev)}
-            onToggleLayer={toggleLayer}
-            onSelectSector={setSelectedSector}
-            onSelectDiameterMm={setSelectedDiameterMm}
-            onResetFilters={handleResetAll}
-            onSearchValveCode={handleSearchValveCode}
-            selectedElementLabel={selectedElementLabel}
-            modalMapPreview={
-              isModalOpen('controls') ? (
-                <HydraulicGisMap
-                  key={`preview-${theme}`}
-                  mapInstanceId="hydraulic-gis-controls-preview"
-                  isPreviewMode
-                  {...sharedMapProps}
-                />
-              ) : undefined
-            }
-          />
+              onToggleAffectedZonesLayer={() =>
+                setShowAffectedZonesLayer((prev) => !prev)
+              }
+              onToggleOnlyAffectedZones={handleToggleOnlyAffectedZones}
+              onToggleAffectedConnectionsLayer={
+                toggleShowAffectedConnectionsOnMap
+              }
+              onOpenAllValves={handleOpenAllValves}
+              onOpenAffectedConnectionsModal={() => {
+                if (isModalOpen('controls')) {
+                  closeModal();
+                }
+                setIsAffectedModalOpen(true);
+              }}
+              counts={
+                hydraulicMapData?.metadata.countsByLayer ?? {
+                  zoning: 0,
+                  regulatingValves: 0,
+                  controlValves: 0
+                }
+              }
+              sectorSummaries={sectorSummaries}
+              availableSectors={availableSectors}
+              availableDiametersMm={availableDiametersMm}
+              selectedSector={selectedSector}
+              selectedDiameterMm={selectedDiameterMm}
+              loading={loadingHydraulic}
+              isExpanded={isControlExpanded}
+              isModalOpen={isModalOpen('controls')}
+              onOpenModal={() => openModal('controls')}
+              onCloseModal={closeModal}
+              onTogglePanel={() => setIsControlExpanded((prev) => !prev)}
+              onToggleLayer={toggleLayer}
+              onSelectSector={setSelectedSector}
+              onSelectDiameterMm={setSelectedDiameterMm}
+              onResetFilters={handleResetAll}
+              onSearchValveCode={handleSearchValveCode}
+              selectedElementLabel={selectedElementLabel}
+              modalMapPreview={
+                isModalOpen('controls') ? (
+                  <HydraulicGisMap
+                    key={`preview-${theme}`}
+                    mapInstanceId="hydraulic-gis-controls-preview"
+                    isPreviewMode
+                    {...sharedMapProps}
+                  />
+                ) : undefined
+              }
+            />
 
-          <HydraulicGisDetailPanel
-            selectedFeature={selectedFeature}
-            selectedTankFeature={selectedTankFeature}
-            selectedAffectedConnection={selectedAffectedConnection}
-            connectionDetails={connectionDetails}
-            loadingConnection={loadingConnection}
-            errorConnection={errorConnection}
-            zoneDetail={zoneDetail}
-            valveDetail={valveDetail}
-            nearbyValves={nearbyValves}
-            simulationImpact={simulationImpact}
-            loadingDetail={loadingDetail}
-            loadingNearby={loadingNearby}
-            errorDetail={errorDetail}
-            isExpanded={isDetailExpanded}
-            isModalOpen={isModalOpen('detail')}
-            onOpenModal={() => openModal('detail')}
-            onCloseModal={closeModal}
-            onToggle={() => setIsDetailExpanded((prev) => !prev)}
-            onClearSelection={handleClearAnySelection}
-            onToggleValveClosure={handleToggleValveClosure}
-            onOpenValve={openValve}
-            onCloseZoneValves={handleCloseZoneValves}
-            onOpenZoneValves={openZoneValves}
-            onFindNearby={handleFindNearbyValves}
-            onSelectNearbyValve={handleSelectNearbyValve}
-          />
-        </aside>
+            <HydraulicGisDetailPanel
+              selectedFeature={selectedFeature}
+              selectedTankFeature={selectedTankFeature}
+              selectedAffectedConnection={selectedAffectedConnection}
+              connectionDetails={connectionDetails}
+              loadingConnection={loadingConnection}
+              errorConnection={errorConnection}
+              zoneDetail={zoneDetail}
+              valveDetail={valveDetail}
+              nearbyValves={nearbyValves}
+              simulationImpact={simulationImpact}
+              loadingDetail={loadingDetail}
+              loadingNearby={loadingNearby}
+              errorDetail={errorDetail}
+              isExpanded={isDetailExpanded}
+              isModalOpen={isModalOpen('detail')}
+              onOpenModal={() => openModal('detail')}
+              onCloseModal={closeModal}
+              onToggle={() => setIsDetailExpanded((prev) => !prev)}
+              onClearSelection={handleClearAnySelection}
+              onToggleValveClosure={handleToggleValveClosure}
+              onOpenValve={openValve}
+              onCloseZoneValves={handleCloseZoneValves}
+              onOpenZoneValves={openZoneValves}
+              onFindNearby={handleFindNearbyValves}
+              onSelectNearbyValve={handleSelectNearbyValve}
+            />
+          </aside>
 
-        <ScadaLegendPanel
-          groups={legendGroups}
-          isExpanded={isLegendExpanded}
-          onToggle={() => setIsLegendExpanded((prev) => !prev)}
-        />
+          <ScadaLegendPanel
+            groups={legendGroups}
+            isExpanded={isLegendExpanded}
+            onToggle={() => setIsLegendExpanded((prev) => !prev)}
+          />
         </div>
       </APIProvider>
 

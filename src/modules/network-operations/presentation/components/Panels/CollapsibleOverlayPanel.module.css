@@ -17,6 +17,7 @@
     border-radius var(--panel-duration) var(--panel-ease),
     box-shadow var(--panel-duration) var(--panel-ease),
     border-color 240ms ease;
+  min-width: 350px;
 }
 
 .panelMinimized {

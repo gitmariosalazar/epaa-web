@@ -6,6 +6,7 @@ import {
   type ValveCatalogTab
 } from '../../../domain/services/ValveSimulationCatalogPolicy';
 import styles from './ValveSimulationPanel.module.css';
+import { FaDotCircle } from 'react-icons/fa';
 
 export interface ValveSimulationCatalogProps {
   readonly allValves: readonly ValveGeoJsonFeature[];
@@ -42,18 +43,18 @@ export const ValveSimulationCatalog: React.FC<ValveSimulationCatalogProps> = ({
 }) => {
   const focusedValve = selectedValveCode
     ? allValves.find((feature) =>
-        ValveSimulationCatalogPolicy.isValveFocused(
-          feature.properties.code,
-          selectedValveCode
-        )
-      ) ?? null
+      ValveSimulationCatalogPolicy.isValveFocused(
+        feature.properties.code,
+        selectedValveCode
+      )
+    ) ?? null
     : null;
 
   const isFocusedValveClosed = focusedValve
     ? ValveSimulationCatalogPolicy.isValveClosed(
-        focusedValve.properties.code,
-        closedValveCodes
-      )
+      focusedValve.properties.code,
+      closedValveCodes
+    )
     : false;
 
   return (
@@ -65,7 +66,7 @@ export const ValveSimulationCatalog: React.FC<ValveSimulationCatalogProps> = ({
           <div className={styles.focusedSummaryTop}>
             <span className={styles.focusedSummaryLabel}>
               <span className={styles.focusedPulseDot} />
-              VÁLVULA ENFOCADA
+              VÁLVULA {focusedValve.properties.code}
             </span>
             <span
               className={`${styles.statusPill} ${isFocusedValveClosed ? styles.statusPillClosed : styles.statusPillOpen}`}
@@ -196,7 +197,9 @@ export const ValveSimulationCatalog: React.FC<ValveSimulationCatalogProps> = ({
                       {props.diameter ? ` · ${props.diameter}` : ''}
                     </span>
                     {isFocused && (
-                      <span className={styles.focusedZoneBadge}>Enfocada</span>
+                      <span className={styles.focusedZoneBadge}>
+                        <FaDotCircle size={12} />
+                      </span>
                     )}
                   </span>
                   <span className={styles.valveMeta}>
