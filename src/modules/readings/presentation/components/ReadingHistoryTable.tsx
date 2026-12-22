@@ -163,8 +163,8 @@ export const ReadingHistoryTable: React.FC<PropTypes> = ({
   return (
     <div className="cr-table-container">
       <div className="cr-history-header">
-        <h3>
-          {t('readings.historyTable.title')}
+        <h3 className="cr-history-header-title">
+          {t('readings.historyTable.title', 'Historial de Lecturas')}
         </h3>
         <div className="cr-history-header-info">
           <ClientLabelInfo

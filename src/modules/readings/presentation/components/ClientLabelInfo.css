@@ -1,0 +1,44 @@
+.cr-client-badge--compact {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 8px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-color);
+  background: var(--surface-hover);
+  color: var(--text-muted);
+  font-size: 0.75rem;
+  line-height: 1.2;
+}
+
+.cr-client-badge--compact .cr-client-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  line-height: 1.2;
+}
+
+.cr-client-badge--compact .cr-client-item-icon {
+  display: block;
+  flex-shrink: 0;
+}
+
+.cr-client-badge--compact .cr-client-divider {
+  display: inline-flex;
+  align-items: center;
+  color: #0067f8ff;
+  line-height: 1;
+  user-select: none;
+}
+
+.cr-client-badge--compact .tooltip-container {
+  display: inline-flex;
+  align-items: center;
+}
+
+.cr-client-badge--compact .cr-client-id,
+.cr-client-badge--compact .cr-client-name {
+  font-size: 0.75rem;
+  line-height: 1.2;
+}

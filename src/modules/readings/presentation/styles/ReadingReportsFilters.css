@@ -16,3 +16,9 @@
   gap: 8px;
   align-items: center;
 }
+
+.cr-history-header-title {
+  font-size: var(--font-size-sm);
+  font-weight: 700;
+  color: var(--text-primary);
+}

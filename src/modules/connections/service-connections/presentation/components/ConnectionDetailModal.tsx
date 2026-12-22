@@ -9,14 +9,19 @@ import {
 import { EvidenceFiles } from '@/shared/files';
 import { PhotoLightbox } from '@/modules/incidents/presentation/components/PhotoLightbox';
 import '@/modules/incidents/presentation/components/PhotoLightbox.css';
-import { MdPhotoLibrary } from 'react-icons/md';
+import { MdCable, MdPhotoLibrary } from 'react-icons/md';
 import { EmptyState } from '@/shared/presentation/components/common/EmptyState';
 import { ColorChip } from '@/shared/presentation/components/chip/ColorChip';
 import { Avatar } from '@/shared/presentation/components/Avatar/Avatar';
 import { getConnectionStateChip } from '../utils/connectionStateChip';
-import type { ConnectionWithoutProperty } from '../../domain/models/Connection';
+import type {
+  ConnectionBenefitResponse,
+  ConnectionWithoutProperty
+} from '../../domain/models/Connection';
 import {
+  Award,
   Building,
+  Calendar,
   User,
   MapPin,
   Info,
@@ -32,7 +37,9 @@ import {
   Eye,
   Activity,
   Sparkles,
-  RotateCcw
+  RotateCcw,
+  IdCard,
+  Tag
 } from 'lucide-react';
 import {
   useConnectionStateHistory,
@@ -60,6 +67,7 @@ import { Button } from '@/shared/presentation/components/Button/Button';
 import { DocumentPreviewModal } from '@/shared/presentation/components/DocumentPreviewModal';
 import { PopoverModal } from '@/shared/presentation/components/PopoverModal';
 import { ChangeMeterPage } from '../pages/ChangeMeterPage';
+import { ConverDateToText } from '@/shared/utils/datetime/ConverDate';
 
 interface ConnectionDetailModalProps {
   isOpen: boolean;
@@ -373,6 +381,11 @@ export const ConnectionDetailModal: React.FC<ConnectionDetailModalProps> = ({
       icon: <User size={16} />
     },
     {
+      id: 'section-benefits',
+      label: t('connections.detail.benefits', 'Beneficios'),
+      icon: <Award size={16} />
+    },
+    {
       id: 'section-readings',
       label: t('connections.detail.readings', 'Historial de Lecturas'),
       icon: <History size={16} />
@@ -409,34 +422,34 @@ export const ConnectionDetailModal: React.FC<ConnectionDetailModalProps> = ({
         className="connection-section-card connection-general-grid"
       >
         <div className="connection-info-column">
-          <h3 className="connection-section-title">
+          <h3 className="connection-section-title connection-section-title--blue">
             <span className="connection-section-icon">
               <Info size={18} />
             </span>
             Información Principal
           </h3>
           <div className="connection-data-grid">
-            <strong className="connection-data-label">C. Catastral</strong>
+            <strong className="connection-data-label">C. Catastral:</strong>
             <span className="connection-data-value">
               {connectionData.connectionCadastralKey || '—'}
             </span>
 
-            <strong className="connection-data-label">Cuenta</strong>
+            <strong className="connection-data-label">Cuenta:</strong>
             <span className="connection-data-value">
               {connectionData.connectionAccount || '—'}
             </span>
 
-            <strong className="connection-data-label">Medidor</strong>
+            <strong className="connection-data-label">Medidor:</strong>
             <span className="connection-data-value connection-data-highlight">
               {connectionData.connectionMeterNumber || '—'}
             </span>
 
-            <strong className="connection-data-label">Contrato</strong>
+            <strong className="connection-data-label">Contrato:</strong>
             <span className="connection-data-value">
               {connectionData.connectionContractNumber || '—'}
             </span>
 
-            <strong className="connection-data-label">Estado</strong>
+            <strong className="connection-data-label">Estado:</strong>
             <div>
               <ColorChip
                 label={statusChip.label}
@@ -447,7 +460,7 @@ export const ConnectionDetailModal: React.FC<ConnectionDetailModalProps> = ({
               />
             </div>
 
-            <strong className="connection-data-label">Tarifa</strong>
+            <strong className="connection-data-label">Tarifa:</strong>
             <div>
               <ColorChip
                 label={connectionData.connectionRateName || '—'}
@@ -459,36 +472,36 @@ export const ConnectionDetailModal: React.FC<ConnectionDetailModalProps> = ({
         </div>
 
         <div className="connection-info-column">
-          <h3 className="connection-section-title">
+          <h3 className="connection-section-title connection-section-title--teal">
             <span className="connection-section-icon">
               <MapPin size={18} />
             </span>
             Ubicación
           </h3>
           <div className="connection-data-grid">
-            <strong className="connection-data-label">Sector</strong>
+            <strong className="connection-data-label">Sector:</strong>
             <span className="connection-data-value">
               {connectionData.connectionSector || '—'}
             </span>
 
-            <strong className="connection-data-label">Zona</strong>
+            <strong className="connection-data-label">Zona:</strong>
             <span className="connection-data-value">
               {connectionData.zoneName
                 ? `${connectionData.zoneCode} – ${connectionData.zoneName}`
                 : '—'}
             </span>
 
-            <strong className="connection-data-label">Dirección</strong>
+            <strong className="connection-data-label">Dirección:</strong>
             <span className="connection-data-value">
               {connectionData.connectionAddress || '—'}
             </span>
 
-            <strong className="connection-data-label">Referencia</strong>
+            <strong className="connection-data-label">Referencia:</strong>
             <span className="connection-data-value">
               {connectionData.connectionReference || '—'}
             </span>
 
-            <strong className="connection-data-label">Coordenadas</strong>
+            <strong className="connection-data-label">Coordenadas:</strong>
             <span className="connection-data-coords">
               {(() => {
                 const coords = connectionData.connectionCoordinates
@@ -518,7 +531,7 @@ export const ConnectionDetailModal: React.FC<ConnectionDetailModalProps> = ({
         id="section-photos-facade"
         className="connection-section-card connection-photos-section"
       >
-        <h3 className="connection-section-title connection-section-title-mb">
+        <h3 className="connection-section-title connection-section-title--rose connection-section-title-mb">
           <span className="connection-section-icon">
             <MdPhotoLibrary size={18} />
           </span>
@@ -561,7 +574,7 @@ export const ConnectionDetailModal: React.FC<ConnectionDetailModalProps> = ({
         id="section-photos-meter"
         className="connection-section-card connection-photos-section"
       >
-        <h3 className="connection-section-title connection-section-title-mb">
+        <h3 className="connection-section-title connection-section-title--orange connection-section-title-mb">
           <span className="connection-section-icon">
             <MdPhotoLibrary size={18} />
           </span>
@@ -620,7 +633,7 @@ export const ConnectionDetailModal: React.FC<ConnectionDetailModalProps> = ({
         id="section-client"
         className="connection-section-card connection-client-section"
       >
-        <h3 className="connection-section-title">
+        <h3 className="connection-section-title connection-section-title--indigo">
           <span className="connection-section-icon">
             <User size={18} />
           </span>
@@ -628,14 +641,31 @@ export const ConnectionDetailModal: React.FC<ConnectionDetailModalProps> = ({
         </h3>
 
         <div className="connection-client-header">
-          <Avatar name={name || ' '} size="lg" />
+          <div className="connection-client-avatar-wrapper">
+            <Avatar
+              name={name || ' '}
+              size="lg"
+            />
+            <span
+              className={`connection-client-avatar-badge ${isCompany ? 'is-company' : 'is-person'}`}
+              title={isCompany ? 'Persona Jurídica' : 'Persona Natural'}
+            >
+              {isCompany ? <Building size={11} /> : <User size={11} />}
+            </span>
+          </div>
           <div className="connection-client-meta">
             <h2 className="connection-client-name">
               {isCompany ? <Building size={18} /> : <User size={18} />}
               <span>{name}</span>
             </h2>
             {identifier && (
-              <ColorChip label={identifier} variant="ghost" size="sm" />
+              <ColorChip
+                label={identifier}
+                icon={<IdCard size={13} />}
+                variant="soft"
+                size="xs"
+                className="connection-client-id-chip"
+              />
             )}
           </div>
         </div>
@@ -670,6 +700,233 @@ export const ConnectionDetailModal: React.FC<ConnectionDetailModalProps> = ({
             </div>
           </div>
         </div>
+      </div>
+    );
+  };
+
+  const formatBenefitDate = (value: string | null | undefined): string => {
+    if (!value) return '—';
+    const trimmed = value.trim();
+    if (!trimmed) return '—';
+    const dateOnlyMatch = /^(\d{4})-(\d{2})-(\d{2})$/.exec(trimmed);
+    if (dateOnlyMatch) {
+      return `${dateOnlyMatch[3]}/${dateOnlyMatch[2]}/${dateOnlyMatch[1]}`;
+    }
+    const parsed = new Date(trimmed);
+    if (Number.isNaN(parsed.getTime())) {
+      return trimmed;
+    }
+    return parsed.toLocaleDateString('es-EC');
+  };
+
+  const resolveBenefitStatusMeta = (rawStatus: string | null | undefined) => {
+    const normalized = (rawStatus ?? '').trim().toUpperCase();
+    if (
+      normalized === 'ACTIVO' ||
+      normalized === 'ACTIVE' ||
+      normalized === 'A' ||
+      normalized === 'VIGENTE'
+    ) {
+      return {
+        label: normalized === 'A' ? 'ACTIVO' : normalized,
+        color: 'var(--success)',
+        tone: 'active',
+        icon: <Check size={12} />,
+        priority: 0
+      };
+    }
+    if (
+      normalized === 'REVOCADO' ||
+      normalized === 'INACTIVO' ||
+      normalized === 'INACTIVE' ||
+      normalized === 'I' ||
+      normalized === 'ANULADO'
+    ) {
+      return {
+        label: normalized === 'I' ? 'INACTIVO' : normalized,
+        color: 'var(--error)',
+        tone: 'inactive',
+        icon: <X size={12} />,
+        priority: 2
+      };
+    }
+    if (
+      normalized === 'VENCIDO' ||
+      normalized === 'SUSPENDIDO' ||
+      normalized === 'EXPIRADO'
+    ) {
+      return {
+        label: normalized,
+        color: 'var(--warning)',
+        tone: 'warning',
+        icon: <Pause size={12} />,
+        priority: 1
+      };
+    }
+    return {
+      label: normalized || 'SIN ESTADO',
+      color: 'var(--gray)',
+      tone: 'neutral',
+      icon: null,
+      priority: 3
+    };
+  };
+
+  const renderBenefitsSection = () => {
+    if (!connectionData) return null;
+    const rawBenefits: ConnectionBenefitResponse[] = Array.isArray(
+      connectionData.benefits
+    )
+      ? connectionData.benefits
+      : [];
+
+    const sortedBenefits = [...rawBenefits].sort((a, b) => {
+      const pA = resolveBenefitStatusMeta(a.status).priority;
+      const pB = resolveBenefitStatusMeta(b.status).priority;
+      if (pA !== pB) return pA - pB;
+      return (b.startDate ?? '').localeCompare(a.startDate ?? '');
+    });
+
+    return (
+      <div
+        id="section-benefits"
+        className="connection-section-card connection-benefits-section"
+      >
+        <h3 className="connection-section-title connection-section-title--emerald">
+          <span className="connection-section-icon">
+            <Award size={18} />
+          </span>
+          Beneficios y Exoneraciones
+          <span className="connection-section-count">
+            {sortedBenefits.length}
+          </span>
+        </h3>
+
+        {sortedBenefits.length > 0 ? (
+          <div className="connection-benefits-list">
+            {sortedBenefits.map((benefit, index) => {
+              const statusMeta = resolveBenefitStatusMeta(benefit.status);
+              const title =
+                benefit.benefitName?.trim() ||
+                benefit.description?.trim() ||
+                `Beneficio #${benefit.benefitTypeId}`;
+              const showDescription =
+                Boolean(benefit.description?.trim()) &&
+                benefit.description?.trim().toLowerCase() !==
+                title.toLowerCase();
+
+              const groups = [benefit.benefitGroup, benefit.benefitTypeGroup]
+                .map((g) => g?.trim())
+                .filter((g): g is string => Boolean(g));
+              const uniqueGroups = Array.from(new Set(groups));
+
+              return (
+                <div
+                  key={`${benefit.connectionId}-${benefit.benefitTypeId}-${benefit.startDate ?? index}`}
+                  className={`connection-benefit-card connection-benefit-card--${statusMeta.tone}`}
+                >
+                  <div className="connection-benefit-header">
+                    <div className="connection-benefit-title-group">
+                      <h4 className="connection-benefit-title">{title}</h4>
+                      {uniqueGroups.length > 0 && (
+                        <div className="connection-benefit-tags">
+                          {uniqueGroups.map((group) => (
+                            <span
+                              key={group}
+                              className="connection-benefit-tag"
+                            >
+                              <Tag size={11} />
+                              {group}
+                            </span>
+                          ))}
+                          <span className='connection-benefit-description'>(Únicamente puede ser beneficiado en una acometida)</span>
+                        </div>
+                      )}
+                    </div>
+                    <ColorChip
+                      label={statusMeta.label}
+                      color={statusMeta.color}
+                      icon={statusMeta.icon}
+                      variant="soft"
+                      size="xs"
+                    />
+                    <Tooltip content={`Acometida en la que se aplica el beneficio: ${benefit.connectionId}`}
+                      followCursor={false}
+                    >
+                      <ColorChip
+                        label={benefit.connectionId?.toString()}
+                        color={'var(--info)'}
+                        variant="soft"
+                        size="xs"
+                        icon={<MdCable size={12} />}
+                      />
+                    </Tooltip>
+                  </div>
+
+                  {showDescription && (
+                    <p className="connection-benefit-description">
+                      {benefit.description}
+                    </p>
+                  )}
+
+                  <div className="connection-benefit-meta-grid">
+                    <div className="connection-benefit-meta-item">
+                      <span className="connection-benefit-meta-label">
+                        <Calendar size={12} />
+                        Fecha inicio
+                      </span>
+                      <span className="connection-benefit-meta-value">
+                        {ConverDateToText(benefit.startDate)}
+                      </span>
+                    </div>
+
+                    <div className="connection-benefit-meta-item">
+                      <span className="connection-benefit-meta-label">
+                        <Calendar size={12} />
+                        Fecha fin
+                      </span>
+                      <span className="connection-benefit-meta-value">
+                        {benefit.endDate
+                          ? formatBenefitDate(benefit.endDate)
+                          : statusMeta.tone === 'active'
+                            ? 'Vigente'
+                            : '—'}
+                      </span>
+                    </div>
+
+                    <div className="connection-benefit-meta-item">
+                      <span className="connection-benefit-meta-label">
+                        Tipo / Concepto
+                      </span>
+                      <span className="connection-benefit-meta-value connection-benefit-meta-mono">
+                        Tipo #{benefit.benefitTypeId}
+                        {benefit.billingConceptId !== null &&
+                          benefit.billingConceptId !== undefined
+                          ? ` · Conc. #${benefit.billingConceptId}`
+                          : ''}
+                      </span>
+                    </div>
+                  </div>
+
+                  {benefit.endReason?.trim() && (
+                    <div className="connection-benefit-end-reason">
+                      <strong>Motivo de cierre:</strong> {benefit.endReason}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        ) : (
+          <div className="evidence-empty-state">
+            <EmptyState
+              message="Sin beneficios registrados"
+              description="Esta acometida no cuenta con beneficios o exoneraciones aplicadas."
+              icon={<Award size={32} />}
+              variant="info"
+            />
+          </div>
+        )}
       </div>
     );
   };
@@ -714,7 +971,6 @@ export const ConnectionDetailModal: React.FC<ConnectionDetailModalProps> = ({
 
     const locationLastReading =
       connectionData.lastReadings[0].locationReading ?? '';
-    console.log('locationLastReading', locationLastReading);
     const decodedLocation: Coordinate | null = locationLastReading
       ? decodeEWKBPoint(locationLastReading)
       : null;
@@ -725,7 +981,7 @@ export const ConnectionDetailModal: React.FC<ConnectionDetailModalProps> = ({
         id="section-readings"
         className="connection-section-card connection-table-section"
       >
-        <h3 className="connection-section-title connection-section-title-mb">
+        <h3 className="connection-section-title connection-section-title--sky connection-section-title-mb">
           <span className="connection-section-icon">
             <History size={18} />
           </span>
@@ -845,7 +1101,7 @@ export const ConnectionDetailModal: React.FC<ConnectionDetailModalProps> = ({
         id="section-meters"
         className="connection-section-card connection-table-section"
       >
-        <h3 className="connection-section-title connection-section-title-mb">
+        <h3 className="connection-section-title connection-section-title--amber connection-section-title-mb">
           <span className="connection-section-icon">
             <Settings size={18} />
           </span>
@@ -877,7 +1133,10 @@ export const ConnectionDetailModal: React.FC<ConnectionDetailModalProps> = ({
             marginBottom: '16px'
           }}
         >
-          <h3 className="connection-section-title" style={{ margin: 0 }}>
+          <h3
+            className="connection-section-title connection-section-title--violet"
+            style={{ margin: 0, flex: 1, marginRight: '12px' }}
+          >
             <span className="connection-section-icon">
               <Activity size={18} />
             </span>
@@ -940,6 +1199,7 @@ export const ConnectionDetailModal: React.FC<ConnectionDetailModalProps> = ({
         onClose={handleClose}
         title={`Detalles de Acometida: ${cadastralKey || ''}`}
         size="xxl"
+        height="100%"
       >
         <div className="connection-modal-body">
           {loading ? (
@@ -983,6 +1243,7 @@ export const ConnectionDetailModal: React.FC<ConnectionDetailModalProps> = ({
               <div className="connection-scrollable-content custom-scrollbar">
                 {renderGeneralInfo()}
                 {renderClientInfo()}
+                {renderBenefitsSection()}
                 {renderReadingsHistory()}
                 {renderMetersHistory()}
                 {renderStateHistorySection()}

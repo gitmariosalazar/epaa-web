@@ -634,6 +634,8 @@ export const ConnectionsTable: React.FC<ConnectionsTableProps> = ({
     [onEdit, onDelete, t]
   );
 
+  console.log(data)
+
   const getContextMenuItems = (
     item: Connection
   ): ContextMenuItem<Connection>[] => {
