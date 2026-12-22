@@ -549,16 +549,20 @@ export const HydraulicGisPage: React.FC = () => {
             onToggle={() => setIsLegendExpanded((prev) => !prev)}
           />
         </div>
-      </APIProvider>
 
-      <ValveAffectedConnectionsModal
-        isOpen={isAffectedModalOpen}
-        onClose={() => setIsAffectedModalOpen(false)}
-        connections={affectedConnectionsData?.features ?? []}
-        summary={affectedConnectionsData?.summary ?? null}
-        loading={loadingAffectedConnections}
-        onSelectConnection={handleSelectAffectedConnection}
-      />
+        <ValveAffectedConnectionsModal
+          isOpen={isAffectedModalOpen}
+          onClose={() => setIsAffectedModalOpen(false)}
+          connections={affectedConnectionsData?.features ?? []}
+          summary={affectedConnectionsData?.summary ?? null}
+          loading={loadingAffectedConnections}
+          hydraulicMapFeatures={hydraulicMapData?.features ?? []}
+          simulationImpact={simulationImpact}
+          dmaCoveragePolygons={dmaCoveragePolygons}
+          initialSelectedConnection={selectedAffectedConnection}
+          onSelectConnection={handleSelectAffectedConnection}
+        />
+      </APIProvider>
     </div>
   );
 };

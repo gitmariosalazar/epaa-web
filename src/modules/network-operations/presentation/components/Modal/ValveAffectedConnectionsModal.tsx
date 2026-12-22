@@ -1,14 +1,19 @@
-import React, { useMemo, useState } from 'react';
-import { Home, MapPin, Search, ShieldAlert } from 'lucide-react';
+import React, { useCallback } from 'react';
+import { Home, ShieldAlert } from 'lucide-react';
 import { Modal } from '@/shared/presentation/components/Modal/Modal';
 import { Button } from '@/shared/presentation/components/Button/Button';
-import { Input } from '@/shared/presentation/components/Input/Input';
+import type { GeoJsonFeature } from '../../../domain/models/GeoJsonFeature';
 import type {
   AffectedConnectionGeoJsonFeature,
+  HydraulicMapFeature,
   ValveAffectedConnectionsSummary
 } from '../../../domain/models/HydraulicGis';
-
-const PAGE_SIZE = 100;
+import type { ValveClosureSimulationImpact } from '../../../domain/models/HydraulicSimulation';
+import { useAffectedConnectionsExplorerViewModel } from '../../hooks/useAffectedConnectionsExplorerViewModel';
+import { AffectedConnectionsKpiStrip } from './ValveAffectedConnections/AffectedConnectionsKpiStrip';
+import { AffectedConnectionsTablePanel } from './ValveAffectedConnections/AffectedConnectionsTablePanel';
+import { AffectedConnectionsMapPanel } from './ValveAffectedConnections/AffectedConnectionsMapPanel';
+import styles from './ValveAffectedConnections/ValveAffectedConnectionsModal.module.css';
 
 export interface ValveAffectedConnectionsModalProps {
   readonly isOpen: boolean;
@@ -16,11 +21,21 @@ export interface ValveAffectedConnectionsModalProps {
   readonly connections: readonly AffectedConnectionGeoJsonFeature[];
   readonly summary: ValveAffectedConnectionsSummary | null;
   readonly loading: boolean;
-  readonly onSelectConnection: (
+  readonly hydraulicMapFeatures?: readonly HydraulicMapFeature[];
+  readonly simulationImpact?: ValveClosureSimulationImpact | null;
+  readonly dmaCoveragePolygons?: readonly GeoJsonFeature[];
+  readonly initialSelectedConnection?: AffectedConnectionGeoJsonFeature | null;
+  readonly onSelectConnection?: (
     connection: AffectedConnectionGeoJsonFeature
   ) => void;
 }
 
+/**
+ * Full-screen Clean Architecture explorer modal combining the affected
+ * connections operational table (left) with an interactive GIS map displaying
+ * the complete affected polygon(s), closed valves, and live in-modal location
+ * focusing (right).
+ */
 export const ValveAffectedConnectionsModal: React.FC<
   ValveAffectedConnectionsModalProps
 > = ({
@@ -29,54 +44,34 @@ export const ValveAffectedConnectionsModal: React.FC<
   connections,
   summary,
   loading,
+  hydraulicMapFeatures = [],
+  simulationImpact = null,
+  dmaCoveragePolygons = [],
+  initialSelectedConnection = null,
   onSelectConnection
 }) => {
-  const [searchTerm, setSearchTerm] = useState<string>('');
-  const [visibleLimit, setVisibleLimit] = useState<number>(PAGE_SIZE);
+  const explorer = useAffectedConnectionsExplorerViewModel({
+    isOpen,
+    connections,
+    summary,
+    hydraulicMapFeatures,
+    simulationImpact,
+    initialSelectedConnection
+  });
 
-  const filteredConnections = useMemo<
-    readonly AffectedConnectionGeoJsonFeature[]
-  >(() => {
-    const query = searchTerm.trim().toLowerCase();
-    if (!query) return connections;
-
-    return connections.filter((conn) => {
-      const p = conn.properties;
-      return (
-        p.cadastralKey.toLowerCase().includes(query) ||
-        p.connectionId.toLowerCase().includes(query) ||
-        (p.meterNumber ?? '').toLowerCase().includes(query) ||
-        (p.address ?? '').toLowerCase().includes(query) ||
-        p.zoneCode.toLowerCase().includes(query) ||
-        p.sector.toLowerCase().includes(query) ||
-        (p.suppliedByTank ?? '').toLowerCase().includes(query) ||
-        p.closedValveCodes.some((code) => code.toLowerCase().includes(query))
-      );
-    });
-  }, [connections, searchTerm]);
-
-  const visibleConnections = useMemo(
-    () => filteredConnections.slice(0, visibleLimit),
-    [filteredConnections, visibleLimit]
-  );
-
-  const hasMore = filteredConnections.length > visibleLimit;
-
-  const handleClose = () => {
-    setSearchTerm('');
-    setVisibleLimit(PAGE_SIZE);
+  const handleClose = useCallback(() => {
+    explorer.resetExplorer();
     onClose();
-  };
+  }, [explorer, onClose]);
 
-  const handleSearchChange = (value: string) => {
-    setSearchTerm(value);
-    setVisibleLimit(PAGE_SIZE);
-  };
-
-  const handleSelect = (connection: AffectedConnectionGeoJsonFeature) => {
-    onSelectConnection(connection);
-    handleClose();
-  };
+  const handleOpenInMainMap = useCallback(
+    (connection: AffectedConnectionGeoJsonFeature) => {
+      onSelectConnection?.(connection);
+      explorer.resetExplorer();
+      onClose();
+    },
+    [explorer, onClose, onSelectConnection]
+  );
 
   const valvesLabel = summary?.matchedValveCodes.join(', ') || '';
   const peopleLabel =
@@ -88,234 +83,106 @@ export const ValveAffectedConnectionsModal: React.FC<
     <Modal
       isOpen={isOpen}
       onClose={handleClose}
+      size="full"
+      headerColor="orange"
+      icon={<ShieldAlert size={22} color="#ffffff" />}
       title={
-        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-          <ShieldAlert size={20} color="#ef4444" />
+        <div className={styles.titleRow}>
           <span>Acometidas Afectadas por Cierre de Válvulas</span>
+          {valvesLabel && (
+            <span className={styles.titleBadge}>{valvesLabel}</span>
+          )}
         </div>
       }
       description={
         summary
           ? `Válvulas cerradas: ${valvesLabel} — ${summary.totalAffectedConnections} acometidas en ${summary.affectedZoneCodes.length} zona(s)${peopleLabel}`
-          : 'Listado de acometidas domiciliarias dentro de las zonas afectadas por el corte simulado.'
+          : 'Listado de acometidas domiciliarias y polígono completo afectado por el corte simulado.'
       }
-      size="xxl"
-      height="95vh"
-      maxHeight="95vh"
       footer={
-        <div
-          style={{
-            display: 'flex',
-            justifyContent: 'space-between',
-            alignItems: 'center',
-            width: '100%',
-            gap: '0.75rem'
-          }}
-        >
-          <span style={{ fontSize: '0.85rem', color: 'var(--text-secondary)' }}>
-            Mostrando {visibleConnections.length} de{' '}
-            {filteredConnections.length} acometidas
+        <div className={styles.footerBar}>
+          <span className={styles.footerMeta}>
+            <Home size={14} color="#f97316" />
+            <span>
+              Mostrando <strong>{explorer.visibleConnections.length}</strong> de{' '}
+              <strong>{explorer.filteredConnections.length}</strong> acometidas
+              {explorer.selectedConnection
+                ? ` · Ubicada: ${explorer.selectedConnection.properties.cadastralKey}`
+                : ''}
+            </span>
           </span>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-            {hasMore && (
+          <div className={styles.footerActions}>
+            {explorer.hasMore && (
               <Button
+                type="button"
                 variant="outline"
                 size="sm"
-                onClick={() => setVisibleLimit((prev) => prev + PAGE_SIZE)}
+                onClick={explorer.loadMore}
               >
-                Cargar más (
-                {Math.min(PAGE_SIZE, filteredConnections.length - visibleLimit)})
+                Cargar más ({Math.min(100, explorer.remainingCount)})
               </Button>
             )}
-            <Button variant="outline" size="sm" onClick={handleClose}>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={handleClose}
+            >
               Cerrar
             </Button>
           </div>
         </div>
       }
     >
-      <div
-        style={{
-          display: 'flex',
-          flexDirection: 'column',
-          gap: '0.85rem',
-          height: '100%',
-          minHeight: 0,
-          boxSizing: 'border-box',
-          padding: '0.35rem'
-        }}
-      >
-        <Input
-          placeholder="Buscar por clave catastral, medidor, dirección, zona o válvula..."
-          value={searchTerm}
-          onChange={(e) => handleSearchChange(e.target.value)}
-          leftIcon={<Search size={16} />}
-          size="small"
-          width="100%"
+      <div className={styles.workspaceRoot}>
+        <AffectedConnectionsKpiStrip
+          metrics={explorer.metrics}
+          isFiltered={explorer.hasActiveFilter}
         />
 
-        <div
-          style={{
-            flex: 1,
-            minHeight: 0,
-            overflowY: 'auto',
-            border: '1px solid var(--border-color)',
-            borderRadius: '8px',
-            background: 'var(--surface)'
-          }}
-        >
-          {loading ? (
-            <div
-              style={{
-                padding: '2.5rem 1rem',
-                textAlign: 'center',
-                color: 'var(--text-secondary)',
-                fontSize: '0.9rem'
-              }}
-            >
-              Consultando acometidas afectadas en PostGIS...
-            </div>
-          ) : visibleConnections.length === 0 ? (
-            <div
-              style={{
-                padding: '2.5rem 1rem',
-                textAlign: 'center',
-                color: 'var(--text-secondary)',
-                fontSize: '0.9rem'
-              }}
-            >
-              {searchTerm.trim()
-                ? `No se encontraron acometidas con el criterio "${searchTerm}".`
-                : 'No se registran acometidas geolocalizadas activas dentro de las zonas afectadas.'}
-            </div>
-          ) : (
-            <table
-              style={{
-                width: '100%',
-                borderCollapse: 'collapse',
-                fontSize: '0.84rem',
-                textAlign: 'left'
-              }}
-            >
-              <thead>
-                <tr
-                  style={{
-                    backgroundColor: 'var(--background)',
-                    borderBottom: '1px solid var(--border-color)',
-                    color: 'var(--text-secondary)',
-                    fontWeight: 600,
-                    position: 'sticky',
-                    top: 0,
-                    zIndex: 2
-                  }}
-                >
-                  <th style={{ padding: '10px 12px', width: '42px' }}>#</th>
-                  <th style={{ padding: '10px 12px' }}>Clave Catastral</th>
-                  <th style={{ padding: '10px 12px' }}>Medidor / Dirección</th>
-                  <th style={{ padding: '10px 12px' }}>Zona / Válvula</th>
-                  <th style={{ padding: '10px 12px', textAlign: 'right' }}>
-                    Acción
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {visibleConnections.map((conn, index) => {
-                  const p = conn.properties;
-                  return (
-                    <tr
-                      key={conn.id ?? `${p.connectionId}_${index}`}
-                      style={{
-                        borderBottom: '1px solid var(--border-color)',
-                        transition: 'background 0.15s ease'
-                      }}
-                    >
-                      <td
-                        style={{
-                          padding: '9px 12px',
-                          color: 'var(--text-secondary)'
-                        }}
-                      >
-                        {index + 1}
-                      </td>
-                      <td style={{ padding: '9px 12px' }}>
-                        <div
-                          style={{
-                            display: 'flex',
-                            alignItems: 'center',
-                            gap: '6px'
-                          }}
-                        >
-                          <Home size={14} color="#f97316" />
-                          <span
-                            style={{
-                              fontFamily: 'monospace',
-                              fontWeight: 700,
-                              color: 'var(--text-primary)'
-                            }}
-                          >
-                            {p.cadastralKey}
-                          </span>
-                        </div>
-                      </td>
-                      <td style={{ padding: '9px 12px' }}>
-                        <div style={{ fontWeight: 600, fontSize: '0.8rem' }}>
-                          {p.meterNumber ? `Med: ${p.meterNumber}` : 'Sin medidor'}
-                        </div>
-                        {p.address && (
-                          <div
-                            style={{
-                              fontSize: '0.75rem',
-                              color: 'var(--text-secondary)',
-                              maxWidth: '240px',
-                              overflow: 'hidden',
-                              textOverflow: 'ellipsis',
-                              whiteSpace: 'nowrap'
-                            }}
-                            title={p.address}
-                          >
-                            {p.address}
-                          </div>
-                        )}
-                      </td>
-                      <td style={{ padding: '9px 12px' }}>
-                        <div
-                          style={{
-                            fontFamily: 'monospace',
-                            fontWeight: 700,
-                            color: '#ef4444',
-                            fontSize: '0.78rem'
-                          }}
-                        >
-                          {p.zoneCode} · {p.closedValveCodes.join(', ')}
-                        </div>
-                        <div
-                          style={{
-                            fontSize: '0.74rem',
-                            color: 'var(--text-secondary)'
-                          }}
-                        >
-                          {p.sector}
-                          {p.suppliedByTank ? ` · ${p.suppliedByTank}` : ''}
-                        </div>
-                      </td>
-                      <td style={{ padding: '9px 12px', textAlign: 'right' }}>
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          leftIcon={<MapPin size={13} />}
-                          onClick={() => handleSelect(conn)}
-                          title="Ubicar y enfocar esta acometida en el mapa"
-                          style={{ padding: '4px 10px', fontSize: '0.78rem' }}
-                        >
-                          Ubicar
-                        </Button>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          )}
+        <div className={styles.splitGrid}>
+          <AffectedConnectionsTablePanel
+            visibleConnections={explorer.visibleConnections}
+            totalFilteredCount={explorer.filteredConnections.length}
+            loading={loading}
+            filterCriteria={explorer.filterCriteria}
+            availableZoneCodes={explorer.availableZoneCodes}
+            hasActiveFilter={explorer.hasActiveFilter}
+            hasMore={explorer.hasMore}
+            remainingCount={explorer.remainingCount}
+            selectedConnection={explorer.selectedConnection}
+            onSearchChange={explorer.setSearchTerm}
+            onZoneChange={explorer.setZoneCode}
+            onToggleOnlyWithMeter={explorer.toggleOnlyWithMeter}
+            onResetFilters={explorer.resetFilters}
+            onLoadMore={explorer.loadMore}
+            onLocateConnection={explorer.locateConnection}
+          />
+
+          <AffectedConnectionsMapPanel
+            polygonContext={explorer.polygonContext}
+            connections={explorer.filteredConnections}
+            selectedConnection={explorer.selectedConnection}
+            activeZoneCode={explorer.filterCriteria.zoneCode}
+            focusAction={explorer.focusAction}
+            simulationImpact={simulationImpact}
+            dmaCoveragePolygons={dmaCoveragePolygons}
+            showClosedValves={explorer.showClosedValves}
+            showContextZones={explorer.showContextZones}
+            showDmaPolygons={explorer.showDmaPolygons}
+            mapType={explorer.mapType}
+            loadingPolygons={explorer.loadingFallbackPolygons}
+            onSelectConnection={explorer.locateConnection}
+            onClearSelectedConnection={explorer.clearSelectedConnection}
+            onFitFullPolygon={explorer.fitFullPolygon}
+            onToggleShowClosedValves={explorer.toggleShowClosedValves}
+            onToggleShowContextZones={explorer.toggleShowContextZones}
+            onToggleShowDmaPolygons={explorer.toggleShowDmaPolygons}
+            onChangeMapType={explorer.setMapType}
+            onOpenInMainMap={
+              onSelectConnection ? handleOpenInMainMap : undefined
+            }
+          />
         </div>
       </div>
     </Modal>
