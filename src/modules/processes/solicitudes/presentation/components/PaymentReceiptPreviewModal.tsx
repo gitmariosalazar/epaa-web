@@ -181,7 +181,7 @@ const PaymentReceiptPreviewModalContent: React.FC<
             {!hasDocument ? (
               <div className="prm-empty-state">
                 <AlertTriangle size={48} style={{ color: '#f59e0b' }} />
-                <p>El comprobante de pago no ha sido cargado aún.</p>
+                <p className='prm-empty-state__text'>El comprobante de pago no ha sido cargado aún.</p>
 
                 <label
                   htmlFor="admin-receipt-upload"

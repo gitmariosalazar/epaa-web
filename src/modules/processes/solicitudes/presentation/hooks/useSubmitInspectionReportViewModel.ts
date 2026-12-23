@@ -18,6 +18,13 @@ import { MessageToastCustom } from '@/shared/presentation/components/toast/Custo
 
 export { extractSolicitudConnectionDiameter };
 
+export interface InspectionReportSuccessPayload {
+  readonly result: string;
+  readonly observations: string;
+  readonly serviceType: ReportServiceType;
+  readonly evidenceFiles: File[];
+}
+
 interface UseSubmitInspectionReportViewModelProps {
   solicitudId: string;
   solicitudNumero: string;
@@ -27,7 +34,7 @@ interface UseSubmitInspectionReportViewModelProps {
   initialConnectionDiameter?: string | null;
   initialServiceType?: string | null;
   isOpen: boolean;
-  onSuccess: () => void;
+  onSuccess: (payload?: InspectionReportSuccessPayload) => void;
   onClose: () => void;
   allowInconsistentSuccess?: boolean;
 }
@@ -88,6 +95,7 @@ export const useSubmitInspectionReportViewModel = ({
   const [terrainConditions, setTerrainConditions] = useState('');
   const [materialCost, setMaterialCost] = useState('');
   const [laborCost, setLaborCost] = useState('');
+  const [evidenceFiles, setEvidenceFiles] = useState<File[]>([]);
 
   // Water detail fields (AGUA_POTABLE)
   const [manualConnectionDiameter, setManualConnectionDiameter] = useState('');
@@ -187,6 +195,7 @@ export const useSubmitInspectionReportViewModel = ({
     setObservations('');
     setMaterialCost('');
     setLaborCost('');
+    setEvidenceFiles([]);
   }, []);
 
   const handleClose = useCallback(() => {
@@ -311,7 +320,12 @@ export const useSubmitInspectionReportViewModel = ({
           'Informe Enviado',
           'El informe técnico fue subido y está en revisión.'
         );
-        onSuccess();
+        onSuccess({
+          result,
+          observations: observations.trim(),
+          serviceType,
+          evidenceFiles
+        });
         handleClose();
       } catch (err: unknown) {
         const message = getErrorMessage(err, 'No se pudo enviar el informe.');
@@ -326,7 +340,12 @@ export const useSubmitInspectionReportViewModel = ({
             'Informe registrado',
             'El backend devolvió una respuesta inconsistente. Se actualizará el estado de la OT.'
           );
-          onSuccess();
+          onSuccess({
+            result,
+            observations: observations.trim(),
+            serviceType,
+            evidenceFiles
+          });
           handleClose();
         } else {
           MessageToastCustom('error', 'Error', message);
@@ -358,6 +377,7 @@ export const useSubmitInspectionReportViewModel = ({
       gravityDischarge,
       requiresInspectionBox,
       collectorMainMaterial,
+      evidenceFiles,
       allowInconsistentSuccess,
       onSuccess,
       handleClose
@@ -387,6 +407,7 @@ export const useSubmitInspectionReportViewModel = ({
       observations,
       materialCost,
       laborCost,
+      evidenceFiles,
       loading,
       detalle,
       loadingDetalle
@@ -409,7 +430,8 @@ export const useSubmitInspectionReportViewModel = ({
       setTerrainConditions,
       setObservations,
       setMaterialCost,
-      setLaborCost
+      setLaborCost,
+      setEvidenceFiles
     },
     handlers: {
       handleClose,

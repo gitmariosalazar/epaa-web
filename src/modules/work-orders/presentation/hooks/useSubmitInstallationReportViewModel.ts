@@ -31,7 +31,10 @@ export interface UseSubmitInstallationReportViewModelProps {
   readonly solicitudId?: string | null;
   readonly initialConnectionDiameter?: string | null;
   readonly initialServiceType?: string | null;
-  readonly onSubmit: (cmd: SubmitInstallationReportCommand) => Promise<void>;
+  readonly onSubmit: (
+    cmd: SubmitInstallationReportCommand,
+    evidenceFiles?: File[]
+  ) => Promise<void>;
   readonly onClose: () => void;
   readonly dependencies?: SubmitInstallationReportViewModelDependencies;
 }
@@ -73,6 +76,7 @@ export const useSubmitInstallationReportViewModel = ({
     useState<ReportServiceType>('AGUA_POTABLE');
   const [finalConditions, setFinalConditions] = useState('');
   const [observations, setObservations] = useState('');
+  const [evidenceFiles, setEvidenceFiles] = useState<File[]>([]);
   const [validationError, setValidationError] = useState<string | null>(null);
 
   // Water detail fields (AGUA_POTABLE)
@@ -198,6 +202,7 @@ export const useSubmitInstallationReportViewModel = ({
     setManualServiceType('AGUA_POTABLE');
     setFinalConditions('');
     setObservations('');
+    setEvidenceFiles([]);
     setValidationError(null);
     setMeterNumber('');
     setMeterBrand('');
@@ -276,7 +281,7 @@ export const useSubmitInstallationReportViewModel = ({
       }
 
       try {
-        await onSubmit(buildResult.command);
+        await onSubmit(buildResult.command, evidenceFiles);
         resetForm();
       } catch (err: unknown) {
         const message =
@@ -314,6 +319,7 @@ export const useSubmitInstallationReportViewModel = ({
       requiresSurfaceRestoration,
       junctionLongitude,
       junctionLatitude,
+      evidenceFiles,
       onSubmit,
       resetForm
     ]
@@ -354,6 +360,7 @@ export const useSubmitInstallationReportViewModel = ({
       // Comunes
       finalConditions,
       observations,
+      evidenceFiles,
       geo
     },
     setters: {
@@ -381,7 +388,8 @@ export const useSubmitInstallationReportViewModel = ({
       setJunctionLongitude,
       setJunctionLatitude,
       setFinalConditions,
-      setObservations
+      setObservations,
+      setEvidenceFiles
     },
     handlers: {
       handleClose,

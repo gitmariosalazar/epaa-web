@@ -2,6 +2,7 @@ import React from 'react';
 import { Button } from '@/shared/presentation/components/Button/Button';
 import { Modal } from '@/shared/presentation/components/Modal/Modal';
 import { CheckBox } from '@/shared/presentation/components/Input/CheckBox';
+import { EvidenceDropzoneField } from '@/shared/presentation/components/EvidenceDropzone';
 import {
   FileText,
   DollarSign,
@@ -18,7 +19,10 @@ import {
   type ReportServiceType,
   type RoadSurfaceType
 } from '../../domain/enums/ReportServiceEnums';
-import { useSubmitInspectionReportViewModel } from '../hooks/useSubmitInspectionReportViewModel';
+import {
+  useSubmitInspectionReportViewModel,
+  type InspectionReportSuccessPayload
+} from '../hooks/useSubmitInspectionReportViewModel';
 import { InspectionDetailsPanel } from './inspection-details/InspectionDetailsPanel';
 import { WaterInspectionFields } from './inspection-report/WaterInspectionFields';
 import { SewerInspectionFields } from './inspection-report/SewerInspectionFields';
@@ -35,8 +39,12 @@ interface SubmitInspectionReportModalProps {
   technicianId: string;
   initialConnectionDiameter?: string | null;
   initialServiceType?: string | null;
-  onSuccess: () => void;
+  onSuccess: (payload?: InspectionReportSuccessPayload) => void;
   allowInconsistentSuccess?: boolean;
+  /** Habilita adjuntar evidencias fotográficas/PDF para subirlas a la OT en el mismo paso */
+  enableEvidenceUpload?: boolean;
+  /** Etiqueta personalizada para el botón principal de envío */
+  submitButtonLabel?: string;
 }
 
 const RESULTS = [
@@ -65,7 +73,9 @@ export const SubmitInspectionReportModal: React.FC<
     initialConnectionDiameter,
     initialServiceType,
     onSuccess,
-    allowInconsistentSuccess
+    allowInconsistentSuccess,
+    enableEvidenceUpload = false,
+    submitButtonLabel = 'Enviar Informe'
   } = props;
 
   const { state, setters, handlers } = useSubmitInspectionReportViewModel({
@@ -306,6 +316,18 @@ export const SubmitInspectionReportModal: React.FC<
           onChange={(e) => setters.setObservations(e.target.value)}
         />
       </div>
+
+      {enableEvidenceUpload && (
+        <div className="action-modal__field">
+          <EvidenceDropzoneField
+            files={state.evidenceFiles}
+            onChange={setters.setEvidenceFiles}
+            title="Evidencias fotográficas de cierre"
+            subtitle="Opcional: adjunta fotos o documentos de campo para subirlos a la OT junto con el informe."
+            disabled={state.loading}
+          />
+        </div>
+      )}
     </form>
   );
 
@@ -349,7 +371,7 @@ export const SubmitInspectionReportModal: React.FC<
               )
             }
           >
-            {state.loading ? 'Enviando...' : 'Enviar Informe'}
+            {state.loading ? 'Enviando...' : submitButtonLabel}
           </Button>
         </div>
       }

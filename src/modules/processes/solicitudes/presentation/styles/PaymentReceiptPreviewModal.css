@@ -56,11 +56,15 @@
   flex: 1;
   min-height: 0;
   overflow: hidden;
-  background: #1a1f2e;
+  background: var(--surface-hover);
   position: relative;
   display: flex;
   align-items: center;
   justify-content: center;
+}
+
+.prm-empty-state__text {
+  color: var(--text-color);
 }
 
 .prm-preview-content {
@@ -135,7 +139,7 @@
 .prm-empty-state p {
   margin: 0;
   font-size: 0.9rem;
-  color: #e2e8f0;
+  color: var(--text-color);
 }
 
 .prm-empty-hint {

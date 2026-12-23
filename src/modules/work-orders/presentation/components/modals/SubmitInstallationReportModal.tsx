@@ -27,6 +27,7 @@ import { Select } from '@/shared/presentation/components/Input/Select';
 import { TextArea } from '@/shared/presentation/components/TextArea/TextArea';
 import { Button } from '@/shared/presentation/components/Button/Button';
 import { GeoLocationDisplay } from '@/shared/presentation/components/GeoLocation';
+import { EvidenceDropzoneField } from '@/shared/presentation/components/EvidenceDropzone';
 
 interface SubmitInstallationReportModalProps {
   isOpen: boolean;
@@ -39,8 +40,15 @@ interface SubmitInstallationReportModalProps {
   initialConnectionDiameter?: string | null;
   /** Optional pre-loaded service type (`AGUA_POTABLE` | `ALCANTARILLADO`) */
   initialServiceType?: string | null;
-  onSubmit: (cmd: SubmitInstallationReportCommand) => Promise<void>;
+  onSubmit: (
+    cmd: SubmitInstallationReportCommand,
+    evidenceFiles?: File[]
+  ) => Promise<void>;
   isLoading?: boolean;
+  /** Habilita adjuntar evidencias fotográficas/PDF para subirlas a la OT en el mismo paso */
+  enableEvidenceUpload?: boolean;
+  /** Etiqueta personalizada para el botón de envío cuando el resultado es EXITOSO */
+  submitSuccessLabel?: string;
   dependencies?: SubmitInstallationReportViewModelDependencies;
 }
 
@@ -136,6 +144,8 @@ export const SubmitInstallationReportModal: React.FC<
   initialServiceType,
   onSubmit,
   isLoading = false,
+  enableEvidenceUpload = false,
+  submitSuccessLabel = 'Enviar Informe Técnico',
   dependencies
 }) => {
   const { state, setters, handlers } = useSubmitInstallationReportViewModel({
@@ -423,6 +433,16 @@ export const SubmitInstallationReportModal: React.FC<
                 rows={state.result === 'FALLIDA' ? 4 : 2}
                 required={state.result === 'FALLIDA'}
               />
+
+              {enableEvidenceUpload && (
+                <EvidenceDropzoneField
+                  files={state.evidenceFiles}
+                  onChange={setters.setEvidenceFiles}
+                  title="Evidencias fotográficas de la instalación"
+                  subtitle="Opcional: adjunta fotos del medidor/acometida o documentos de respaldo para subirlos a la OT."
+                  disabled={isLoading}
+                />
+              )}
             </div>
           </section>
 
@@ -476,7 +496,11 @@ export const SubmitInstallationReportModal: React.FC<
               ) : undefined
             }
           >
-            {isLoading ? 'Enviando...' : 'Enviar Informe Técnico'}
+            {isLoading
+              ? 'Enviando...'
+              : state.result === 'EXITOSO'
+                ? submitSuccessLabel
+                : 'Enviar Informe Técnico'}
           </Button>
         </div>
       </form>

@@ -1,24 +1,16 @@
+/* ==========================================================================
+   Global Design Tokens — Light & Dark Theme Single Source of Truth
+   Slate Reference Scale:
+     50:  #f8fafc   100: #f1f5f9   200: #e2e8f0   300: #cbd5e1
+     400: #94a3b8   500: #64748b   600: #475569   700: #334155
+     800: #1e293b   900: #0f172a   950: #020617
+   ========================================================================== */
+
 :root {
-  /* Colors - Professional & Premium Palette */
-  /* Slate Scale for Reference:
-     50: #f8fafc (Light Background)
-     100: #f1f5f9 (Light Surface Hover)
-     200: #e2e8f0 (Light Border)
-     300: #cbd5e1
-     400: #94a3b8 (Text Secondary / Dark Text Secondary)
-     500: #64748b (Text Muted)
-     600: #475569 (Text Secondary)
-     700: #334155 (Dark Border / Surface Hover)
-     800: #1e293b (Dark Surface / Button Hover)
-     900: #0f172a (Dark Background / Light Text Main)
-     950: #020617 (Darker Background)
-  */
+  color-scheme: light;
 
-  --shadow-sm: 0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1);
-  --shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
-
+  /* ── Brand & Accents ── */
   --accent-rgb: 59 130 246;
-
   --primary: #0f172a; /* Slate 900 */
   --primary-light: #1e293b; /* Slate 800 */
   --accent: #3b82f6; /* Blue 500 */
@@ -26,15 +18,63 @@
   --accent-footer: #1aff0010;
   --secondary: #64748b; /* Slate 500 */
 
+  /* ── Surfaces & Backgrounds (Light Mode) ── */
   --background: #f8fafc; /* Slate 50 */
   --surface: #ffffff;
   --surface-hover: #f1f5f9; /* Slate 100 */
   --surface-subtle: #f1f5f9; /* Slate 100 */
 
+  /* Surface Aliases (used across modules) */
+  --bg-primary: var(--background);
+  --bg-secondary: var(--surface);
+  --bg-card: var(--surface);
+  --card-bg: var(--surface);
+  --bg-input: var(--surface);
+  --bg-card-rgb: 255, 255, 255;
+  --bg-input-rgb: 241, 245, 249;
+
+  /* Legacy secondary background tokens (preserved for compatibility) */
+  --bg-secundary-color: #0f172a; /* Slate 900 */
+  --bg-secundary-color-hover: #1e293b; /* Slate 800 */
+  --bg-secundary-color-light: #cbd5e1; /* Slate 300 */
+  --bg-secundary-color-dark: #f8fafc; /* Slate 50 */
+
+  /* ── Borders ── */
   --border-color: #e2e8f0; /* Slate 200 */
   --border-hover: #cbd5e1; /* Slate 300 */
 
-  /* Interactive Hover Gradient & Glow (Light Mode) */
+  /* ── Typography Colors (Light Mode — WCAG AA hierarchy) ── */
+  --text-main: #0f172a; /* Slate 900 */
+  --text-primary: #0f172a; /* Slate 900 */
+  --text-secondary: #475569; /* Slate 600 */
+  --text-muted: #64748b; /* Slate 500 */
+  --text-inverse: #ffffff;
+
+  /* Text Aliases */
+  --text-color: var(--text-main);
+  --text-color-primary: var(--text-primary);
+  --text-color-secondary: var(--text-secondary);
+  --text-color-muted: var(--text-muted);
+
+  /* ── Semantic Status Colors ── */
+  --success: #10b981; /* Emerald 500 */
+  --error: #ef4444; /* Red 500 */
+  --danger: #ef4444; /* Red 500 */
+  --warning: #f59e0b; /* Amber 500 */
+  --info: #3b82f6; /* Blue 500 */
+
+  /* ── Base Color Palette ── */
+  --green: #22c55e;
+  --red: #ef4444;
+  --blue: #3b82f6;
+  --yellow: #eab308;
+  --orange: #f97316;
+  --purple: #8b5cf6;
+  --pink: #ec4899;
+  --magenta: #d946ef;
+  --gray: #64748b;
+
+  /* ── Interactive Hover Gradient & Glow (Light Mode) ── */
   --hover-gradient: linear-gradient(
     90deg,
     rgba(6, 182, 212, 0.12) 0%,
@@ -53,45 +93,63 @@
     0 2px 8px -2px rgba(6, 182, 212, 0.14),
     inset 0 1px 0 rgba(255, 255, 255, 0.75);
 
-  --text-main: #0f172a; /* Slate 900 */
-  --text-primary: #0f172a; /* Slate 900 */
-  --text-secondary: #475569; /* Slate 600 */
-  --text-muted: #94a3b8; /* Slate 400 */
-  --text-inverse: #ffffff;
-
-  /* Text & Container Aliases */
-  --text-color: var(--text-main);
-  --text-color-primary: var(--text-primary);
-  --text-color-secondary: var(--text-secondary);
-  --text-color-muted: var(--text-muted);
-  --card-bg: var(--surface);
+  /* ── Shadows (Light Mode) ── */
+  --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+  --shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+  --shadow-lg:
+    0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
   --box-shadow-sm: var(--shadow-sm);
   --box-shadow-md: var(--shadow-md);
   --box-shadow-lg: var(--shadow-lg);
 
-  /* Estados */
-  --success: #10b981; /* verde */
-  --error: #ef4444; /* rojo */
-  --warning: #f59e0b; /* ámbar */
-  --info: #3b82f6; /* azul */
-  --danger: #ef4444; /* rojo */
+  /* ── Table Tokens (Light Mode) ── */
+  --table-header-bg: #f1f5f9; /* Slate 100 */
+  --table-header-text: #475569; /* Slate 600 */
+  --table-row-hover: #f1f5f9; /* Slate 100 */
+  --table-row-striped: #f8fafc; /* Slate 50 */
+  --table-border: #e2e8f0; /* Slate 200 */
 
-  /* Colores base */
-  --green: #22c55e;
-  --red: #ef4444;
-  --blue: #3b82f6;
-  --yellow: #eab308;
-  --orange: #f97316;
-  --purple: #8b5cf6;
-  --pink: #ec4899;
-  --magenta: #d946ef;
-  --gray: #64748b;
-  --bg-secundary-color: #0f172a; /* Slate 900 */
-  --bg-secundary-color-hover: #1e293b; /* Slate 800 */
-  --bg-secundary-color-light: #cbd5e1; /* Slate 300 */
-  --bg-secundary-color-dark: #f8fafc; /* Slate 50 */
+  /* ── Agua Potable (Water) — Light Mode ── */
+  --water-background: #f0f9ff; /* Sky 50 */
+  --water-background-hover: #e0f2fe; /* Sky 100 */
+  --water-border: 1px solid #0284c7; /* Sky 600 */
+  --water-border-hover: 1px solid #0369a1; /* Sky 700 */
+  --water-icon: #0284c7; /* Sky 600 */
+  --water-icon-hover: #0369a1; /* Sky 700 */
+  --water-gradient: linear-gradient(145deg, #ffffff, rgba(14, 165, 233, 0.12));
+  --water-shadow: 0 4px 12px rgba(2, 132, 199, 0.14);
 
-  /* Spacing */
+  /* ── Alcantarillado (Sewer) — Light Mode ── */
+  --sewer-background: #fff7ed; /* Orange 50 */
+  --sewer-background-hover: #ffedd5; /* Orange 100 */
+  --sewer-border: 1px solid #ea580c; /* Orange 600 */
+  --sewer-border-hover: 1px solid #c2410c; /* Orange 700 */
+  --sewer-icon: #ea580c; /* Orange 600 */
+  --sewer-icon-hover: #c2410c; /* Orange 700 */
+  --sewer-gradient: linear-gradient(145deg, #ffffff, rgba(234, 88, 12, 0.1));
+  --sewer-shadow: 0 4px 12px rgba(234, 88, 12, 0.14);
+
+  /* ── Toast / Notifications — Light Mode ── */
+  --toast-bg: #ffffff;
+  --toast-border: #e2e8f0; /* Slate 200 */
+  --toast-title: #0f172a; /* Slate 900 */
+  --toast-text: #475569; /* Slate 600 */
+  --toast-close: #64748b; /* Slate 500 */
+  --toast-close-hover: #0f172a; /* Slate 900 */
+  --toast-shadow:
+    0 1px 2px rgb(15 23 42 / 0.04), 0 10px 28px -8px rgb(15 23 42 / 0.18);
+  --toast-success: #16a34a; /* Green 600 */
+  --toast-success-soft: rgb(22 163 74 / 0.1);
+  --toast-error: #dc2626; /* Red 600 */
+  --toast-error-soft: rgb(220 38 38 / 0.1);
+  --toast-warning: #d97706; /* Amber 600 */
+  --toast-warning-soft: rgb(217 119 6 / 0.12);
+  --toast-info: #2563eb; /* Blue 600 */
+  --toast-info-soft: rgb(37 99 235 / 0.1);
+  --toast-neutral: #334155; /* Slate 700 */
+  --toast-neutral-soft: rgb(51 65 85 / 0.1);
+
+  /* ── Spacing Scale ── */
   --spacing-xs: 0.25rem;
   --spacing-sm: 0.5rem;
   --spacing-md: 1rem;
@@ -99,33 +157,25 @@
   --spacing-xl: 2rem;
   --spacing-2xl: 3rem;
 
-  /* Border Radius */
+  /* ── Border Radius ── */
   --radius-sm: 0.375rem;
   --radius-md: 0.5rem;
   --radius-lg: 0.75rem;
   --radius-full: 9999px;
 
-  /* Shadows */
-  --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.05);
-  --shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
-  --shadow-lg:
-    0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
-
-  /* Transitions */
+  /* ── Transitions ── */
   --transition-fast: 150ms cubic-bezier(0.4, 0, 0.2, 1);
   --transition-normal: 300ms cubic-bezier(0.4, 0, 0.2, 1);
 
-  /* Typography */
+  /* ── Typography Scale ── */
   --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
 
-  /*Typography weights*/
   --font-weight-normal: 400;
   --font-weight-medium: 500;
   --font-weight-semibold: 600;
   --font-weight-bold: 700;
   --font-weight-black: 900;
 
-  /*Typography sizes*/
   --font-size-base: 0.875rem;
   --font-size-xs: 0.625rem; /* 10px */
   --font-size-sm: 0.75rem;
@@ -142,55 +192,64 @@
   --font-size-9xl: 9rem;
   --font-size-10xl: 10rem;
 
-  /*Typography styles*/
   --font-style-normal: normal;
   --font-style-italic: italic;
   --font-style-oblique: oblique;
-
-  /*Table*/
-  --table-header-bg: #f1f5f9; /* Slate 100 - Distinct header */
-  --table-header-text: #64748b; /* Slate 500 */
-  --table-row-hover: #f1f5f9; /* Slate 100 */
-  --table-row-striped: #f8fafc; /* Slate 50 */
-  --table-border: #e2e8f0; /* Slate 200 */
-
-  /* Toast / Notificaciones - Light Mode */
-  --toast-bg: #ffffff;
-  --toast-border: #e2e8f0; /* Slate 200 */
-  --toast-title: #0f172a; /* Slate 900 */
-  --toast-text: #475569; /* Slate 600 */
-  --toast-close: #94a3b8; /* Slate 400 */
-  --toast-close-hover: #0f172a; /* Slate 900 */
-  --toast-shadow:
-    0 1px 2px rgb(15 23 42 / 0.04), 0 10px 28px -8px rgb(15 23 42 / 0.18);
-  --toast-success: #16a34a; /* Green 600 */
-  --toast-success-soft: rgb(22 163 74 / 0.1);
-  --toast-error: #dc2626; /* Red 600 */
-  --toast-error-soft: rgb(220 38 38 / 0.1);
-  --toast-warning: #d97706; /* Amber 600 */
-  --toast-warning-soft: rgb(217 119 6 / 0.12);
-  --toast-info: #2563eb; /* Blue 600 */
-  --toast-info-soft: rgb(37 99 235 / 0.1);
-  --toast-neutral: #334155; /* Slate 700 */
-  --toast-neutral-soft: rgb(51 65 85 / 0.1);
 }
 
-/* Dark Mode Tokens */
+/* ==========================================================================
+   Dark Mode Tokens
+   ========================================================================== */
 :root.dark,
 .dark,
 [data-theme='dark'] {
-  --primary: #f8fafc;
-  --primary-light: #cbd5e1;
+  color-scheme: dark;
+
+  /* ── Brand & Accents ── */
   --accent-rgb: 59 130 246;
+  --primary: #f8fafc; /* Slate 50 */
+  --primary-light: #cbd5e1; /* Slate 300 */
+  --secondary: #94a3b8; /* Slate 400 */
 
-  --background: #020617; /* Slate 950 - Deep dark background */
-  --surface: #0f172a; /* Slate 900 - Card background */
-  --surface-hover: #1e293b; /* Slate 800 - Input/Hover background */
+  /* ── Surfaces & Backgrounds (Dark Mode) ── */
+  --background: #020617; /* Slate 950 */
+  --surface: #0f172a; /* Slate 900 */
+  --surface-hover: #1e293b; /* Slate 800 */
+  --surface-subtle: #1e293b; /* Slate 800 */
 
-  --border-color: #1e293b; /* Slate 800 - Subtle border */
-  --border-hover: #334155; /* Slate 700 - Hover border */
+  /* Surface Aliases */
+  --bg-primary: var(--background);
+  --bg-secondary: var(--surface);
+  --bg-card: var(--surface);
+  --card-bg: var(--surface);
+  --bg-input: var(--surface-subtle);
+  --bg-card-rgb: 15, 23, 42;
+  --bg-input-rgb: 30, 41, 59;
 
-  /* Interactive Hover Gradient & Glow (Dark Mode) */
+  /* Legacy secondary background tokens */
+  --bg-secundary-color: #f8fafc; /* Slate 50 */
+  --bg-secundary-color-hover: #e2e8f0; /* Slate 200 */
+  --bg-secundary-color-light: #334155; /* Slate 700 */
+  --bg-secundary-color-dark: #0f172a; /* Slate 900 */
+
+  /* ── Borders ── */
+  --border-color: #1e293b; /* Slate 800 */
+  --border-hover: #334155; /* Slate 700 */
+
+  /* ── Typography Colors (Dark Mode — WCAG AA hierarchy) ── */
+  --text-main: #f8fafc; /* Slate 50 */
+  --text-primary: #f8fafc; /* Slate 50 */
+  --text-secondary: #94a3b8; /* Slate 400 */
+  --text-muted: #7e91ab; /* Readable muted slate on dark surfaces */
+  --text-inverse: #020617; /* Slate 950 */
+
+  /* Text Aliases */
+  --text-color: var(--text-main);
+  --text-color-primary: var(--text-primary);
+  --text-color-secondary: var(--text-secondary);
+  --text-color-muted: var(--text-muted);
+
+  /* ── Interactive Hover Gradient & Glow (Dark Mode) ── */
   --hover-gradient: linear-gradient(
     90deg,
     rgba(95, 239, 255, 0.14) 0%,
@@ -208,45 +267,25 @@
     0 8px 24px -6px rgba(56, 189, 248, 0.28),
     0 2px 10px -2px rgba(123, 162, 254, 0.22),
     inset 0 1px 0 rgba(148, 235, 255, 0.18);
-  --surface-subtle: #1e293b; /* Slate 800 */
-  --surface-hover: #1e293b; /* Slate 800 */
-  --surface: #0f172a; /* Slate 900 */
-  --surface-subtle: #1e293b; /* Slate 800 */
-  --surface-hover: #1e293b; /* Slate 800 */
-  --surface: #0f172a; /* Slate 900 */
-  --surface-subtle: #1e293b; /* Slate 800 */
-  --surface-hover: #1e293b; /* Slate 800 */
 
-  --text-main: #f8fafc; /* Slate 50 */
-  --text-primary: #f8fafc; /* Slate 50 */
-  --text-secondary: #94a3b8; /* Slate 400 */
-  --text-muted: #64748b; /* Slate 500 */
-  --text-inverse: #020617;
-
-  /* Text & Container Aliases */
-  --text-color: var(--text-main);
-  --text-color-primary: var(--text-primary);
-  --text-color-secondary: var(--text-secondary);
-  --text-color-muted: var(--text-muted);
-  --card-bg: var(--surface);
-  --box-shadow-sm: var(--shadow-sm);
-  --box-shadow-md: var(--shadow-md);
-  --box-shadow-lg: var(--shadow-lg);
-
+  /* ── Shadows (Dark Mode) ── */
   --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.5);
   --shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.5);
   --shadow-lg:
     0 10px 15px -3px rgb(0 0 0 / 0.5), 0 4px 6px -4px rgb(0 0 0 / 0.5);
+  --box-shadow-sm: var(--shadow-sm);
+  --box-shadow-md: var(--shadow-md);
+  --box-shadow-lg: var(--shadow-lg);
 
-  /* Table Dark Mode Overrides */
-  --table-header-bg: #1e293b; /* Slate 800 - Standard Surface Hover */
+  /* ── Table Tokens (Dark Mode) ── */
+  --table-header-bg: #1e293b; /* Slate 800 */
   --table-header-text: #94a3b8; /* Slate 400 */
   --table-row-hover: #1e293b; /* Slate 800 */
-  --table-row-striped: #020617; /* Slate 950 - Darker alternate */
+  --table-row-striped: #020617; /* Slate 950 */
   --table-border: #1e293b; /* Slate 800 */
 
-  /* Agua Potable (Water) - Dark Mode */
-  --water-background: #0f172a; /* Slate 900 base */
+  /* ── Agua Potable (Water) — Dark Mode ── */
+  --water-background: #0f172a; /* Slate 900 */
   --water-background-hover: #1e293b; /* Slate 800 */
   --water-border: 1px solid #38bdf8; /* Sky 400 */
   --water-border-hover: 1px solid #38bdf8; /* Sky 400 */
@@ -255,8 +294,8 @@
   --water-gradient: linear-gradient(145deg, #0f172a, rgba(2, 132, 199, 0.2));
   --water-shadow: 0 4px 12px rgba(2, 132, 199, 0.25);
 
-  /* Alcantarillado (Sewer) - Dark Mode */
-  --sewer-background: #0f172a; /* Slate 900 base */
+  /* ── Alcantarillado (Sewer) — Dark Mode ── */
+  --sewer-background: #0f172a; /* Slate 900 */
   --sewer-background-hover: #1e293b; /* Slate 800 */
   --sewer-border: 1px solid #fb923c; /* Orange 400 */
   --sewer-border-hover: 1px solid #fb923c; /* Orange 400 */
@@ -265,7 +304,7 @@
   --sewer-gradient: linear-gradient(145deg, #0f172a, rgba(234, 88, 12, 0.15));
   --sewer-shadow: 0 4px 12px rgba(234, 88, 12, 0.25);
 
-  /* Toast / Notificaciones - Dark Mode */
+  /* ── Toast / Notifications — Dark Mode ── */
   --toast-bg: #0f172a; /* Slate 900 */
   --toast-border: #1e293b; /* Slate 800 */
   --toast-title: #f8fafc; /* Slate 50 */

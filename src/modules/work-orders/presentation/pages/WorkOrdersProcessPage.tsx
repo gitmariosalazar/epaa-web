@@ -54,6 +54,7 @@ import { AddWorkOrderAttachmentUseCase } from '../../application/usecases/AddWor
 import { CreateQualityControlUseCase } from '../../application/usecases/CreateQualityControlUseCase';
 import { ExecuteAutoStepUseCase } from '../../application/usecases/ExecuteAutoStepUseCase';
 import { CompleteWorkOrderFlowUseCase } from '../../application/usecases/CompleteWorkOrderFlowUseCase';
+import { CompleteWorkOrderAfterReportUseCase } from '../../application/usecases/CompleteWorkOrderAfterReportUseCase';
 import { RegisterSatisfactionSurveyUseCase } from '../../application/usecases/RegisterSatisfactionSurveyUseCase';
 import { SubmitInstallationReportUseCase } from '../../application/usecases/SubmitInstallationReportUseCase';
 import { ProcessWorkOrderRepositoryImpl } from '../../infrastructure/repositories/ProcessWorkOrderRepositoryImpl';
@@ -61,6 +62,7 @@ import {
   WorkOrderAutomationPolicy,
   WorkOrderAutoStepResolver
 } from '../../domain/automation/WorkOrderAutomationPolicy';
+import { WorkOrderOriginPolicy } from '../../domain/policies/WorkOrderOriginPolicy';
 import {
   EVIDENCE_STAGES,
   type EvidenceStageCode
@@ -91,8 +93,6 @@ import { AssignToWorkerModal } from '../components/modals/AssignToWorkerModal';
 import { CreateChecklistModal } from '../components/modals/CreateChecklistModal';
 import { CreateQualityControlModal } from '../components/modals/CreateQualityControlModal';
 import { RegisterSurveyModal } from '../components/modals/RegisterSurveyModal';
-import { SubmitInspectionReportModal } from '@/modules/processes/solicitudes/presentation/components/SubmitInspectionReportModal';
-import { SubmitInstallationReportModal } from '../components/modals/SubmitInstallationReportModal';
 
 // ── Icons ──────────────────────────────────────────────────────────────────────
 import {
@@ -194,74 +194,6 @@ export const WorkOrdersProcessPage: React.FC<WorkOrdersProcessPageProps> = ({
   const { user } = useAuth();
   const [searchParams] = useSearchParams();
 
-  const pickSolicitudId = (source: unknown): string | null => {
-    if (!source || typeof source !== 'object') return null;
-    const data = source as Record<string, unknown>;
-    const metadata =
-      data.metadata && typeof data.metadata === 'object'
-        ? (data.metadata as Record<string, unknown>)
-        : null;
-
-    const candidates = [
-      data.idEntidadOrigen,
-      data.id_entidad_origen,
-      data.solicitudId,
-      data.idSolicitud,
-      data.id_solicitud,
-      metadata?.idEntidadOrigen,
-      metadata?.id_entidad_origen,
-      metadata?.solicitudId,
-      metadata?.idSolicitud,
-      metadata?.id_solicitud
-    ];
-
-    for (const value of candidates) {
-      if (typeof value === 'string' && value.trim().length > 0) {
-        return value.trim();
-      }
-      if (typeof value === 'number' && Number.isFinite(value)) {
-        return String(value);
-      }
-    }
-    return null;
-  };
-
-  const esOTInspeccionAcometida = (workOrder: OrdenTrabajoDetalle): boolean => {
-    const nombre = (workOrder.tipoTrabajo ?? '').toUpperCase();
-    const isInspeccion =
-      nombre.includes('INSPECCION') ||
-      nombre.includes('INSPECCIÓN') ||
-      nombre.includes('FACTIBILIDAD');
-    const isOrigenSolicitud =
-      (workOrder.origen ?? '').toUpperCase() === 'SOLICITUD';
-    const solId = pickSolicitudId(workOrder);
-    return isInspeccion && isOrigenSolicitud && !!solId;
-  };
-
-  const esOTInstalacionAcometida = (
-    workOrder: OrdenTrabajoDetalle
-  ): boolean => {
-    const nombre = (workOrder.tipoTrabajo ?? '').toUpperCase();
-    const descripcion = (workOrder.tipoTrabajoDescripcion ?? '').toUpperCase();
-    const origen = (workOrder.origen ?? '').toUpperCase();
-
-    const isInstalacion =
-      nombre.includes('INSTALACION') ||
-      nombre.includes('INSTALACIÓN') ||
-      nombre.includes('MEDIDOR') ||
-      descripcion.includes('INSTALACION') ||
-      descripcion.includes('INSTALACIÓN') ||
-      descripcion.includes('MEDIDOR');
-
-    const isOrigenSolicitud =
-      origen === 'SOLICITUD' ||
-      origen.includes('SOLICITUD DE SERVICIO') ||
-      origen.includes('SOLICITUD');
-    const solId = pickSolicitudId(workOrder);
-
-    return isInstalacion && isOrigenSolicitud && !!solId;
-  };
-
   // ── Data state ──────────────────────────────────────────────────────────────
   const [orden, setOrden] = useState<OrdenTrabajoDetalle | null>(null);
   const [tracking, setTracking] = useState<OrdenTrabajoTracking | null>(null);
@@ -285,9 +217,6 @@ export const WorkOrdersProcessPage: React.FC<WorkOrdersProcessPageProps> = ({
   const [isResolvingChecklist, setIsResolvingChecklist] = useState(false);
   const [qualityControlOpen, setQualityControlOpen] = useState(false);
   const [registerSurveyOpen, setRegisterSurveyOpen] = useState(false);
-  const [submitReportOpen, setSubmitReportOpen] = useState(false);
-  const [submitInstallationReportOpen, setSubmitInstallationReportOpen] =
-    useState(false);
   const [completionPreStep, setCompletionPreStep] = useState<CompletionPreStep>(
     { type: 'NONE' }
   );
@@ -393,6 +322,10 @@ export const WorkOrdersProcessPage: React.FC<WorkOrdersProcessPageProps> = ({
     () => new CompleteWorkOrderFlowUseCase(repo),
     [repo]
   );
+  const completeAfterReportUseCase = useMemo(
+    () => new CompleteWorkOrderAfterReportUseCase(repo),
+    [repo]
+  );
   const surveyUseCase = useMemo(
     () => new RegisterSatisfactionSurveyUseCase(repo),
     [repo]
@@ -445,20 +378,12 @@ export const WorkOrdersProcessPage: React.FC<WorkOrdersProcessPageProps> = ({
   const reload = useCallback(() => setReloadTrigger((p) => p + 1), []);
 
   const currentUserId = user?.userId ?? '';
-  const esFlujoAcometidaSolicitud =
-    orden !== null && esOTInspeccionAcometida(orden);
   const requiereInformeSolicitud =
-    esFlujoAcometidaSolicitud && orden?.estado === 'EN_PROCESO_INSPECCION';
-
-  const esFlujoAcometidaInstalacion =
-    orden !== null && esOTInstalacionAcometida(orden);
+    orden !== null && WorkOrderOriginPolicy.requiresInspectionReport(orden);
   const requiereInformeInstalacionSolicitud =
-    esFlujoAcometidaInstalacion && orden?.estado === 'EN_PROCESO_INSTALACION';
-
-  const solicitudOrigenId = useMemo(
-    () => pickSolicitudId(orden) ?? pickSolicitudId(tracking),
-    [orden, tracking]
-  );
+    orden !== null && WorkOrderOriginPolicy.requiresInstallationReport(orden);
+  const requiereInformeTecnicoUnificado =
+    requiereInformeSolicitud || requiereInformeInstalacionSolicitud;
 
   const currentStepGuide = useMemo(() => {
     if (!orden) return null;
@@ -517,10 +442,9 @@ export const WorkOrdersProcessPage: React.FC<WorkOrdersProcessPageProps> = ({
       return {
         phase: 'Ejecución',
         title: 'Evidencias de Campo',
-        action:
-          requiereInformeSolicitud || requiereInformeInstalacionSolicitud
-            ? 'Paso 2: Sube fotos/documentos de evidencia y envía el informe técnico obligatorio.'
-            : 'Paso 2: Sube fotos/documentos de evidencia y finaliza la ejecución.'
+        action: requiereInformeTecnicoUnificado
+          ? 'Paso 2: Sube fotos/documentos de evidencia, envía el informe técnico y completa la orden en un solo paso.'
+          : 'Paso 2: Sube fotos/documentos de evidencia y finaliza la ejecución.'
       };
     }
     if (isExecutedState(estado)) {
@@ -559,12 +483,7 @@ export const WorkOrdersProcessPage: React.FC<WorkOrdersProcessPageProps> = ({
       title: 'Orden en Estado Final',
       action: 'No hay acciones pendientes para esta OT.'
     };
-  }, [
-    orden,
-    requiereInformeSolicitud,
-    requiereInformeInstalacionSolicitud,
-    executionSubStep
-  ]);
+  }, [orden, requiereInformeTecnicoUnificado, executionSubStep]);
 
   // ── Optional prefill from route query (?code=OT-...) ───────────────────────
   useEffect(() => {
@@ -918,26 +837,64 @@ export const WorkOrdersProcessPage: React.FC<WorkOrdersProcessPageProps> = ({
 
   const handleFinishExec = async () => {
     if (!orden) return;
-    if (requiereInformeSolicitud) {
-      setSubmitReportOpen(true);
-      return;
-    }
-    if (requiereInformeInstalacionSolicitud) {
-      setSubmitInstallationReportOpen(true);
+    if (requiereInformeTecnicoUnificado) {
+      handleCompleteClick();
       return;
     }
     await executeFinishExec();
   };
 
-  const handleInspectionReportSuccess = async () => {
-    await fetchTrackingData();
-    await fetchWorkOrderDetails();
-    reload();
+  const handleSubmitInstallationReport = async (
+    cmd: SubmitInstallationReportCommand
+  ) => {
+    setIsModalLoading(true);
+    try {
+      await submitInstallationReportUseCase.execute(cmd);
+    } catch (err: unknown) {
+      const message =
+        err instanceof Error && err.message.trim()
+          ? err.message
+          : 'No se pudo enviar el informe de instalación.';
+      MessageToastCustom('error', 'Error', message);
+      throw err;
+    } finally {
+      setIsModalLoading(false);
+    }
   };
 
-  const handleInstallationReportSuccess = async () => {
-    await fetchTrackingData();
-    await fetchWorkOrderDetails();
+  const handleReportOnlyCompleted = async (
+    message?: string,
+    evidenceFiles?: File[]
+  ) => {
+    setCompletionPreStep({ type: 'NONE' });
+    if (orden && evidenceFiles && evidenceFiles.length > 0) {
+      try {
+        await attachmentUseCase.execute({
+          workOrderId: orden.idOrdenTrabajo,
+          createdByUserId: currentUserId,
+          files: evidenceFiles,
+          evidenceStageCode: EVIDENCE_STAGES.IN_PROGRESS
+        });
+        MessageToastCustom(
+          'success',
+          'Evidencias Adjuntadas',
+          `${evidenceFiles.length} archivo(s) de evidencia añadidos a la OT.`
+        );
+      } catch (e: any) {
+        MessageToastCustom(
+          'warning',
+          'Evidencias',
+          e?.message || 'No se pudieron adjuntar las evidencias a la OT.'
+        );
+      }
+    }
+    MessageToastCustom(
+      'warning',
+      'Informe Registrado',
+      message ||
+        'El informe fue registrado correctamente. Se actualizó el estado de la OT.'
+    );
+    await Promise.all([fetchTrackingData(), fetchWorkOrderDetails()]);
     reload();
   };
 
@@ -1140,6 +1097,61 @@ export const WorkOrdersProcessPage: React.FC<WorkOrdersProcessPageProps> = ({
     if (!orden) return;
     setIsCompleting(true);
     try {
+      // Flujo unificado para SOLICITUD (Inspección o Instalación exitosa):
+      // adjunta evidencias de cierre (si el usuario seleccionó), reconsulta estado fresco y cierra la OT.
+      if (result.afterTechnicalReport) {
+        if (result.evidenceFiles && result.evidenceFiles.length > 0) {
+          try {
+            await attachmentUseCase.execute({
+              workOrderId: orden.idOrdenTrabajo,
+              createdByUserId: currentUserId,
+              files: result.evidenceFiles,
+              evidenceStageCode: EVIDENCE_STAGES.WORK_COMPLETED
+            });
+            MessageToastCustom(
+              'success',
+              'Evidencias Adjuntadas',
+              `${result.evidenceFiles.length} archivo(s) de cierre añadidos a la OT.`
+            );
+          } catch (uploadErr: unknown) {
+            const uploadMsg =
+              uploadErr instanceof Error && uploadErr.message.trim()
+                ? uploadErr.message
+                : 'No se pudieron adjuntar las evidencias a la OT.';
+            MessageToastCustom('warning', 'Evidencias', uploadMsg);
+          }
+        }
+
+        try {
+          await completeAfterReportUseCase.execute({
+            order: orden,
+            finalizationDescription: result.description,
+            userId: currentUserId,
+            policy: automationPolicy
+          });
+
+          MessageToastCustom(
+            'success',
+            'Informe Enviado y OT Completada',
+            'El informe técnico se envió correctamente y la orden de trabajo fue completada.'
+          );
+        } catch (completionErr: unknown) {
+          const message =
+            completionErr instanceof Error && completionErr.message.trim()
+              ? completionErr.message
+              : 'No se pudo completar la orden automáticamente.';
+          MessageToastCustom(
+            'warning',
+            'Informe Enviado — Cierre Pendiente',
+            `El informe técnico se registró correctamente, pero el cierre automático falló: ${message}`
+          );
+        } finally {
+          await Promise.all([fetchTrackingData(), fetchWorkOrderDetails()]);
+          reload();
+        }
+        return;
+      }
+
       // 1. Evidencias en data URLs (desde ResolveIncidentModal)
       if (result.evidenceDataUrls && result.evidenceDataUrls.length > 0) {
         try {
@@ -1503,60 +1515,49 @@ export const WorkOrdersProcessPage: React.FC<WorkOrdersProcessPageProps> = ({
             </div>
 
             <div className="wo-process-phase-actions">
-              {automationPolicy.isAuto('finishExecution') && (
+              {requiereInformeTecnicoUnificado ? (
                 <WorkOrderPhaseActionBtn
-                  id="wo-btn-complete-exec-3"
+                  id="wo-btn-report-and-complete-3"
                   color="#10b981"
                   bg="rgba(16,185,129,0.12)"
-                  icon={<Zap size={18} />}
-                  label="Completar Orden"
-                  sublabel="Finalizar Orden - Por favor suba todas las evidencias de la orden antes de finalizar, asegúrese de que todo este correcto y terminado correctamente el trabajo en campo."
+                  icon={<FileText size={18} />}
+                  label={
+                    requiereInformeSolicitud
+                      ? 'Enviar Informe Técnico y Completar Orden'
+                      : 'Enviar Informe de Instalación y Completar Orden'
+                  }
+                  sublabel="Paso único — Suba todas las evidencias de la orden antes de continuar. Al enviarse el informe con éxito, se completará automáticamente la orden de trabajo."
                   onClick={handleCompleteClick}
-                  loading={isCompleting}
+                  loading={isCompleting || isModalLoading}
                 />
+              ) : (
+                <>
+                  {automationPolicy.isAuto('finishExecution') && (
+                    <WorkOrderPhaseActionBtn
+                      id="wo-btn-complete-exec-3"
+                      color="#10b981"
+                      bg="rgba(16,185,129,0.12)"
+                      icon={<Zap size={18} />}
+                      label="Completar Orden"
+                      sublabel="Finalizar Orden - Por favor suba todas las evidencias de la orden antes de finalizar, asegúrese de que todo este correcto y terminado correctamente el trabajo en campo."
+                      onClick={handleCompleteClick}
+                      loading={isCompleting}
+                    />
+                  )}
+                  {!automationPolicy.isAuto('finishExecution') && (
+                    <WorkOrderPhaseActionBtn
+                      id="wo-btn-finish-exec-3"
+                      color="#10b981"
+                      bg="rgba(16,185,129,0.12)"
+                      icon={<Zap size={18} />}
+                      label="Finalizar Ejecución"
+                      sublabel="Finalizar Ejecución - Por favor suba todas las evidencias de la orden antes de finalizar, asegúrese de que todo este correcto y terminado correctamente el trabajo en campo."
+                      onClick={handleFinishExec}
+                      loading={isFinishingExec}
+                    />
+                  )}
+                </>
               )}
-              {(requiereInformeSolicitud ||
-                requiereInformeInstalacionSolicitud ||
-                !automationPolicy.isAuto('finishExecution')) && (
-                  <WorkOrderPhaseActionBtn
-                    id="wo-btn-finish-exec-3"
-                    color={
-                      requiereInformeSolicitud ||
-                        requiereInformeInstalacionSolicitud
-                        ? '#a855f7'
-                        : '#10b981'
-                    }
-                    bg={
-                      requiereInformeSolicitud ||
-                        requiereInformeInstalacionSolicitud
-                        ? 'rgba(168,85,247,0.1)'
-                        : 'rgba(16,185,129,0.12)'
-                    }
-                    icon={
-                      requiereInformeSolicitud ||
-                        requiereInformeInstalacionSolicitud ? (
-                        <FileText size={18} />
-                      ) : (
-                        <Zap size={18} />
-                      )
-                    }
-                    label={
-                      requiereInformeSolicitud
-                        ? 'Enviar Informe Técnico'
-                        : requiereInformeInstalacionSolicitud
-                          ? 'Enviar Informe Instalación'
-                          : 'Finalizar Ejecución'
-                    }
-                    sublabel="Finalizar Ejecución - Por favor suba todas las evidencias de la orden antes de finalizar, asegúrese de que todo este correcto y terminado correctamente el trabajo en campo."
-                    onClick={handleFinishExec}
-                    loading={
-                      !(
-                        requiereInformeSolicitud ||
-                        requiereInformeInstalacionSolicitud
-                      ) && isFinishingExec
-                    }
-                  />
-                )}
             </div>
 
             <WorkOrderInfoCard orden={orden} />
@@ -1622,60 +1623,49 @@ export const WorkOrdersProcessPage: React.FC<WorkOrdersProcessPageProps> = ({
             </div>
 
             <div className="wo-process-phase-actions">
-              {automationPolicy.isAuto('finishExecution') && (
+              {requiereInformeTecnicoUnificado ? (
                 <WorkOrderPhaseActionBtn
-                  id="wo-btn-complete-exec-4"
+                  id="wo-btn-report-and-complete-4"
                   color="#10b981"
                   bg="rgba(16,185,129,0.12)"
-                  icon={<Zap size={18} />}
-                  label="Completar Orden"
-                  sublabel="Finalizar Orden - Por favor suba todas las evidencias de la orden antes de finalizar, asegúrese de que todo este correcto y terminado correctamente el trabajo en campo."
+                  icon={<FileText size={18} />}
+                  label={
+                    requiereInformeSolicitud
+                      ? 'Enviar Informe Técnico y Completar Orden'
+                      : 'Enviar Informe de Instalación y Completar Orden'
+                  }
+                  sublabel="Paso único — Suba todas las evidencias de la orden antes de continuar. Al enviarse el informe con éxito, se completará automáticamente la orden de trabajo."
                   onClick={handleCompleteClick}
-                  loading={isCompleting}
+                  loading={isCompleting || isModalLoading}
                 />
+              ) : (
+                <>
+                  {automationPolicy.isAuto('finishExecution') && (
+                    <WorkOrderPhaseActionBtn
+                      id="wo-btn-complete-exec-4"
+                      color="#10b981"
+                      bg="rgba(16,185,129,0.12)"
+                      icon={<Zap size={18} />}
+                      label="Completar Orden"
+                      sublabel="Finalizar Orden - Por favor suba todas las evidencias de la orden antes de finalizar, asegúrese de que todo este correcto y terminado correctamente el trabajo en campo."
+                      onClick={handleCompleteClick}
+                      loading={isCompleting}
+                    />
+                  )}
+                  {!automationPolicy.isAuto('finishExecution') && (
+                    <WorkOrderPhaseActionBtn
+                      id="wo-btn-finish-exec-4"
+                      color="#10b981"
+                      bg="rgba(16,185,129,0.12)"
+                      icon={<Zap size={18} />}
+                      label="Finalizar Ejecución"
+                      sublabel="Marcar trabajo técnico completado"
+                      onClick={handleFinishExec}
+                      loading={isFinishingExec}
+                    />
+                  )}
+                </>
               )}
-              {(requiereInformeSolicitud ||
-                requiereInformeInstalacionSolicitud ||
-                !automationPolicy.isAuto('finishExecution')) && (
-                  <WorkOrderPhaseActionBtn
-                    id="wo-btn-finish-exec-4"
-                    color={
-                      requiereInformeSolicitud ||
-                        requiereInformeInstalacionSolicitud
-                        ? '#a855f7'
-                        : '#10b981'
-                    }
-                    bg={
-                      requiereInformeSolicitud ||
-                        requiereInformeInstalacionSolicitud
-                        ? 'rgba(168,85,247,0.1)'
-                        : 'rgba(16,185,129,0.12)'
-                    }
-                    icon={
-                      requiereInformeSolicitud ||
-                        requiereInformeInstalacionSolicitud ? (
-                        <FileText size={18} />
-                      ) : (
-                        <Zap size={18} />
-                      )
-                    }
-                    label={
-                      requiereInformeSolicitud
-                        ? 'Enviar Informe Técnico'
-                        : requiereInformeInstalacionSolicitud
-                          ? 'Enviar Informe Instalación'
-                          : 'Finalizar Ejecución'
-                    }
-                    sublabel="Marcar trabajo técnico completado"
-                    onClick={handleFinishExec}
-                    loading={
-                      !(
-                        requiereInformeSolicitud ||
-                        requiereInformeInstalacionSolicitud
-                      ) && isFinishingExec
-                    }
-                  />
-                )}
             </div>
 
             <WorkOrderInfoCard orden={orden} />
@@ -1956,51 +1946,12 @@ export const WorkOrdersProcessPage: React.FC<WorkOrdersProcessPageProps> = ({
           isLoading={isModalLoading}
         />
       )}
-      {submitReportOpen && orden && (
-        <SubmitInspectionReportModal
-          isOpen={submitReportOpen}
-          onClose={() => setSubmitReportOpen(false)}
-          solicitudId={solicitudOrigenId ?? ''}
-          solicitudNumero={orden.codigoOrden}
-          codigoOrden={orden.codigoOrden}
-          workOrderId={orden.idOrdenTrabajo}
-          technicianId={currentUserId}
-          allowInconsistentSuccess
-          onSuccess={() => {
-            setSubmitReportOpen(false);
-            void handleInspectionReportSuccess();
-          }}
-        />
-      )}
-      {submitInstallationReportOpen && orden && (
-        <SubmitInstallationReportModal
-          isOpen={submitInstallationReportOpen}
-          onClose={() => setSubmitInstallationReportOpen(false)}
-          orderCode={orden.codigoOrden}
-          workOrderId={orden.idOrdenTrabajo}
-          solicitudId={solicitudOrigenId}
-          isLoading={isModalLoading}
-          onSubmit={async (cmd: SubmitInstallationReportCommand) => {
-            setIsModalLoading(true);
-            try {
-              await submitInstallationReportUseCase.execute(cmd);
-              setSubmitInstallationReportOpen(false);
-              void handleInstallationReportSuccess();
-            } catch (err: unknown) {
-              const message =
-                err instanceof Error && err.message.trim()
-                  ? err.message
-                  : 'No se pudo enviar el informe de instalación.';
-              MessageToastCustom('error', 'Error', message);
-              throw err;
-            } finally {
-              setIsModalLoading(false);
-            }
-          }}
-        />
-      )}
       <CompletionPreStepHost
         step={completionPreStep}
+        technicianId={currentUserId}
+        isLoading={isModalLoading || isCompleting}
+        onSubmitInstallationReport={handleSubmitInstallationReport}
+        onReportOnlyCompleted={handleReportOnlyCompleted}
         onCancel={() => setCompletionPreStep({ type: 'NONE' })}
         onConfirmed={async (result) => {
           setCompletionPreStep({ type: 'NONE' });
