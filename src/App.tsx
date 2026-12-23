@@ -377,6 +377,11 @@ const SolicitudDetailPage = lazyNamed(
     import('@/modules/processes/solicitudes/presentation/pages/SolicitudDetailPage'),
   'SolicitudDetailPage'
 );
+const SolicitudDocumentsDossierPage = lazyNamed(
+  () =>
+    import('@/modules/documents/presentation/pages/SolicitudDocumentsDossierPage'),
+  'SolicitudDocumentsDossierPage'
+);
 
 // Work Orders Module
 const WorkOrdersProcessPage = lazyNamed(
@@ -1191,6 +1196,10 @@ function App() {
                                 <Route
                                   path=":id"
                                   element={<SolicitudDetailPage />}
+                                />
+                                <Route
+                                  path=":id/documentos"
+                                  element={<SolicitudDocumentsDossierPage />}
                                 />
                               </Routes>
                             </TramitesProvider>

@@ -4,6 +4,7 @@ import { PageLayout } from '@/shared/presentation/components/Layout/PageLayout';
 import { Button } from '@/shared/presentation/components/Button/Button';
 import type { Tramite } from '@/modules/tramites/domain/models/Tramite';
 import { CopyableField } from '@/shared/presentation/components/CopyableField/CopyableField';
+import { WalkInReceiptVoucher } from './WalkInReceiptVoucher';
 import '../../styles/SolicitudSuccess.css';
 import { VscGitPullRequestNewChanges } from 'react-icons/vsc';
 
@@ -15,6 +16,9 @@ interface SolicitudSuccessProps {
   onCreateAnother: () => void;
   onGoDetail: () => void;
   requestNumber: string | null;
+  clientId?: string | null;
+  clientFullName?: string | null;
+  address?: string | null;
 }
 
 export const SolicitudSuccess: React.FC<SolicitudSuccessProps> = ({
@@ -24,10 +28,11 @@ export const SolicitudSuccess: React.FC<SolicitudSuccessProps> = ({
   onGoToTramites,
   onCreateAnother,
   onGoDetail,
-  requestNumber
+  requestNumber,
+  clientId,
+  clientFullName,
+  address
 }) => {
-
-
   return (
     <PageLayout className="request-new-page-success">
       <div className="solicitud-success">
@@ -36,7 +41,8 @@ export const SolicitudSuccess: React.FC<SolicitudSuccessProps> = ({
         </div>
         <h2>¡Solicitud Enviada!</h2>
         <p>
-          Tu solicitud para el trámite de una <strong>{tramite?.nombre}</strong> ha sido registrada con&nbsp;
+          La solicitud para el trámite de{' '}
+          <strong>{tramite?.nombre}</strong> ha sido registrada con&nbsp;
           <strong>
             {docsSubidos} documento{docsSubidos !== 1 ? 's' : ''}
           </strong>{' '}
@@ -45,7 +51,7 @@ export const SolicitudSuccess: React.FC<SolicitudSuccessProps> = ({
 
         <div className="solicitud-success__codes-container">
           <CopyableField
-            value={`${requestNumber}`}
+            value={`${requestNumber ?? ''}`}
             label="Número de Solicitud"
             labelIcon={<Hash size={14} />}
           />
@@ -59,15 +65,39 @@ export const SolicitudSuccess: React.FC<SolicitudSuccessProps> = ({
           )}
         </div>
 
+        <WalkInReceiptVoucher
+          requestNumber={requestNumber}
+          tramiteName={tramite?.nombre}
+          clientId={clientId}
+          clientFullName={clientFullName}
+          address={address}
+          docsSubidos={docsSubidos}
+        />
+
         <div className="solicitud-success__actions">
-          <Button variant="dashed" size='xs' onClick={onGoDetail} leftIcon={<List size={14} />}>
+          <Button
+            variant="dashed"
+            size="xs"
+            onClick={onGoDetail}
+            leftIcon={<List size={14} />}
+          >
             Ver Detalle
           </Button>
-          <Button variant="dashed" size='xs' onClick={onCreateAnother} leftIcon={<VscGitPullRequestNewChanges size={14} />}>
+          <Button
+            variant="dashed"
+            size="xs"
+            onClick={onCreateAnother}
+            leftIcon={<VscGitPullRequestNewChanges size={14} />}
+          >
             Nueva Solicitud
           </Button>
-          <Button variant="dashed" size='xs' onClick={onGoToTramites} leftIcon={<List size={14} />}>
-            Ir aTrámites
+          <Button
+            variant="dashed"
+            size="xs"
+            onClick={onGoToTramites}
+            leftIcon={<List size={14} />}
+          >
+            Ir a Trámites
           </Button>
         </div>
       </div>

@@ -12,9 +12,14 @@ import type {
   EmitInspectionOrderDto,
   StartInspectionDto,
   SubmitInspectionReportDto,
+  UploadSignedInspectionReportDto,
+  UploadSignedInspectionReportResult,
   ApproveInspectionReportDto,
   GenerateContractDto,
+  GeneratedContractResult,
+  AttachGeneratedContractDocumentsDto,
   SignContractDto,
+  RejectContractSignatureDto,
   EmitInstallationOrderDto,
   StartInstallationDto,
   RegisterCadastralDto
@@ -69,11 +74,17 @@ export interface ExpedienteResponse {
   costoTotal: number | null;
   informeAprobado: boolean | null;
   motivoRechazo: string | null;
+  urlInformeFirmado?: string | null;
   contratoId: string | null;
   numeroContrato: string | null;
   estadoFirma: string | null;
   valorTotal: number | null;
   urlContratoFirmado: string | null;
+  urlContratoAguaGenerado?: string | null;
+  urlContratoCanalizacionGenerado?: string | null;
+  urlContratoAguaFirmado?: string | null;
+  urlContratoCanalizacionFirmado?: string | null;
+  observacionFirma?: string | null;
   numeroCuenta: string | null;
   numeroMedidor: string | null;
   servicioActivo: boolean | null;
@@ -338,6 +349,48 @@ export class SolicitudRepositoryImpl implements SolicitudRepository {
     await this.client.post<void>('/inspection-report/ordenes/informe', dto);
   }
 
+  // ── Fase 9 (previo) — Subir informe técnico PDF firmado ──────────────────
+
+  async uploadSignedInspectionReport(
+    dto: UploadSignedInspectionReportDto
+  ): Promise<UploadSignedInspectionReportResult> {
+    if (!dto.reportId) throw new Error('El ID del informe es requerido');
+    if (!dto.userId) throw new Error('El ID del usuario es requerido');
+    if (!dto.signedReportFile) {
+      throw new Error(
+        'Debe adjuntar el archivo PDF firmado del informe técnico'
+      );
+    }
+
+    const formData = new FormData();
+    formData.append('reportId', dto.reportId);
+    formData.append('userId', dto.userId);
+    if (dto.solicitudId?.trim()) {
+      formData.append('solicitudId', dto.solicitudId.trim());
+    }
+    if (dto.documentTypeCode?.trim()) {
+      formData.append('documentTypeCode', dto.documentTypeCode.trim());
+    }
+    formData.append('file', dto.signedReportFile);
+
+    const response = await this.client.patch<
+      ApiResponse<UploadSignedInspectionReportResult>
+    >('/inspection-report/informes/documento-firmado', formData, {
+      headers: {
+        'Content-Type': 'multipart/form-data'
+      }
+    });
+
+    const data = response.data?.data;
+    if (!data?.signedReportUrl) {
+      throw new Error(
+        'El servidor no devolvió la referencia del informe firmado cargado'
+      );
+    }
+
+    return data;
+  }
+
   // ── Fase 9 — Aprobar / rechazar informe ──────────────────────────────────
 
   async approveInspectionReport(
@@ -349,18 +402,70 @@ export class SolicitudRepositoryImpl implements SolicitudRepository {
     await this.client.patch<void>('/inspection-report/informes/aprobar', dto);
   }
 
-  // ── Fase 10 — Generar contrato ────────────────────────────────────────────
+  // ── Fase 10 — Generar contrato (número automático + 2 PDFs generados) ─────
 
-  async generateContract(dto: GenerateContractDto): Promise<void> {
+  async generateContract(
+    dto: GenerateContractDto
+  ): Promise<GeneratedContractResult> {
     if (!dto.solicitudId) throw new Error('El ID de la solicitud es requerido');
-    if (!dto.contractNumber)
-      throw new Error('El número de contrato es requerido');
     if (!dto.generatorId) throw new Error('El ID del generador es requerido');
 
-    await this.client.post<void>('/contracts/solicitudes/generar', dto);
+    const response = await this.client.post<
+      ApiResponse<GeneratedContractResult>
+    >('/contracts/solicitudes/generar', dto);
+
+    const created = response.data?.data;
+    if (!created?.contractId || !created?.contractNumber) {
+      throw new Error(
+        'El servidor no devolvió los datos del contrato generado'
+      );
+    }
+
+    return created;
   }
 
-  // ── Fase 11 — Firmar contrato ─────────────────────────────────────────────
+  async attachGeneratedContractDocuments(
+    dto: AttachGeneratedContractDocumentsDto
+  ): Promise<GeneratedContractResult> {
+    if (!dto.contractId) throw new Error('El ID del contrato es requerido');
+    if (!dto.userId) throw new Error('El ID del usuario es requerido');
+    if (!dto.waterContractFile && !dto.sewerContractFile) {
+      throw new Error(
+        'Debe adjuntar al menos un PDF generado del contrato (Agua Potable o Canalización)'
+      );
+    }
+
+    const formData = new FormData();
+    formData.append('contractId', dto.contractId);
+    formData.append('userId', dto.userId);
+    if (dto.solicitudId?.trim()) {
+      formData.append('solicitudId', dto.solicitudId.trim());
+    }
+    if (dto.waterContractFile) {
+      formData.append('waterFile', dto.waterContractFile);
+    }
+    if (dto.sewerContractFile) {
+      formData.append('sewerFile', dto.sewerContractFile);
+    }
+
+    const response = await this.client.patch<
+      ApiResponse<GeneratedContractResult>
+    >('/contracts/documentos-generados', formData, {
+      headers: {
+        'Content-Type': 'multipart/form-data'
+      }
+    });
+
+    const updated = response.data?.data;
+    if (!updated) {
+      throw new Error(
+        'El servidor no devolvió confirmación de los contratos generados'
+      );
+    }
+    return updated;
+  }
+
+  // ── Fase 11 — Firmar contrato (2 documentos o 1 retrocompatible) ──────────
 
   async signContract(dto: SignContractDto): Promise<void> {
     if (!dto.contractId) throw new Error('El ID del contrato es requerido');
@@ -369,13 +474,22 @@ export class SolicitudRepositoryImpl implements SolicitudRepository {
     if (!dto.userId) throw new Error('El ID del usuario es requerido');
 
     const normalizedUrl = dto.signedContractUrl?.trim();
-    if (!dto.signedContractFile && !normalizedUrl) {
+    const normalizedWaterUrl = dto.waterSignedContractUrl?.trim();
+    const normalizedSewerUrl = dto.sewerSignedContractUrl?.trim();
+    const hasExistingUrls = Boolean(
+      normalizedUrl || normalizedWaterUrl || normalizedSewerUrl
+    );
+    const hasFiles = Boolean(
+      dto.waterSignedFile || dto.sewerSignedFile || dto.signedContractFile
+    );
+
+    if (!hasFiles && !hasExistingUrls) {
       throw new Error(
-        'Debe adjuntar el archivo físico del contrato firmado o indicar su URL'
+        'Debe adjuntar al menos un contrato firmado (Agua Potable y/o Canalización) o indicar su URL'
       );
     }
 
-    if (dto.signedContractFile) {
+    if (hasFiles) {
       const formData = new FormData();
       formData.append('contractId', dto.contractId);
       formData.append('signatureStatus', dto.signatureStatus);
@@ -386,7 +500,15 @@ export class SolicitudRepositoryImpl implements SolicitudRepository {
       if (dto.documentTypeCode?.trim()) {
         formData.append('documentTypeCode', dto.documentTypeCode.trim());
       }
-      formData.append('file', dto.signedContractFile);
+      if (dto.waterSignedFile) {
+        formData.append('waterFile', dto.waterSignedFile);
+      }
+      if (dto.sewerSignedFile) {
+        formData.append('sewerFile', dto.sewerSignedFile);
+      }
+      if (dto.signedContractFile) {
+        formData.append('file', dto.signedContractFile);
+      }
 
       await this.client.patch<void>('/contracts/firmar', formData, {
         headers: {
@@ -399,8 +521,33 @@ export class SolicitudRepositoryImpl implements SolicitudRepository {
     await this.client.patch<void>('/contracts/firmar', {
       contractId: dto.contractId,
       signatureStatus: dto.signatureStatus,
-      signedContractUrl: normalizedUrl,
+      signedContractUrl:
+        normalizedUrl || normalizedWaterUrl || normalizedSewerUrl,
+      waterSignedContractUrl: normalizedWaterUrl || undefined,
+      sewerSignedContractUrl: normalizedSewerUrl || undefined,
       userId: dto.userId
+    });
+  }
+
+  async rejectContractSignature(
+    dto: RejectContractSignatureDto
+  ): Promise<void> {
+    if (!dto.contractId?.trim()) {
+      throw new Error('El ID del contrato es requerido.');
+    }
+    if (!dto.reason?.trim() || dto.reason.trim().length < 5) {
+      throw new Error(
+        'Debe ingresar un motivo de observación (mínimo 5 caracteres).'
+      );
+    }
+    if (!dto.reviewerId?.trim()) {
+      throw new Error('El ID del revisor es requerido.');
+    }
+
+    await this.client.patch<void>('/contracts/observar-firma', {
+      contractId: dto.contractId.trim(),
+      reason: dto.reason.trim(),
+      reviewerId: dto.reviewerId.trim()
     });
   }
 
@@ -487,6 +634,9 @@ export class SolicitudRepositoryImpl implements SolicitudRepository {
     }
 
     formData.append('additionalInfo', JSON.stringify(dto.additionalInfo));
+    if (dto.intakeChannel) {
+      formData.append('intakeChannel', dto.intakeChannel);
+    }
 
     const docTypeIds: string[] = [];
     const docDescriptions: string[] = [];

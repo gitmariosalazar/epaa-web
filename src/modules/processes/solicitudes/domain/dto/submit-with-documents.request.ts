@@ -5,7 +5,9 @@
  *   2. INSERT INTO acometidas.documento_adjunto (batch)
  *   3. fn_cambiar_estado_solicitud(id, 'DOCS_SUBMITTED', ...)
  */
-export type SolicitudConnectionType = 'AGUA_POTABLE' | 'ALCANTARILLADO';
+export type SolicitudConnectionType = 'AGUA_POTABLE' | 'ALCANTARILLADO' | 'AMBAS';
+
+export type SolicitudIntakeChannel = 'PRESENCIAL' | 'PORTAL_WEB';
 
 export interface SubmitWithDocumentsRequest {
   clientId: string;
@@ -17,8 +19,9 @@ export interface SubmitWithDocumentsRequest {
   cadastralKey: string;
   longitude: number | null;
   latitude: number | null;
-  additionalInfo: Record<string, any>;
+  additionalInfo: Record<string, unknown>;
   documents: SubmitDocumentItem[];
+  intakeChannel?: SolicitudIntakeChannel;
 }
 
 export interface SubmitDocumentItem {

@@ -1,5 +1,6 @@
 import type {
   DocumentoAdjuntoResponse,
+  ExpedienteResponse,
   SolicitudOrdenTrabajoResponse
 } from '../models/Solicitud';
 import { OFFICIAL_SOLICITUD_DOCUMENT_TYPE_ID } from '../models/OfficialSolicitudForm';
@@ -111,9 +112,66 @@ export const isInspectionWorkOrderCompleted = (
 };
 
 /**
- * Localiza la orden de trabajo de instalación asociada a la solicitud.
+ * Localiza la orden de trabajo de instalación activa/más reciente asociada a la solicitud.
  */
 export const findInstallationWorkOrder = (
   workOrders: readonly SolicitudOrdenTrabajoResponse[]
-): SolicitudOrdenTrabajoResponse | undefined =>
-  workOrders.find((wo) => wo.tipoOrden === 'INSTALACION');
+): SolicitudOrdenTrabajoResponse | undefined => {
+  const installationOrders = workOrders.filter(
+    (wo) => wo.tipoOrden === 'INSTALACION'
+  );
+  if (installationOrders.length === 0) return undefined;
+  return (
+    installationOrders.find(
+      (wo) => wo.estadoOt !== 'RECHAZADA_TECNICA' && wo.estadoOt !== 'ANULADA'
+    ) ?? installationOrders[installationOrders.length - 1]
+  );
+};
+
+/**
+ * Determina si la solicitud tiene una instalación en curso en campo (Fase 13).
+ */
+export const isInstallationInProgress = (
+  solicitud?: Pick<ExpedienteResponse, 'estado'> | null
+): boolean => solicitud?.estado === 'INSTALACION_EN_PROCESO';
+
+/**
+ * Determina si la solicitud tuvo una instalación fallida y requiere re-emitir OT.
+ */
+export const canReemitInstallationOrder = (
+  solicitud?: Pick<ExpedienteResponse, 'estado'> | null
+): boolean => solicitud?.estado === 'INSTALACION_FALLIDA';
+
+/**
+ * Determina si la solicitud se encuentra en Fase 9 (revisión de informe técnico).
+ */
+export const isInspectionReportInReviewPhase = (
+  solicitud?: Pick<ExpedienteResponse, 'estado' | 'informeId'> | null
+): boolean => {
+  if (!solicitud) return false;
+  return (
+    solicitud.estado === 'INFORME_EN_REVISION' ||
+    (solicitud.estado === 'INSPECCION_EN_PROCESO' &&
+      Boolean(solicitud.informeId))
+  );
+};
+
+/**
+ * Determina si el informe técnico ya cuenta con su PDF firmado cargado.
+ */
+export const hasSignedInspectionReport = (
+  solicitud?: Pick<ExpedienteResponse, 'urlInformeFirmado'> | null
+): boolean => Boolean(solicitud?.urlInformeFirmado?.trim());
+
+/**
+ * Regla de compuerta de Fase 9:
+ * Solo permite emitir dictamen (aprobar o rechazar) una vez cargado el PDF firmado.
+ */
+export const canEmitInspectionVerdict = (
+  solicitud?: Pick<
+    ExpedienteResponse,
+    'estado' | 'informeId' | 'urlInformeFirmado'
+  > | null
+): boolean =>
+  isInspectionReportInReviewPhase(solicitud) &&
+  hasSignedInspectionReport(solicitud);

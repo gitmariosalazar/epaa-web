@@ -17,6 +17,7 @@ interface SolicitudDocsCardProps {
   onOpenCroquisCorrection?: (doc: DocumentoAdjuntoResponse) => void;
   uploadingDocId?: string | null;
   onBulkCorrectionsClick?: () => void;
+  onOpenDossier?: () => void;
 }
 
 export const SolicitudDocsCard: React.FC<SolicitudDocsCardProps> = ({
@@ -27,6 +28,7 @@ export const SolicitudDocsCard: React.FC<SolicitudDocsCardProps> = ({
   onOpenCroquisCorrection,
   uploadingDocId,
   onBulkCorrectionsClick,
+  onOpenDossier
 }) => {
   const hasDocs = solicitud.documentos?.length > 0;
   const hasRejectedDocs = getRejectedDocuments(solicitud.documentos).length > 0;
@@ -38,18 +40,35 @@ export const SolicitudDocsCard: React.FC<SolicitudDocsCardProps> = ({
         <h3 className="sol-detail-card__title">
           Requisitos y Documentos Adjuntos
         </h3>
-        {hasDocs && (
-          <div style={{ marginLeft: 'auto', display: 'flex', gap: '0.5rem' }}>
-            {hasRejectedDocs && onBulkCorrectionsClick && (
-              <Button
-                variant="primary"
-                size="xs"
-                leftIcon={<Upload size={14} />}
-                onClick={onBulkCorrectionsClick}
-              >
-                Subir Documentos Rechazados
-              </Button>
-            )}
+        <div
+          style={{
+            marginLeft: 'auto',
+            display: 'flex',
+            gap: '0.5rem',
+            flexWrap: 'wrap'
+          }}
+        >
+          {onOpenDossier && (
+            <Button
+              variant="dashed"
+              size="xs"
+              leftIcon={<FolderOpen size={14} />}
+              onClick={onOpenDossier}
+            >
+              Ver Categorizados
+            </Button>
+          )}
+          {hasDocs && hasRejectedDocs && onBulkCorrectionsClick && (
+            <Button
+              variant="primary"
+              size="xs"
+              leftIcon={<Upload size={14} />}
+              onClick={onBulkCorrectionsClick}
+            >
+              Subir Documentos Rechazados
+            </Button>
+          )}
+          {hasDocs && (
             <Button
               variant="outline"
               size="xs"
@@ -58,8 +77,8 @@ export const SolicitudDocsCard: React.FC<SolicitudDocsCardProps> = ({
             >
               Visor Completo
             </Button>
-          </div>
-        )}
+          )}
+        </div>
       </div>
       {!hasDocs ? (
         <div className="sol-detail-no-docs">

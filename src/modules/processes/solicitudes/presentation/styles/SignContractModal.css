@@ -2,15 +2,57 @@
    SignContractModal — Fase 11
    ============================================================ */
 
-.sign-contract-modal {
-  max-width: 680px;
+.sign-contract-modal__body {
+  padding: 0.75rem 0.9rem;
 }
 
-.sign-contract-modal__body {
-  overflow-y: auto;
-  max-height: calc(90vh - 96px);
+.sign-contract-modal__footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.6rem;
+  width: 100%;
 }
 
 .sign-contract-modal__upload-card {
   width: 100%;
+}
+
+.sign-contract-modal__observe-box {
+  margin-top: 0.35rem;
+  padding: 0.75rem 0.85rem;
+  border-radius: 10px;
+  border: 1px dashed rgba(245, 158, 11, 0.55);
+  background: rgba(245, 158, 11, 0.06);
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.sign-contract-modal__observe-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+}
+
+.sign-contract-modal__observe-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: #b45309;
+}
+
+.sign-contract-modal__observe-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.sign-contract-modal__observe-actions {
+  display: flex;
+  justify-content: flex-end;
 }

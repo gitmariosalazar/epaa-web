@@ -1,10 +1,11 @@
 import React, { useState } from 'react';
-import { BarChart2, CheckCircle, DollarSign, FileCheck2 } from 'lucide-react';
+import { BarChart2, CheckCircle, DollarSign, Eye, FileCheck2 } from 'lucide-react';
 import { Card } from '@/shared/presentation/components/Card/Card';
 import { Button } from '@/shared/presentation/components/Button/Button';
 import { ColorChip } from '@/shared/presentation/components/chip/ColorChip';
 import type { RequestDetailByClientResponse } from '../../../domain/models/Solicitud';
 import { TechnicalFeasibilitySheetModal } from '../inspection-report/TechnicalFeasibilitySheetModal';
+import { SignedInspectionReportPreviewModal } from '../inspection-report/SignedInspectionReportPreviewModal';
 
 interface SolicitudTechnicalReportCardProps {
   solicitud: RequestDetailByClientResponse;
@@ -14,6 +15,7 @@ export const SolicitudTechnicalReportCard: React.FC<
   SolicitudTechnicalReportCardProps
 > = ({ solicitud }) => {
   const [sheetModalOpen, setSheetModalOpen] = useState(false);
+  const [signedPreviewOpen, setSignedPreviewOpen] = useState(false);
 
   const showReport =
     !!solicitud.informeId &&
@@ -62,6 +64,17 @@ export const SolicitudTechnicalReportCard: React.FC<
           >
             Hoja EPAA-SERV (4 Firmas)
           </Button>
+          {solicitud.urlInformeFirmado && (
+            <Button
+              type="button"
+              variant="outline"
+              size="xs"
+              leftIcon={<Eye size={13} />}
+              onClick={() => setSignedPreviewOpen(true)}
+            >
+              Ver PDF Firmado
+            </Button>
+          )}
           <ColorChip
             color={statusColor}
             label={statusLabel}
@@ -141,6 +154,15 @@ export const SolicitudTechnicalReportCard: React.FC<
           isOpen={sheetModalOpen}
           onClose={() => setSheetModalOpen(false)}
           solicitud={solicitud}
+        />
+      )}
+
+      {signedPreviewOpen && solicitud.urlInformeFirmado && (
+        <SignedInspectionReportPreviewModal
+          isOpen={signedPreviewOpen}
+          onClose={() => setSignedPreviewOpen(false)}
+          signedReportUrl={solicitud.urlInformeFirmado}
+          solicitudNumero={solicitud.solicitudNumero}
         />
       )}
     </Card>

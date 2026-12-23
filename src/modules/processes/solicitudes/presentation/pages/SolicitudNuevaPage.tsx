@@ -231,6 +231,7 @@ export const SolicitudNuevaPage: React.FC = () => {
         referencia: form.detalles?.referencia || '',
         diametro_solicitado: form.detalles?.diametro_solicitado || '',
         observaciones: form.detalles?.observaciones || '',
+        canal_ingreso: 'PRESENCIAL',
         solicitud_oficial: buildOfficialSolicitudMetadata(officialSolicitudDraft)
       };
 
@@ -245,7 +246,8 @@ export const SolicitudNuevaPage: React.FC = () => {
         longitude: officialSolicitudDraft.coordinates?.lng ?? null,
         latitude: officialSolicitudDraft.coordinates?.lat ?? null,
         additionalInfo,
-        documents: documentsPayload
+        documents: documentsPayload,
+        intakeChannel: 'PRESENCIAL'
       };
 
       const useCase = new SubmitWithDocumentsUseCase(new SolicitudRepositoryImpl());
@@ -295,12 +297,30 @@ export const SolicitudNuevaPage: React.FC = () => {
 
 
   if (submitted) {
+    const submittedAddress = [
+      form.detalles?.calle_principal,
+      form.detalles?.calle_secundaria
+        ? `y ${form.detalles.calle_secundaria}`
+        : '',
+      form.detalles?.barrio ? `Sector ${form.detalles.barrio}` : '',
+      form.detalles?.parroquia ? `Parroquia ${form.detalles.parroquia}` : ''
+    ]
+      .filter(Boolean)
+      .join(', ');
+    const submittedClientName = [form.nombres, form.apellidos]
+      .filter(Boolean)
+      .join(' ')
+      .trim();
+
     return (
       <SolicitudSuccess
         tramite={tramite}
         docsSubidos={docsSubidos}
         requestNumber={requestNumber}
         createdSolicitudId={createdSolicitudId}
+        clientId={form.cedula}
+        clientFullName={submittedClientName || null}
+        address={submittedAddress || null}
         onGoDetail={handleViewRequest}
         onGoToTramites={() => navigate('/tramites')}
         onCreateAnother={() => {

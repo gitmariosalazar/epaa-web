@@ -44,6 +44,8 @@ import { CorrectOfficialCroquisModal } from '../components/modals/CorrectOfficia
 import type { DocumentoAdjuntoResponse } from '../../domain/models/Solicitud';
 import { EmitInspectionOrderModal } from '../components/EmitInspectionOrderModal';
 import { SubmitInspectionReportModal } from '../components/SubmitInspectionReportModal';
+import { TechnicalFeasibilitySheetModal } from '../components/inspection-report/TechnicalFeasibilitySheetModal';
+import { UploadSignedInspectionReportModal } from '../components/UploadSignedInspectionReportModal';
 import { ApproveInspectionReportModal } from '../components/ApproveInspectionReportModal';
 import { GenerateContractModal } from '../components/GenerateContractModal';
 import { SignContractModal } from '../components/SignContractModal';
@@ -58,6 +60,7 @@ import { SolicitudDocsCard } from '../components/detail/SolicitudDocsCard';
 import { SolicitudMetricsCard } from '../components/detail/SolicitudMetricsCard';
 import { SolicitudTimelineCard } from '../components/detail/SolicitudTimelineCard';
 import { SolicitudTechnicalReportCard } from '../components/detail/SolicitudTechnicalReportCard';
+import { SolicitudContractCard } from '../components/detail/SolicitudContractCard';
 import { SolicitudWorkOrderCard } from '../components/detail/SolicitudWorkOrderCard';
 
 // ── Icons & Styles ────────────────────────────────────────────────────────────
@@ -73,7 +76,10 @@ import {
   ShieldCheck,
   Zap,
   Play,
-  ChevronRight
+  ChevronRight,
+  Download,
+  Upload,
+  FolderOpen
 } from 'lucide-react';
 import '../styles/SolicitudDetailPage.css';
 
@@ -146,7 +152,13 @@ export const SolicitudDetailPage: React.FC = () => {
     rejectedDocuments,
     paymentDocument,
     inspectionWorkOrder,
+    installationWorkOrder,
     isInspectionCompleted,
+    isInstallationInProgress,
+    canReemitInstallationOrder,
+    isReportInReviewPhase,
+    hasSignedReport,
+    canEmitReportVerdict,
     isLoading,
     isRefreshing,
     error,
@@ -183,6 +195,8 @@ export const SolicitudDetailPage: React.FC = () => {
     useState<DocumentoAdjuntoResponse | null>(null);
   const [emitInspectionOpen, setEmitInspectionOpen] = useState(false);
   const [submitReportOpen, setSubmitReportOpen] = useState(false);
+  const [feasibilitySheetOpen, setFeasibilitySheetOpen] = useState(false);
+  const [uploadSignedReportOpen, setUploadSignedReportOpen] = useState(false);
   const [approveReportOpen, setApproveReportOpen] = useState(false);
   const [generateContractOpen, setGenerateContractOpen] = useState(false);
   const [signContractOpen, setSignContractOpen] = useState(false);
@@ -232,6 +246,19 @@ export const SolicitudDetailPage: React.FC = () => {
           onBack={() => navigate(-1)}
           onRefresh={reload}
           isRefreshing={isRefreshing}
+          extraActions={
+            <Button
+              variant="dashed"
+              size="sm"
+              color="primary"
+              leftIcon={<FolderOpen size={15} />}
+              onClick={() =>
+                navigate(`/solicitudes/${solicitud.solicitudId}/documentos`)
+              }
+            >
+              Centro Documental
+            </Button>
+          }
         />
       }
     >
@@ -443,18 +470,56 @@ export const SolicitudDetailPage: React.FC = () => {
                 />
               )}
 
-            {/* Fase 9: Aprobar / rechazar informe */}
-            {(solicitud.estado === 'INFORME_EN_REVISION' ||
-              (solicitud.estado === 'INSPECCION_EN_PROCESO' &&
-                solicitud.informeId)) && (
-              <PhaseActionBtn
-                color="#06b6d4"
-                bg="rgba(6,182,212,0.1)"
-                icon={<ShieldCheck size={18} />}
-                label="Emitir Dictamen — Aprobar o Rechazar Informe"
-                description="Revisar el informe técnico y emitir la resolución de aprobación o rechazo"
-                onClick={() => setApproveReportOpen(true)}
-              />
+            {/* Fase 9: Generar PDF para firmas -> Subir PDF firmado -> Emitir dictamen */}
+            {isReportInReviewPhase && (
+              <>
+                <PhaseActionBtn
+                  color="#6366f1"
+                  bg="rgba(99,102,241,0.1)"
+                  icon={<Download size={18} />}
+                  label="Generar y Descargar Solicitud / Informe PDF para Firmas"
+                  description="Generar la Hoja Oficial EPAA-SERV (4 firmas departamentales) en PDF para recabar las firmas correspondientes"
+                  onClick={() => setFeasibilitySheetOpen(true)}
+                />
+
+                <PhaseActionBtn
+                  color={hasSignedReport ? '#10b981' : '#f59e0b'}
+                  bg={
+                    hasSignedReport
+                      ? 'rgba(16,185,129,0.1)'
+                      : 'rgba(245,158,11,0.1)'
+                  }
+                  icon={
+                    hasSignedReport ? (
+                      <FileCheck size={18} />
+                    ) : (
+                      <Upload size={18} />
+                    )
+                  }
+                  label={
+                    hasSignedReport
+                      ? 'Solicitud / Informe PDF Firmado Cargado (Reemplazar)'
+                      : 'Subir Solicitud / Informe PDF Firmado'
+                  }
+                  description={
+                    hasSignedReport
+                      ? 'El PDF firmado ya fue cargado. Puede visualizarlo o reemplazarlo antes de emitir el dictamen'
+                      : 'Adjunte el PDF firmado con las firmas correspondientes para habilitar la emisión del dictamen'
+                  }
+                  onClick={() => setUploadSignedReportOpen(true)}
+                />
+
+                {canEmitReportVerdict && (
+                  <PhaseActionBtn
+                    color="#06b6d4"
+                    bg="rgba(6,182,212,0.1)"
+                    icon={<ShieldCheck size={18} />}
+                    label="Emitir Dictamen — Aprobar o Rechazar Informe"
+                    description="Revisar el informe técnico firmado y emitir la resolución de aprobación o rechazo"
+                    onClick={() => setApproveReportOpen(true)}
+                  />
+                )}
+              </>
             )}
 
             {/* Fase 10: Generar contrato */}
@@ -476,8 +541,16 @@ export const SolicitudDetailPage: React.FC = () => {
                   color="#10b981"
                   bg="rgba(16,185,129,0.1)"
                   icon={<FileCheck size={18} />}
-                  label="Registrar Firma del Contrato"
-                  description="Registrar la firma del cliente y formalizar el contrato de servicio"
+                  label={
+                    solicitud.estadoFirma === 'FIRMADO_USUARIO'
+                      ? 'Revisar Contratos Firmados y Contrafirmar (EPAA-AA)'
+                      : 'Registrar Firma del Contrato'
+                  }
+                  description={
+                    solicitud.estadoFirma === 'FIRMADO_USUARIO'
+                      ? 'El cliente ya subió los contratos firmados. Revíselos y registre la contrafirma de EPAA para avanzar a instalación'
+                      : 'Registrar la firma del cliente y/o EPAA para formalizar los contratos de servicio'
+                  }
                   onClick={() => setSignContractOpen(true)}
                 />
               )}
@@ -509,6 +582,40 @@ export const SolicitudDetailPage: React.FC = () => {
               />
             )}
 
+            {/* Fase 13b: Instalación en proceso → acceso directo a OT para informe de instalación */}
+            {isInstallationInProgress && (
+              <PhaseActionBtn
+                color="#0ea5e9"
+                bg="rgba(14,165,233,0.1)"
+                icon={<Wrench size={18} />}
+                label={
+                  installationWorkOrder?.codigoOrden
+                    ? `Ir a OT ${installationWorkOrder.codigoOrden} — Registrar Informe de Instalación`
+                    : 'Ir a Orden de Trabajo — Registrar Informe de Instalación'
+                }
+                description="Abrir la orden de trabajo de instalación para cargar el informe de campo y finalizar o reportar incidencias"
+                onClick={() =>
+                  navigate(
+                    installationWorkOrder?.codigoOrden
+                      ? `/work-orders/search?code=${encodeURIComponent(installationWorkOrder.codigoOrden)}`
+                      : '/work-orders/search'
+                  )
+                }
+              />
+            )}
+
+            {/* Fase 13c: Instalación fallida → re-emitir OT de instalación */}
+            {canReemitInstallationOrder && (
+              <PhaseActionBtn
+                color="#ef4444"
+                bg="rgba(239,68,68,0.1)"
+                icon={<Wrench size={18} />}
+                label="Re-emitir Orden de Trabajo — Instalación"
+                description="La instalación anterior fue reportada como fallida. Reprograme una nueva orden de instalación"
+                onClick={() => setEmitInstallationOpen(true)}
+              />
+            )}
+
             {/* Fase 14: Registro catastral */}
             {(solicitud.estado === 'INSTALACION_COMPLETADA' ||
               solicitud.estado === 'REGISTRO_CATASTRAL_PENDIENTE') && (
@@ -522,6 +629,9 @@ export const SolicitudDetailPage: React.FC = () => {
               />
             )}
           </div>
+
+          {/* ══ PANEL CONTRATO (cuando aplica) ══ */}
+          <SolicitudContractCard solicitud={solicitud} />
 
           {/* ══ PANEL INFORME (cuando aplica) ══ */}
           <SolicitudTechnicalReportCard solicitud={solicitud} />
@@ -548,6 +658,9 @@ export const SolicitudDetailPage: React.FC = () => {
             onOpenCroquisCorrection={(doc) => setCroquisDocToCorrect(doc)}
             uploadingDocId={uploadingDocId}
             onBulkCorrectionsClick={() => setSubmitCorrectionsModalOpen(true)}
+            onOpenDossier={() =>
+              navigate(`/solicitudes/${solicitud.solicitudId}/documentos`)
+            }
           />
         </div>
 
@@ -705,8 +818,32 @@ export const SolicitudDetailPage: React.FC = () => {
         />
       )}
 
-      {/* Fase 9: Aprobar informe */}
-      {approveReportOpen && (
+      {/* Fase 9.1: Generar y descargar PDF para firmas (Hoja EPAA-SERV) */}
+      {feasibilitySheetOpen && (
+        <TechnicalFeasibilitySheetModal
+          isOpen={feasibilitySheetOpen}
+          onClose={() => setFeasibilitySheetOpen(false)}
+          solicitud={solicitud}
+        />
+      )}
+
+      {/* Fase 9.2: Subir solicitud / informe técnico PDF firmado */}
+      {uploadSignedReportOpen && solicitud.informeId && (
+        <UploadSignedInspectionReportModal
+          isOpen={uploadSignedReportOpen}
+          onClose={() => setUploadSignedReportOpen(false)}
+          reportId={solicitud.informeId}
+          solicitudId={solicitud.solicitudId}
+          solicitudNumero={solicitud.solicitudNumero}
+          userId={user?.userId ?? ''}
+          existingSignedReportUrl={solicitud.urlInformeFirmado}
+          onOpenGeneratePdf={() => setFeasibilitySheetOpen(true)}
+          onSuccess={reload}
+        />
+      )}
+
+      {/* Fase 9.3: Aprobar informe (solo habilitado cuando existe el PDF firmado) */}
+      {approveReportOpen && canEmitReportVerdict && (
         <ApproveInspectionReportModal
           isOpen={approveReportOpen}
           onClose={() => setApproveReportOpen(false)}
@@ -729,6 +866,7 @@ export const SolicitudDetailPage: React.FC = () => {
           propertyUse={solicitud.usoPredio}
           defaultMaterialCost={solicitud.costoMateriales ?? undefined}
           defaultLaborCost={solicitud.costoManoObra ?? undefined}
+          solicitud={solicitud}
           onSuccess={reload}
         />
       )}
@@ -739,9 +877,17 @@ export const SolicitudDetailPage: React.FC = () => {
           isOpen={signContractOpen}
           onClose={() => setSignContractOpen(false)}
           contractId={solicitud.contratoId}
+          contractNumber={solicitud.numeroContrato}
           solicitudId={solicitud.solicitudId}
           solicitudNumero={solicitud.solicitudNumero}
           userId={user?.userId ?? ''}
+          waterGeneratedContractUrl={solicitud.urlContratoAguaGenerado}
+          sewerGeneratedContractUrl={solicitud.urlContratoCanalizacionGenerado}
+          waterSignedContractUrl={solicitud.urlContratoAguaFirmado}
+          sewerSignedContractUrl={solicitud.urlContratoCanalizacionFirmado}
+          existingSignedContractUrl={solicitud.urlContratoFirmado}
+          currentSignatureStatus={solicitud.estadoFirma}
+          currentSignatureObservation={solicitud.observacionFirma}
           onSuccess={reload}
         />
       )}

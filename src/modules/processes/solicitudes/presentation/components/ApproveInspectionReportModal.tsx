@@ -8,7 +8,7 @@ import { SolicitudRepositoryImpl } from '../../infrastructure/repositories/Solic
 import { MessageToastCustom } from '@/shared/presentation/components/toast/CustomMessageToast';
 import { Button } from '@/shared/presentation/components/Button/Button';
 import { Modal } from '@/shared/presentation/components/Modal/Modal';
-import { ShieldCheck, CheckCircle, XCircle, Clock, FileText } from 'lucide-react';
+import { ShieldCheck, CheckCircle, XCircle, Clock, FileText, Eye } from 'lucide-react';
 import { useWorkOrderRequestViewModel } from '../hooks/useWorkOrderRequestViewModel';
 import { WorkOrderRequestProvider } from '../context/WorkOrderRequestProvider';
 import '../styles/ActionModal.css';
@@ -19,6 +19,7 @@ import type { RequestDetailByClientResponse } from '../../domain/models/Solicitu
 import WorkOrderDetails from './WorkOrderDetails';
 import { InspectionReportSummaryGrid } from './inspection-report/InspectionReportSummaryGrid';
 import { TechnicalFeasibilitySheetModal } from './inspection-report/TechnicalFeasibilitySheetModal';
+import { SignedInspectionReportPreviewModal } from './inspection-report/SignedInspectionReportPreviewModal';
 import { Divider } from '@/shared/presentation/components/divider/Divider';
 import { MdMessage } from 'react-icons/md';
 
@@ -41,6 +42,7 @@ const ApproveInspectionReportModalInner: React.FC<ApproveInspectionReportModalPr
   const [rejectionReason, setRejectionReason] = useState('');
   const [loading, setLoading] = useState(false);
   const [sheetModalOpen, setSheetModalOpen] = useState(false);
+  const [signedPreviewOpen, setSignedPreviewOpen] = useState(false);
 
   // Inyectamos el ViewModel de Clean Architecture
   const { fetchInspectionReport, inspectionReport, loading: loadingReport, error } = useWorkOrderRequestViewModel();
@@ -171,17 +173,30 @@ const ApproveInspectionReportModalInner: React.FC<ApproveInspectionReportModalPr
               <h4 className="approve-modal__report-title">
                 <FileText size={15} /> Detalles del Informe
               </h4>
-              {solicitud && (
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="xs"
-                  leftIcon={<FileText size={13} />}
-                  onClick={() => setSheetModalOpen(true)}
-                >
-                  Hoja EPAA-SERV (4 Firmas)
-                </Button>
-              )}
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
+                {(solicitud?.urlInformeFirmado || inspectionReport.signedReportUrl) && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="xs"
+                    leftIcon={<Eye size={13} />}
+                    onClick={() => setSignedPreviewOpen(true)}
+                  >
+                    Ver PDF Firmado
+                  </Button>
+                )}
+                {solicitud && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="xs"
+                    leftIcon={<FileText size={13} />}
+                    onClick={() => setSheetModalOpen(true)}
+                  >
+                    Hoja EPAA-SERV (4 Firmas)
+                  </Button>
+                )}
+              </div>
             </div>
             <InspectionReportSummaryGrid report={inspectionReport} />
             {inspectionReport.observations && (
@@ -252,6 +267,18 @@ const ApproveInspectionReportModalInner: React.FC<ApproveInspectionReportModalPr
           initialReport={inspectionReport}
         />
       )}
+
+      {signedPreviewOpen &&
+        (solicitud?.urlInformeFirmado || inspectionReport?.signedReportUrl) && (
+          <SignedInspectionReportPreviewModal
+            isOpen={signedPreviewOpen}
+            onClose={() => setSignedPreviewOpen(false)}
+            signedReportUrl={
+              solicitud?.urlInformeFirmado ?? inspectionReport?.signedReportUrl
+            }
+            solicitudNumero={solicitudNumero}
+          />
+        )}
     </Modal>
   );
 };

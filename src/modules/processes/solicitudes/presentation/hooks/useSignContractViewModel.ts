@@ -1,4 +1,5 @@
 import { useState, useCallback } from 'react';
+import { RejectContractSignatureUseCase } from '../../application/usecases/RejectContractSignatureUseCase';
 import { SignContractUseCase } from '../../application/usecases/SignContractUseCase';
 import { SIGNED_CONTRACT_DOCUMENT_TYPE_CODE } from '../../domain/constants/ContractSigningConfig';
 import type { ContractSignatureStatus } from '../../domain/repositories/SolicitudRepository';
@@ -7,12 +8,17 @@ import { MessageToastCustom } from '@/shared/presentation/components/toast/Custo
 
 export interface SignContractViewModelDependencies {
   readonly signContractUseCase?: SignContractUseCase;
+  readonly rejectContractSignatureUseCase?: RejectContractSignatureUseCase;
 }
 
 export interface UseSignContractViewModelProps {
   readonly contractId: string;
   readonly solicitudId?: string;
   readonly userId: string;
+  readonly initialSignatureStatus?: ContractSignatureStatus;
+  readonly existingWaterSignedUrl?: string | null;
+  readonly existingSewerSignedUrl?: string | null;
+  readonly existingSignedUrl?: string | null;
   readonly onSuccess: () => void;
   readonly onClose: () => void;
   readonly dependencies?: SignContractViewModelDependencies;
@@ -37,53 +43,151 @@ const getErrorMessage = (error: unknown, fallback: string): string => {
 /**
  * useSignContractViewModel — Presentation ViewModel (MVVM + SRP + DIP)
  *
- * Manages contract signature state, physical signed contract file selection,
- * validation feedback, and execution of `SignContractUseCase`. Zero `any`.
+ * Manages contract signature state for BOTH official contracts
+ * (`Contrato de Agua Potable EPAA-AA-FCO-07` & `Contrato de Canalización EPAA-AA-FCO-08`),
+ * validation feedback, signature observation/return to client, and execution
+ * of `SignContractUseCase` / `RejectContractSignatureUseCase`. Zero `any`.
  */
 export const useSignContractViewModel = ({
   contractId,
   solicitudId,
   userId,
+  initialSignatureStatus = 'COMPLETO',
+  existingWaterSignedUrl,
+  existingSewerSignedUrl,
+  existingSignedUrl,
   onSuccess,
   onClose,
   dependencies
 }: UseSignContractViewModelProps) => {
-  const [signContractUseCase] = useState(
-    () =>
-      dependencies?.signContractUseCase ??
-      new SignContractUseCase(new SolicitudRepositoryImpl())
-  );
+  const [resolvedUseCases] = useState(() => {
+    const repo =
+      dependencies?.signContractUseCase &&
+      dependencies?.rejectContractSignatureUseCase
+        ? null
+        : new SolicitudRepositoryImpl();
+    return {
+      signContractUseCase:
+        dependencies?.signContractUseCase ??
+        new SignContractUseCase(repo ?? new SolicitudRepositoryImpl()),
+      rejectContractSignatureUseCase:
+        dependencies?.rejectContractSignatureUseCase ??
+        new RejectContractSignatureUseCase(repo ?? new SolicitudRepositoryImpl())
+    };
+  });
 
   const [signatureStatus, setSignatureStatus] =
-    useState<ContractSignatureStatus>('COMPLETO');
-  const [signedContractFile, setSignedContractFile] = useState<File | null>(
-    null
-  );
-  const [fileError, setFileError] = useState<string | null>(null);
+    useState<ContractSignatureStatus>(initialSignatureStatus);
+  const [waterSignedFile, setWaterSignedFile] = useState<File | null>(null);
+  const [sewerSignedFile, setSewerSignedFile] = useState<File | null>(null);
+  const [waterFileError, setWaterFileError] = useState<string | null>(null);
+  const [sewerFileError, setSewerFileError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
-  const handleSelectFile = useCallback((file: File) => {
-    setSignedContractFile(file);
-    setFileError(null);
+  // ── Hybrid signature observation state ──
+  const [showObservationPanel, setShowObservationPanel] = useState(false);
+  const [observationReason, setObservationReason] = useState('');
+  const [isObserving, setIsObserving] = useState(false);
+
+  const isBusy = loading || isObserving;
+
+  const handleSelectWaterFile = useCallback((file: File) => {
+    setWaterSignedFile(file);
+    setWaterFileError(null);
   }, []);
 
-  const handleRemoveFile = useCallback(() => {
-    setSignedContractFile(null);
-    setFileError(null);
+  const handleRemoveWaterFile = useCallback(() => {
+    setWaterSignedFile(null);
+    setWaterFileError(null);
   }, []);
 
-  const handleValidationError = useCallback((message: string) => {
-    setFileError(message);
+  const handleWaterValidationError = useCallback((message: string) => {
+    setWaterFileError(message);
+    MessageToastCustom('error', 'Archivo inválido', message);
+  }, []);
+
+  const handleSelectSewerFile = useCallback((file: File) => {
+    setSewerSignedFile(file);
+    setSewerFileError(null);
+  }, []);
+
+  const handleRemoveSewerFile = useCallback(() => {
+    setSewerSignedFile(null);
+    setSewerFileError(null);
+  }, []);
+
+  const handleSewerValidationError = useCallback((message: string) => {
+    setSewerFileError(message);
     MessageToastCustom('error', 'Archivo inválido', message);
   }, []);
 
   const handleClose = useCallback(() => {
-    if (loading) return;
-    setSignatureStatus('COMPLETO');
-    setSignedContractFile(null);
-    setFileError(null);
+    if (isBusy) return;
+    setSignatureStatus(initialSignatureStatus);
+    setWaterSignedFile(null);
+    setSewerSignedFile(null);
+    setWaterFileError(null);
+    setSewerFileError(null);
+    setShowObservationPanel(false);
+    setObservationReason('');
     onClose();
-  }, [loading, onClose]);
+  }, [initialSignatureStatus, isBusy, onClose]);
+
+  const hasExistingSignedDocuments = Boolean(
+    existingWaterSignedUrl?.trim() ||
+      existingSewerSignedUrl?.trim() ||
+      existingSignedUrl?.trim()
+  );
+
+  const canSubmit = Boolean(
+    waterSignedFile || sewerSignedFile || hasExistingSignedDocuments
+  );
+
+  const handleObserveSignature = useCallback(async () => {
+    const trimmed = observationReason.trim();
+    if (trimmed.length < 5) {
+      MessageToastCustom(
+        'error',
+        'Motivo requerido',
+        'Ingrese el detalle de la observación (mínimo 5 caracteres) para notificar al cliente.'
+      );
+      return;
+    }
+
+    setIsObserving(true);
+    try {
+      await resolvedUseCases.rejectContractSignatureUseCase.execute({
+        contractId,
+        reason: trimmed,
+        reviewerId: userId
+      });
+
+      MessageToastCustom(
+        'warning',
+        'Firma Observada',
+        'Se devolvió la firma al cliente con la observación registrada para que vuelva a cargar los PDFs.'
+      );
+      setShowObservationPanel(false);
+      setObservationReason('');
+      onSuccess();
+      onClose();
+    } catch (err: unknown) {
+      MessageToastCustom(
+        'error',
+        'Error al observar firma',
+        getErrorMessage(err, 'No se pudo registrar la observación de la firma.')
+      );
+    } finally {
+      setIsObserving(false);
+    }
+  }, [
+    contractId,
+    observationReason,
+    onClose,
+    onSuccess,
+    resolvedUseCases,
+    userId
+  ]);
 
   const handleSubmit = useCallback(
     async (e: React.FormEvent) => {
@@ -98,20 +202,24 @@ export const useSignContractViewModel = ({
         return;
       }
 
-      if (!signedContractFile) {
+      if (!waterSignedFile && !sewerSignedFile && !hasExistingSignedDocuments) {
         const message =
-          'Debe adjuntar el archivo físico del contrato firmado para continuar.';
-        setFileError(message);
+          'Debe adjuntar al menos un contrato firmado (Agua Potable y/o Canalización) para continuar.';
+        setWaterFileError(message);
         MessageToastCustom('error', 'Archivo requerido', message);
         return;
       }
 
       setLoading(true);
       try {
-        await signContractUseCase.execute({
+        await resolvedUseCases.signContractUseCase.execute({
           contractId,
           signatureStatus,
-          signedContractFile,
+          waterSignedFile,
+          sewerSignedFile,
+          waterSignedContractUrl: existingWaterSignedUrl?.trim() || undefined,
+          sewerSignedContractUrl: existingSewerSignedUrl?.trim() || undefined,
+          signedContractUrl: existingSignedUrl?.trim() || undefined,
           solicitudId,
           documentTypeCode: SIGNED_CONTRACT_DOCUMENT_TYPE_CODE,
           userId
@@ -119,17 +227,23 @@ export const useSignContractViewModel = ({
 
         MessageToastCustom(
           'success',
-          signatureStatus === 'COMPLETO'
-            ? '¡Contrato Firmado!'
+          signatureStatus === 'COMPLETO' ||
+            signatureStatus === 'FIRMADO_EPAA'
+            ? '¡Firma de Contratos Registrada!'
             : 'Firma Registrada',
-          signatureStatus === 'COMPLETO'
-            ? 'El contrato firmado fue cargado y formalizado por ambas partes. Se procede a la instalación.'
-            : 'El documento y la firma fueron registrados. Falta la contraparte.'
+          signatureStatus === 'COMPLETO' ||
+            (signatureStatus === 'FIRMADO_EPAA' && hasExistingSignedDocuments)
+            ? 'Los contratos quedaron formalizados por ambas partes. La solicitud avanza a instalación.'
+            : 'Los documentos y la firma fueron registrados correctamente.'
         );
         onSuccess();
-        setSignatureStatus('COMPLETO');
-        setSignedContractFile(null);
-        setFileError(null);
+        setSignatureStatus(initialSignatureStatus);
+        setWaterSignedFile(null);
+        setSewerSignedFile(null);
+        setWaterFileError(null);
+        setSewerFileError(null);
+        setShowObservationPanel(false);
+        setObservationReason('');
         onClose();
       } catch (err: unknown) {
         MessageToastCustom(
@@ -143,30 +257,50 @@ export const useSignContractViewModel = ({
     },
     [
       contractId,
+      existingSewerSignedUrl,
+      existingSignedUrl,
+      existingWaterSignedUrl,
+      hasExistingSignedDocuments,
+      initialSignatureStatus,
       onClose,
       onSuccess,
-      signContractUseCase,
+      resolvedUseCases,
+      sewerSignedFile,
       signatureStatus,
-      signedContractFile,
       solicitudId,
-      userId
+      userId,
+      waterSignedFile
     ]
   );
 
   return {
     state: {
       signatureStatus,
-      signedContractFile,
-      fileError,
-      loading
+      waterSignedFile,
+      sewerSignedFile,
+      waterFileError,
+      sewerFileError,
+      hasExistingSignedDocuments,
+      canSubmit,
+      loading,
+      showObservationPanel,
+      observationReason,
+      isObserving,
+      isBusy
     },
     setters: {
-      setSignatureStatus
+      setSignatureStatus,
+      setShowObservationPanel,
+      setObservationReason
     },
     handlers: {
-      handleSelectFile,
-      handleRemoveFile,
-      handleValidationError,
+      handleSelectWaterFile,
+      handleRemoveWaterFile,
+      handleWaterValidationError,
+      handleSelectSewerFile,
+      handleRemoveSewerFile,
+      handleSewerValidationError,
+      handleObserveSignature,
       handleClose,
       handleSubmit
     }

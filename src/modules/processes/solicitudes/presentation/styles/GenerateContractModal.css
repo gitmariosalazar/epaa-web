@@ -2,6 +2,18 @@
    GenerateContractModal — Fase 10
    ============================================================ */
 
+.generate-contract-modal__body {
+  padding: 0.75rem 0.9rem;
+}
+
+.generate-contract-modal__footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.6rem;
+  width: 100%;
+}
+
 .generate-contract-modal__label-row {
   justify-content: space-between;
   gap: 0.5rem;
@@ -38,4 +50,149 @@
   font-size: 0.72rem;
   color: var(--text-muted);
   line-height: 1.35;
+}
+
+/* ── Collapsible Basic PDF Data Panel ── */
+.generate-contract-modal__pdf-details-box {
+  border: 1px solid var(--border-color);
+  border-radius: 10px;
+  background: var(--surface-hover, rgba(148, 163, 184, 0.05));
+  overflow: hidden;
+}
+
+.generate-contract-modal__pdf-details-toggle {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.65rem 0.85rem;
+  background: transparent;
+  border: none;
+  color: var(--text-main);
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+  text-align: left;
+}
+
+.generate-contract-modal__pdf-details-toggle:hover {
+  background: rgba(148, 163, 184, 0.08);
+}
+
+.generate-contract-modal__pdf-details-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.generate-contract-modal__pdf-details-grid {
+  padding: 0.25rem 0.85rem 0.85rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  border-top: 1px dashed var(--border-color);
+}
+
+/* ── Official Contract Templates Cards ── */
+.generate-contract-modal__templates-section {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.generate-contract-modal__templates-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.generate-contract-modal__templates-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.generate-contract-modal__template-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  padding: 0.65rem 0.8rem;
+  border: 1px solid var(--border-color);
+  border-radius: 10px;
+  background: var(--surface);
+  transition: border-color 0.15s ease;
+}
+
+.generate-contract-modal__template-card--recommended {
+  border-color: color-mix(in srgb, var(--accent, #6366f1) 45%, var(--border-color));
+  background: color-mix(in srgb, var(--accent, #6366f1) 4%, var(--surface));
+}
+
+.generate-contract-modal__template-card--unselected {
+  opacity: 0.65;
+}
+
+.generate-contract-modal__template-checkbox-label {
+  display: inline-flex;
+  align-items: center;
+  cursor: pointer;
+}
+
+.generate-contract-modal__template-checkbox-label input[type='checkbox'] {
+  width: 15px;
+  height: 15px;
+  accent-color: var(--accent, #6366f1);
+  cursor: pointer;
+}
+
+.generate-contract-modal__template-info {
+  display: flex;
+  flex-direction: column;
+  gap: 0.18rem;
+  min-width: 0;
+  flex: 1;
+}
+
+.generate-contract-modal__template-title-row {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+}
+
+.generate-contract-modal__template-icon {
+  color: var(--accent, #6366f1);
+  flex-shrink: 0;
+}
+
+.generate-contract-modal__template-name {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--text-main);
+}
+
+.generate-contract-modal__template-code {
+  font-size: 0.68rem;
+  font-weight: 600;
+  padding: 0.08rem 0.4rem;
+  border-radius: 6px;
+  background: var(--surface-hover, rgba(148, 163, 184, 0.15));
+  color: var(--text-secondary);
+}
+
+.generate-contract-modal__template-desc {
+  font-size: 0.72rem;
+  color: var(--text-muted);
+}
+
+.generate-contract-modal__template-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  flex-shrink: 0;
 }

@@ -15,11 +15,16 @@ import type {
   TrackingSolicitudResponse
 } from '../../domain/models/Solicitud';
 import {
+  canEmitInspectionVerdict,
+  canReemitInstallationOrder,
   createPaymentReceiptDocument,
   findInspectionWorkOrder,
   findInstallationWorkOrder,
   getRejectedDocuments,
-  isInspectionWorkOrderCompleted
+  hasSignedInspectionReport,
+  isInspectionReportInReviewPhase,
+  isInspectionWorkOrderCompleted,
+  isInstallationInProgress
 } from '../../domain/policies/SolicitudDetailPolicy';
 import {
   defaultSolicitudDetailUseCases,
@@ -49,7 +54,13 @@ export interface SolicitudDetailViewModel {
   rejectedDocuments: DocumentoAdjuntoResponse[];
   paymentDocument: DocumentoAdjuntoResponse | null;
   inspectionWorkOrder: SolicitudOrdenTrabajoResponse | undefined;
+  installationWorkOrder: SolicitudOrdenTrabajoResponse | undefined;
   isInspectionCompleted: boolean;
+  isInstallationInProgress: boolean;
+  canReemitInstallationOrder: boolean;
+  isReportInReviewPhase: boolean;
+  hasSignedReport: boolean;
+  canEmitReportVerdict: boolean;
   isLoading: boolean;
   isRefreshing: boolean;
   error: string | null;
@@ -519,9 +530,39 @@ export const useSolicitudDetailViewModel = (
     [workOrders, solicitudNumero]
   );
 
+  const installationWorkOrder = useMemo(
+    () => findInstallationWorkOrder(workOrders),
+    [workOrders]
+  );
+
   const isInspectionCompleted = useMemo(
     () => isInspectionWorkOrderCompleted(workOrders, solicitudNumero),
     [workOrders, solicitudNumero]
+  );
+
+  const installationInProgress = useMemo(
+    () => isInstallationInProgress(solicitud),
+    [solicitud]
+  );
+
+  const reemitInstallationOrderAllowed = useMemo(
+    () => canReemitInstallationOrder(solicitud),
+    [solicitud]
+  );
+
+  const isReportInReviewPhase = useMemo(
+    () => isInspectionReportInReviewPhase(solicitud),
+    [solicitud]
+  );
+
+  const hasSignedReport = useMemo(
+    () => hasSignedInspectionReport(solicitud),
+    [solicitud]
+  );
+
+  const canEmitReportVerdict = useMemo(
+    () => canEmitInspectionVerdict(solicitud),
+    [solicitud]
   );
 
   return {
@@ -531,7 +572,13 @@ export const useSolicitudDetailViewModel = (
     rejectedDocuments,
     paymentDocument,
     inspectionWorkOrder,
+    installationWorkOrder,
     isInspectionCompleted,
+    isInstallationInProgress: installationInProgress,
+    canReemitInstallationOrder: reemitInstallationOrderAllowed,
+    isReportInReviewPhase,
+    hasSignedReport,
+    canEmitReportVerdict,
     isLoading,
     isRefreshing,
     error,
