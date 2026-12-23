@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
   AlertCircle,
   Download,
@@ -7,23 +7,12 @@ import {
   Loader2,
   X
 } from 'lucide-react';
-import { Modal } from '../Modal/Modal';
+import { Modal, type ModalViewportPreset } from '../Modal/Modal';
 import { Button } from '../Button/Button';
 import { resolveDocumentPreviewKind } from './resolveDocumentPreviewKind';
 import './DocumentPreviewModal.css';
 
-export type DocumentPreviewWidth = 'sm' | 'md' | 'lg' | 'full';
-
-const WIDTH_PRESETS: readonly {
-  readonly value: DocumentPreviewWidth;
-  readonly label: string;
-  readonly title: string;
-}[] = Object.freeze([
-  { value: 'sm', label: 'S', title: 'Ancho pequeño (680px)' },
-  { value: 'md', label: 'M', title: 'Ancho mediano (900px)' },
-  { value: 'lg', label: 'L', title: 'Ancho grande (1180px)' },
-  { value: 'full', label: 'Total', title: 'Ancho total (95%)' }
-]);
+export type DocumentPreviewWidth = ModalViewportPreset;
 
 export interface DocumentPreviewModalProps {
   isOpen: boolean;
@@ -77,11 +66,6 @@ export const DocumentPreviewModal: React.FC<DocumentPreviewModalProps> = ({
   errorMessage = null
 }) => {
   const [failedUrl, setFailedUrl] = useState<string | null>(null);
-  const [activeWidth, setActiveWidth] = useState<DocumentPreviewWidth>(width);
-
-  useEffect(() => {
-    setActiveWidth(width);
-  }, [width, isOpen]);
 
   const previewKind = useMemo(
     () => resolveDocumentPreviewKind(mimeType, fileName, documentUrl),
@@ -202,32 +186,11 @@ export const DocumentPreviewModal: React.FC<DocumentPreviewModalProps> = ({
       description={description}
       icon={<FileText size={20} />}
       size={size}
+      height="95vh"
+      maxHeight="95vh"
+      defaultSizePreset={width}
+      showSizeToggle={showWidthToggle}
       headerColor="indigo"
-      headerActions={
-        showWidthToggle ? (
-          <div
-            className="document-preview-width-switcher"
-            role="group"
-            aria-label="Ancho del visor"
-          >
-            {WIDTH_PRESETS.map((preset) => (
-              <button
-                key={preset.value}
-                type="button"
-                title={preset.title}
-                className={`document-preview-width-btn ${
-                  activeWidth === preset.value
-                    ? 'document-preview-width-btn--active'
-                    : ''
-                }`}
-                onClick={() => setActiveWidth(preset.value)}
-              >
-                {preset.label}
-              </button>
-            ))}
-          </div>
-        ) : undefined
-      }
       footer={
         <div className="document-preview-footer">
           <Button
@@ -262,11 +225,7 @@ export const DocumentPreviewModal: React.FC<DocumentPreviewModalProps> = ({
         </div>
       }
     >
-      <div
-        className={`document-preview-container document-preview-container--w-${activeWidth}`}
-      >
-        {renderContent()}
-      </div>
+      <div className="document-preview-container">{renderContent()}</div>
     </Modal>
   );
 };

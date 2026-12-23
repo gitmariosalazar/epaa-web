@@ -5,6 +5,19 @@ import '@/shared/presentation/styles/Modal.css';
 import { Tooltip } from '../common/Tooltip/Tooltip';
 import { Button } from '../Button/Button';
 import { BsWindow } from 'react-icons/bs';
+import type {
+  ModalLegacySize,
+  ModalSizePresetSpec,
+  ModalViewportPreset
+} from './domain/ModalSizePreset';
+import { useModalSizeState } from './hooks/useModalSizeState';
+import { ModalSizeSwitcher } from './components/ModalSizeSwitcher';
+
+export type {
+  ModalLegacySize,
+  ModalSizePresetSpec,
+  ModalViewportPreset
+} from './domain/ModalSizePreset';
 
 export interface ModalProps {
   isOpen: boolean;
@@ -14,7 +27,7 @@ export interface ModalProps {
   children: React.ReactNode;
   headerActions?: React.ReactNode;
   footer?: React.ReactNode;
-  size?: 'sm' | 'md' | 'lg' | 'xl' | 'xxl' | 'full';
+  size?: ModalLegacySize;
   width?: string | number;
   maxWidth?: string | number;
   height?: string | number;
@@ -29,6 +42,14 @@ export interface ModalProps {
     | 'orange'
     | 'default';
   anchorElement?: HTMLElement | null;
+  /** Muestra el selector interactivo `S | M | L | Total` en el header (default: true en modales centrados) */
+  showSizeToggle?: boolean;
+  /** Preset inicial explícito (`sm` | `md` | `lg` | `full`) cuando el caller quiere usar el catálogo directamente */
+  defaultSizePreset?: ModalViewportPreset;
+  /** Catálogo personalizado de presets (OCP) */
+  sizePresets?: readonly ModalSizePresetSpec[];
+  /** Notifica cuando el usuario cambia el tamaño del modal */
+  onSizePresetChange?: (preset: ModalViewportPreset) => void;
 }
 
 export const Modal: React.FC<ModalProps> = ({
@@ -46,10 +67,28 @@ export const Modal: React.FC<ModalProps> = ({
   maxHeight,
   icon,
   headerColor = 'default',
-  anchorElement
+  anchorElement,
+  showSizeToggle = true,
+  defaultSizePreset,
+  sizePresets,
+  onSizePresetChange
 }) => {
   const modalRef = useRef<HTMLDivElement>(null);
   const [popoverStyle, setPopoverStyle] = useState<React.CSSProperties>({});
+
+  const { activePreset, presets, dimensions, selectPreset } = useModalSizeState(
+    {
+      isOpen,
+      size,
+      width,
+      maxWidth,
+      height,
+      maxHeight,
+      defaultSizePreset,
+      presets: sizePresets,
+      onPresetChange: onSizePresetChange
+    }
+  );
 
   useLayoutEffect(() => {
     if (!isOpen || !anchorElement || !modalRef.current) {
@@ -65,7 +104,7 @@ export const Modal: React.FC<ModalProps> = ({
       const spaceBelow = window.innerHeight - rect.bottom - 16;
       const spaceAbove = rect.top - 16;
 
-      let style: React.CSSProperties = {
+      const style: React.CSSProperties = {
         position: 'absolute',
         margin: 0,
         transform: 'none',
@@ -135,41 +174,33 @@ export const Modal: React.FC<ModalProps> = ({
 
   if (!isOpen) return null;
 
-  const normalizeDimension = (value?: string | number): string | undefined => {
-    if (value === undefined) return undefined;
-    return typeof value === 'number' ? `${value}px` : value;
-  };
-
-  const resolvedWidth = normalizeDimension(width);
-  const resolvedMaxWidth =
-    normalizeDimension(maxWidth) ?? (resolvedWidth ? '100vw' : undefined);
-  const resolvedHeight = normalizeDimension(height);
-  const resolvedMaxHeight =
-    normalizeDimension(maxHeight) ?? (resolvedHeight ? '100%' : undefined);
+  const isPopover = Boolean(anchorElement);
+  const shouldRenderSizeSwitcher = showSizeToggle && !isPopover;
 
   const contentStyle: React.CSSProperties = {
-    ...(resolvedWidth ? { width: resolvedWidth } : {}),
-    ...(resolvedMaxWidth ? { maxWidth: resolvedMaxWidth } : {}),
-    ...(resolvedHeight ? { height: resolvedHeight } : {}),
-    ...(resolvedMaxHeight ? { maxHeight: resolvedMaxHeight } : {}),
+    ...(dimensions.width ? { width: dimensions.width } : {}),
+    ...(dimensions.maxWidth ? { maxWidth: dimensions.maxWidth } : {}),
+    ...(dimensions.height ? { height: dimensions.height } : {}),
+    ...(dimensions.maxHeight ? { maxHeight: dimensions.maxHeight } : {}),
     ...popoverStyle
   };
 
-  const hasCustomWidth = Boolean(resolvedWidth || resolvedMaxWidth);
-  const sizeClassName = hasCustomWidth ? '' : `modal--${size}`;
+  const sizeClassName = dimensions.useLegacySizeClass ? `modal--${size}` : '';
+  const fullPresetClassName =
+    !isPopover && dimensions.isFullPreset ? 'modal--full-preset' : '';
 
   // Portal: renderiza el overlay directamente en document.body para escapar
   // cualquier stacking context creado por tabs, drawers u otros ancestros con
   // position / z-index / transform / overflow que lo atraparían.
   return ReactDOM.createPortal(
     <div
-      className={`modal-overlay ${anchorElement ? 'modal-overlay--transparent' : ''}`}
+      className={`modal-overlay ${isPopover ? 'modal-overlay--transparent' : ''}`}
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
     >
       <div
-        className={`modal-content ${sizeClassName} ${anchorElement ? 'modal--popover' : ''}`}
+        className={`modal-content ${sizeClassName} ${fullPresetClassName} ${isPopover ? 'modal--popover' : ''}`.trim()}
         ref={modalRef}
         style={contentStyle}
       >
@@ -180,8 +211,9 @@ export const Modal: React.FC<ModalProps> = ({
             style={{
               display: 'flex',
               alignItems: 'center',
-              gap: '16px',
-              flex: 1
+              gap: '14px',
+              flex: 1,
+              minWidth: 0
             }}
           >
             {icon ? (
@@ -193,7 +225,12 @@ export const Modal: React.FC<ModalProps> = ({
             )}
 
             <div
-              style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}
+              style={{
+                display: 'flex',
+                flexDirection: 'column',
+                gap: '4px',
+                minWidth: 0
+              }}
               className="modal-header-content"
             >
               <div className="modal-title">{title}</div>
@@ -216,12 +253,21 @@ export const Modal: React.FC<ModalProps> = ({
             style={{
               display: 'flex',
               alignItems: 'center',
-              gap: '1rem',
-              marginLeft: 'auto'
+              gap: '0.65rem',
+              marginLeft: 'auto',
+              flexShrink: 0
             }}
             className="modal-header-actions"
           >
             {headerActions}
+
+            {shouldRenderSizeSwitcher && (
+              <ModalSizeSwitcher
+                presets={presets}
+                activePreset={activePreset}
+                onSelect={selectPreset}
+              />
+            )}
 
             <div className="modal-close-container">
               <Tooltip
