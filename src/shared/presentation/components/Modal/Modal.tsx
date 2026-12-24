@@ -12,6 +12,7 @@ import type {
 } from './domain/ModalSizePreset';
 import { useModalSizeState } from './hooks/useModalSizeState';
 import { ModalSizeSwitcher } from './components/ModalSizeSwitcher';
+import { usePortalContainer } from '@/shared/presentation/hooks/usePortalContainer';
 
 export type {
   ModalLegacySize,
@@ -75,6 +76,7 @@ export const Modal: React.FC<ModalProps> = ({
 }) => {
   const modalRef = useRef<HTMLDivElement>(null);
   const [popoverStyle, setPopoverStyle] = useState<React.CSSProperties>({});
+  const portalContainer = usePortalContainer();
 
   const { activePreset, presets, dimensions, selectPreset } = useModalSizeState(
     {
@@ -172,7 +174,7 @@ export const Modal: React.FC<ModalProps> = ({
     };
   }, [isOpen, onClose]);
 
-  if (!isOpen) return null;
+  if (!isOpen || !portalContainer) return null;
 
   const isPopover = Boolean(anchorElement);
   const shouldRenderSizeSwitcher = showSizeToggle && !isPopover;
@@ -297,6 +299,6 @@ export const Modal: React.FC<ModalProps> = ({
         {footer && <div className="modal-footer">{footer}</div>}
       </div>
     </div>,
-    document.body
+    portalContainer
   );
 };

@@ -1,0 +1,104 @@
+.summaryWrapper {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  z-index: 120;
+  max-width: calc(100% - 28px);
+  pointer-events: auto;
+}
+
+.panelExpanded {
+  width: 326px;
+  max-width: 100%;
+}
+
+.panelMinimized {
+  width: 308px;
+  max-width: 100%;
+}
+
+.panelBody {
+  padding: 0.72rem 0.92rem 0.82rem;
+}
+
+.statRow {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.78rem;
+  padding: 0.28rem 0;
+  border-bottom: 1px solid var(--border-color);
+  color: var(--text-primary);
+}
+
+.statRow:last-of-type {
+  border-bottom: none;
+}
+
+.statLabel {
+  color: var(--text-secondary);
+  font-weight: 500;
+}
+
+.statValue {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-primary);
+}
+
+.statValueHighlight {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: #0ea5e9;
+}
+
+.zoomHint {
+  margin-top: 0.5rem;
+  padding: 0.34rem 0.55rem;
+  border-radius: 8px;
+  font-size: 0.7rem;
+  font-weight: 600;
+  line-height: 1.3;
+  background: rgba(245, 158, 11, 0.12);
+  color: #d97706;
+  text-align: center;
+}
+
+.zoomHintActive {
+  background: rgba(16, 185, 129, 0.14);
+  color: #059669;
+}
+
+.fullMapButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.28rem;
+  height: 28px;
+  padding: 0 0.52rem;
+  border-radius: 8px;
+  border: 1px solid var(--border-color);
+  background: var(--surface-subtle, rgba(148, 163, 184, 0.1));
+  color: var(--text-secondary);
+  font-size: 0.69rem;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  transition:
+    background-color 180ms ease,
+    color 180ms ease,
+    border-color 180ms ease;
+}
+
+.fullMapButton:hover,
+.fullMapButtonActive {
+  color: #0ea5e9;
+  border-color: rgba(14, 165, 233, 0.45);
+  background: rgba(14, 165, 233, 0.12);
+}
+
+@media (max-width: 640px) {
+  .panelExpanded {
+    width: 264px;
+  }
+}

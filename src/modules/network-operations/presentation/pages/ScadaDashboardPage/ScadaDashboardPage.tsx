@@ -3,6 +3,8 @@ import { APIProvider } from '@vis.gl/react-google-maps';
 import { Maximize2, Minimize2, RefreshCw } from 'lucide-react';
 import { Button } from '@/shared/presentation/components/Button/Button';
 import { CircularProgress } from '@/shared/presentation/components/CircularProgress';
+import { MapFullscreenButton } from '@/shared/presentation/components/MapOverlay/MapFullscreenButton';
+import { useFullscreenContainer } from '@/shared/presentation/hooks/useFullscreenContainer';
 import { useTheme } from '@/shared/presentation/context/ThemeContext';
 import type { GeoJsonFeature } from '../../../domain/models/GeoJsonFeature';
 import { NodeClassifier } from '../../../domain/services/NodeClassifier';
@@ -46,6 +48,12 @@ export const ScadaDashboardPage: React.FC = () => {
   const [isConnectionsDetailModalOpen, setIsConnectionsDetailModalOpen] =
     useState(false);
   const { theme } = useTheme();
+  const {
+    containerRef,
+    isFullscreen,
+    isSupported: isFullscreenSupported,
+    toggleFullscreen
+  } = useFullscreenContainer<HTMLDivElement>();
 
   const legendGroups = useMemo(() => ScadaLegendCatalog.getGroups(), []);
 
@@ -182,10 +190,17 @@ export const ScadaDashboardPage: React.FC = () => {
   );
 
   return (
-    <div className={styles.container}>
+    <div ref={containerRef} className={styles.container}>
       <header className={styles.header}>
         <h1>Red de Distribución de Agua de Plantas y Tanques</h1>
         <div className={styles.headerActions}>
+          <MapFullscreenButton
+            isFullscreen={isFullscreen}
+            isSupported={isFullscreenSupported}
+            onToggle={toggleFullscreen}
+            variant="inline"
+            showLabel
+          />
           <Button
             leftIcon={
               isFullMapMode ? <Minimize2 size={15} /> : <Maximize2 size={15} />
@@ -239,6 +254,7 @@ export const ScadaDashboardPage: React.FC = () => {
               onTankFilterChange={handleTankFilterChange}
               isFilterExpanded={panelsState.filter}
               onToggleFilterExpand={handleToggleFilter}
+              hideFloatingFullscreen
             />
           </APIProvider>
         </div>

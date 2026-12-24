@@ -3,6 +3,8 @@ import { APIProvider } from '@vis.gl/react-google-maps';
 import { Maximize2, Minimize2, RefreshCw } from 'lucide-react';
 import { Button } from '@/shared/presentation/components/Button/Button';
 import { CircularProgress } from '@/shared/presentation/components/CircularProgress';
+import { MapFullscreenButton } from '@/shared/presentation/components/MapOverlay/MapFullscreenButton';
+import { useFullscreenContainer } from '@/shared/presentation/hooks/useFullscreenContainer';
 import { useTheme } from '@/shared/presentation/context/ThemeContext';
 import type { GeoJsonFeature } from '../../../domain/models/GeoJsonFeature';
 import type {
@@ -31,6 +33,12 @@ import styles from './HydraulicGisPage.module.css';
 export const HydraulicGisPage: React.FC = () => {
   const { theme } = useTheme();
   const apiKey = import.meta.env.VITE_GOOGLE_MAPS_API_KEY;
+  const {
+    containerRef,
+    isFullscreen,
+    isSupported: isFullscreenSupported,
+    toggleFullscreen
+  } = useFullscreenContainer<HTMLDivElement>();
 
   // Infraestructura puntual (solo Plantas, Tanques, Bombas, Captaciones) + cobertura DMA opcional
   const { geoJsonData, loading: loadingFacilities, fetchMapData } =
@@ -346,12 +354,19 @@ export const HydraulicGisPage: React.FC = () => {
   };
 
   return (
-    <div className={styles.container}>
+    <div ref={containerRef} className={styles.container}>
       <header className={styles.header}>
         <div className={styles.headerTitleGroup}>
           <h1>Zonificación, Válvulas y Tanques — Mapa GIS</h1>
         </div>
         <div className={styles.headerActions}>
+          <MapFullscreenButton
+            isFullscreen={isFullscreen}
+            isSupported={isFullscreenSupported}
+            onToggle={toggleFullscreen}
+            variant="inline"
+            showLabel
+          />
           <Button
             leftIcon={
               isFullMapMode ? <Minimize2 size={15} /> : <Maximize2 size={15} />
@@ -392,6 +407,7 @@ export const HydraulicGisPage: React.FC = () => {
             <HydraulicGisMap
               key={`main-${theme}`}
               mapInstanceId="hydraulic-gis-main"
+              hideFloatingFullscreen
               {...sharedMapProps}
             />
           </div>

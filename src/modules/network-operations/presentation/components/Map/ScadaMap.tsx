@@ -13,6 +13,8 @@ import { NetworkVisibilityPolicy } from '../../../domain/services/NetworkVisibil
 import { NodeVisualConfigProvider } from './utils/nodeVisualConfig';
 import { MapCameraController } from './controllers/MapCameraController';
 import { ScadaMapFilter, type TankOption } from './ScadaMapFilter';
+import { MapFullscreenButton } from '@/shared/presentation/components/MapOverlay/MapFullscreenButton';
+import { useFullscreenContainer } from '@/shared/presentation/hooks/useFullscreenContainer';
 import { useTheme } from '@/shared/presentation/context/ThemeContext';
 import { FALLBACK_CENTER_ANTONIO_ANTE } from '@/shared/utils/types/IGeolocationData';
 import './ScadaMap.css';
@@ -31,6 +33,7 @@ export interface ScadaMapProps {
   showFilterControl?: boolean;
   isFilterExpanded?: boolean;
   onToggleFilterExpand?: () => void;
+  hideFloatingFullscreen?: boolean;
 }
 
 interface GoogleMapsOverlayInternal {
@@ -180,9 +183,16 @@ export const ScadaMap: React.FC<ScadaMapProps> = ({
   onTankFilterChange,
   showFilterControl = true,
   isFilterExpanded,
-  onToggleFilterExpand
+  onToggleFilterExpand,
+  hideFloatingFullscreen = false
 }) => {
   const { theme } = useTheme();
+  const {
+    containerRef: mapWrapperRef,
+    isFullscreen,
+    isSupported: isFullscreenSupported,
+    toggleFullscreen
+  } = useFullscreenContainer<HTMLDivElement>();
 
   // Internal filter state for uncontrolled usage
   const [internalFilter, setInternalFilter] = useState<string | null>(null);
@@ -395,7 +405,10 @@ export const ScadaMap: React.FC<ScadaMapProps> = ({
   const mapId = import.meta.env.VITE_GOOGLE_MAPS_MAP_ID || 'DEMO_MAP_ID';
 
   return (
-    <div style={{ width: '100%', height: '100%', position: 'absolute', top: 0, left: 0 }}>
+    <div
+      ref={hideFloatingFullscreen ? undefined : mapWrapperRef}
+      style={{ width: '100%', height: '100%', position: 'absolute', top: 0, left: 0 }}
+    >
       <Map
         mapId={mapId}
         style={{ width: '100%', height: '100%' }}
@@ -417,10 +430,7 @@ export const ScadaMap: React.FC<ScadaMapProps> = ({
         zoomControlOptions={{
           position: ControlPosition.RIGHT_BOTTOM
         }}
-        fullscreenControl={true}
-        fullscreenControlOptions={{
-          position: ControlPosition.RIGHT_BOTTOM
-        }}
+        fullscreenControl={false}
       >
         {/* Controlador inteligente de centrado y zoom proporcional a la red del tanque */}
         <MapCameraController
@@ -481,6 +491,16 @@ export const ScadaMap: React.FC<ScadaMapProps> = ({
           onFilterChange={handleFilterChange}
           isExpanded={isFilterExpanded}
           onToggleExpand={onToggleFilterExpand}
+        />
+      )}
+
+      {!hideFloatingFullscreen && (
+        <MapFullscreenButton
+          isFullscreen={isFullscreen}
+          isSupported={isFullscreenSupported}
+          onToggle={toggleFullscreen}
+          variant="floating"
+          position="top-right"
         />
       )}
     </div>

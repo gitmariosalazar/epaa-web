@@ -1,6 +1,7 @@
 import React, { useState, useRef, useEffect, forwardRef, useImperativeHandle } from 'react';
 import { createPortal } from 'react-dom';
 import { ChevronDown, X, Check } from 'lucide-react';
+import { usePortalContainer } from '@/shared/presentation/hooks/usePortalContainer';
 import '@/shared/presentation/styles/SearchableSelect.css';
 
 export interface SearchableSelectOption {
@@ -38,6 +39,7 @@ export const SearchableSelect = forwardRef<SearchableSelectRef, SearchableSelect
     const inputRef = useRef<HTMLInputElement>(null);
     const popoverRef = useRef<HTMLDivElement>(null);
     const isClearingRef = useRef(false);
+    const portalContainer = usePortalContainer();
 
     // Find current label based on value
     const selectedOption = options.find(opt => opt.value === value);
@@ -208,7 +210,7 @@ export const SearchableSelect = forwardRef<SearchableSelectRef, SearchableSelect
           </div>
         </div>
 
-        {isOpen && !disabled && createPortal(
+        {isOpen && !disabled && portalContainer && createPortal(
           <div
             ref={popoverRef}
             className={`searchable-select-popover ${alignment === 'top' ? 'searchable-select-popover--top-aligned' : ''}`}
@@ -231,7 +233,7 @@ export const SearchableSelect = forwardRef<SearchableSelectRef, SearchableSelect
               )}
             </ul>
           </div>,
-          document.body
+          portalContainer
         )}
 
         {error && <span className="input__error">{error}</span>}

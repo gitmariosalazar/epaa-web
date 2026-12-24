@@ -60,6 +60,7 @@ export const ConnectionMapModal: React.FC<ConnectionMapModalProps> = ({
         {hasValidCoords ? (
           <APIProvider apiKey={apiKey} libraries={['marker']}>
             <Map
+              key={`connection-modal-map-${theme}`}
               colorScheme={theme === 'dark' ? 'DARK' : 'LIGHT'}
               defaultCenter={{ lat, lng }}
               defaultZoom={18}

@@ -10,13 +10,20 @@ import {
   InfoWindow,
   useMap,
   AdvancedMarker,
-  AdvancedMarkerAnchorPoint
+  AdvancedMarkerAnchorPoint,
+  ControlPosition
 } from '@vis.gl/react-google-maps';
 import type { Connection } from '../../../domain/models/Connection';
+import { ConnectionMapLegendCatalog } from '../../../domain/services/ConnectionMapLegendCatalog';
 import { useTheme } from '@/shared/presentation/context/ThemeContext';
+import { useConnectionMapOverlayViewModel } from '../../hooks/useConnectionMapOverlayViewModel';
 
 import { MapMarker } from './MapMarker';
 import { MapInfoWindow } from './MapInfoWindow';
+import { ConnectionMapLegendPanel } from './overlays/ConnectionMapLegendPanel';
+import { ConnectionMapSummaryPanel } from './overlays/ConnectionMapSummaryPanel';
+import { MapFullscreenButton } from '@/shared/presentation/components/MapOverlay/MapFullscreenButton';
+import { useFullscreenContainer } from '@/shared/presentation/hooks/useFullscreenContainer';
 import { useNavigate } from 'react-router-dom';
 import { FALLBACK_CENTER_ANTONIO_ANTE } from '@/shared/utils/types/IGeolocationData';
 
@@ -29,6 +36,10 @@ interface ConnectionMapProps {
   onEdit?: (conn: Connection) => void;
   onCameraChange?: (center: { lat: number; lng: number }, zoom: number) => void;
   mapId?: string;
+  showOverlays?: boolean;
+  isFullscreen?: boolean;
+  isFullscreenSupported?: boolean;
+  onToggleFullscreen?: () => void | Promise<void>;
 }
 
 export const ConnectionMap: React.FC<ConnectionMapProps> = ({
@@ -39,7 +50,11 @@ export const ConnectionMap: React.FC<ConnectionMapProps> = ({
   zoom = 13,
   onEdit,
   onCameraChange,
-  mapId
+  mapId,
+  showOverlays = true,
+  isFullscreen: controlledIsFullscreen,
+  isFullscreenSupported: controlledIsFullscreenSupported,
+  onToggleFullscreen: controlledOnToggleFullscreen
 }) => {
   const BOUNDS_PADDING_DEG = 0.01;
 
@@ -69,6 +84,10 @@ export const ConnectionMap: React.FC<ConnectionMapProps> = ({
     null
   );
   const [currentZoom, setCurrentZoom] = useState<number>(zoom);
+  const [lastCameraCenter, setLastCameraCenter] = useState<{
+    lat: number;
+    lng: number;
+  } | null>(null);
   const [visibleBounds, setVisibleBounds] = useState<{
     north: number;
     south: number;
@@ -76,6 +95,29 @@ export const ConnectionMap: React.FC<ConnectionMapProps> = ({
     west: number;
   } | null>(null);
   const { theme } = useTheme();
+  const { overlayState, isFullMapMode, togglePanel, toggleFullMapMode } =
+    useConnectionMapOverlayViewModel();
+  const fallbackFullscreen = useFullscreenContainer<HTMLDivElement>();
+
+  const isFullscreenControlled = Boolean(controlledOnToggleFullscreen);
+  const resolvedIsFullscreen = isFullscreenControlled
+    ? Boolean(controlledIsFullscreen)
+    : fallbackFullscreen.isFullscreen;
+  const resolvedIsFullscreenSupported = isFullscreenControlled
+    ? (controlledIsFullscreenSupported ?? true)
+    : fallbackFullscreen.isSupported;
+  const resolvedOnToggleFullscreen =
+    controlledOnToggleFullscreen ?? fallbackFullscreen.toggleFullscreen;
+
+  const handleToggleLegend = useCallback(
+    () => togglePanel('legend'),
+    [togglePanel]
+  );
+
+  const handleToggleSummary = useCallback(
+    () => togglePanel('summary'),
+    [togglePanel]
+  );
 
   // Solo mover el mapa cuando se selecciona desde fuera del popup
   useEffect(() => {
@@ -144,18 +186,49 @@ export const ConnectionMap: React.FC<ConnectionMapProps> = ({
     });
   }, [connectionsWithCoords, visibleBounds]);
 
+  const mapMetrics = useMemo(
+    () =>
+      ConnectionMapLegendCatalog.computeMetrics(
+        connections,
+        visibleConnections.length
+      ),
+    [connections, visibleConnections.length]
+  );
+
+  const legendGroups = useMemo(
+    () => ConnectionMapLegendCatalog.getGroups(mapMetrics),
+    [mapMetrics]
+  );
+
+  const resolvedCenter = lastCameraCenter ?? finalCenter;
+
   return (
-    <div className="map-view-container">
+    <div
+      ref={isFullscreenControlled ? undefined : fallbackFullscreen.containerRef}
+      className="map-view-container"
+    >
       <Map
+        key={`connection-map-${theme}`}
         colorScheme={theme === 'dark' ? 'DARK' : 'LIGHT'}
-        defaultCenter={finalCenter}
-        defaultZoom={zoom}
+        defaultCenter={resolvedCenter}
+        defaultZoom={currentZoom}
         mapId={mapId}
         gestureHandling="greedy"
         disableDefaultUI={false}
+        rotateControl={false}
         mapTypeControl={true}
+        mapTypeControlOptions={{
+          position: ControlPosition.BOTTOM_RIGHT
+        }}
         streetViewControl={true}
-        fullscreenControl={true}
+        streetViewControlOptions={{
+          position: ControlPosition.RIGHT_BOTTOM
+        }}
+        zoomControl={true}
+        zoomControlOptions={{
+          position: ControlPosition.RIGHT_BOTTOM
+        }}
+        fullscreenControl={false}
         onCameraChanged={(ev) => {
           if (ev.detail.zoom !== currentZoom) {
             setCurrentZoom(ev.detail.zoom);
@@ -164,6 +237,7 @@ export const ConnectionMap: React.FC<ConnectionMapProps> = ({
           if (map) {
             const now = Date.now();
             if (now - lastBoundsUpdateRef.current > 120) {
+              setLastCameraCenter(ev.detail.center);
               const bounds = map.getBounds();
               if (bounds) {
                 const northEast = bounds.getNorthEast();
@@ -239,6 +313,35 @@ export const ConnectionMap: React.FC<ConnectionMapProps> = ({
             </InfoWindow>
           )}
       </Map>
+
+      {showOverlays ? (
+        <>
+          <ConnectionMapSummaryPanel
+            metrics={mapMetrics}
+            currentZoom={currentZoom}
+            isExpanded={overlayState.summary}
+            isFullMapMode={isFullMapMode}
+            isFullscreen={resolvedIsFullscreen}
+            isFullscreenSupported={resolvedIsFullscreenSupported}
+            onToggle={handleToggleSummary}
+            onToggleFullMapMode={toggleFullMapMode}
+            onToggleFullscreen={resolvedOnToggleFullscreen}
+          />
+          <ConnectionMapLegendPanel
+            groups={legendGroups}
+            isExpanded={overlayState.legend}
+            onToggle={handleToggleLegend}
+          />
+        </>
+      ) : (
+        <MapFullscreenButton
+          isFullscreen={resolvedIsFullscreen}
+          isSupported={resolvedIsFullscreenSupported}
+          onToggle={resolvedOnToggleFullscreen}
+          variant="floating"
+          position="top-right"
+        />
+      )}
     </div>
   );
 };

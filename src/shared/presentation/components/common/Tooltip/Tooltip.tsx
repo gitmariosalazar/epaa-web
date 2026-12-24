@@ -6,6 +6,7 @@ import React, {
   type ReactNode
 } from 'react';
 import { createPortal } from 'react-dom';
+import { usePortalContainer } from '@/shared/presentation/hooks/usePortalContainer';
 import './Tooltip.css';
 
 // Singleton coordinator: ensures at most one Tooltip is visible at any time
@@ -144,6 +145,7 @@ export const Tooltip: React.FC<TooltipProps> = ({
   const [coords, setCoords] = useState({ top: 0, left: 0, arrowLeft: '50%', arrowTop: '50%' });
   const [mouseCoords, setMouseCoords] = useState<{ x: number; y: number } | null>(null);
   const [actualPosition, setActualPosition] = useState(position);
+  const portalContainer = usePortalContainer();
   const triggerRef = useRef<any>(null);
   const tooltipRef = useRef<HTMLDivElement>(null);
 
@@ -347,6 +349,7 @@ export const Tooltip: React.FC<TooltipProps> = ({
     >
       {children}
       {isVisible &&
+        portalContainer &&
         createPortal(
           <div
             ref={tooltipRef}
@@ -372,7 +375,7 @@ export const Tooltip: React.FC<TooltipProps> = ({
             {icon && <span className="tooltip-icon">{icon}</span>}
             <span className="tooltip-content-text">{content}</span>
           </div>,
-          document.body
+          portalContainer
         )}
     </Component>
   );

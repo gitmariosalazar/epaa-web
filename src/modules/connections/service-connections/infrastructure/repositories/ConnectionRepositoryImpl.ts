@@ -12,7 +12,10 @@ import type {
   UpdateConnectionRequest
 } from '../../domain/repositories/ConnectionRepository';
 import type {
+  AdvanceDashboardStatsFilter,
   DashboardAdvanceResponse,
+  DashboardUpdatedRecordsFilter,
+  DashboardUpdatedRecordsResponse,
   LiveMapConnectionResponse
 } from '../../domain/models/DashboardStats';
 import type { ApiResponse } from '@/shared/infrastructure/api/response/ApiResponse';
@@ -26,10 +29,43 @@ export class ConnectionRepositoryImpl implements ConnectionRepository {
     this.client = client;
   }
 
-  async getAdvanceDashboardStats(): Promise<DashboardAdvanceResponse> {
+  async getAdvanceDashboardStats(
+    filter?: AdvanceDashboardStatsFilter
+  ): Promise<DashboardAdvanceResponse> {
+    const params = {
+      ...(filter?.date ? { date: filter.date } : {}),
+      ...(filter?.startDate ? { startDate: filter.startDate } : {}),
+      ...(filter?.endDate ? { endDate: filter.endDate } : {}),
+      ...(filter?.sector !== undefined ? { sector: filter.sector } : {}),
+      ...(filter?.zoneId !== undefined ? { zoneId: filter.zoneId } : {})
+    };
     const response = await this.client.get<
       ApiResponse<DashboardAdvanceResponse>
-    >('/connections/dashboard/advancement-stats');
+    >('/connections/dashboard/advancement-stats', {
+      params
+    });
+    return response.data.data;
+  }
+
+  async getDashboardUpdatedRecords(
+    filter?: DashboardUpdatedRecordsFilter
+  ): Promise<DashboardUpdatedRecordsResponse> {
+    const params = {
+      ...(filter?.date ? { date: filter.date } : {}),
+      ...(filter?.startDate ? { startDate: filter.startDate } : {}),
+      ...(filter?.endDate ? { endDate: filter.endDate } : {}),
+      ...(filter?.entity ? { entity: filter.entity } : {}),
+      ...(filter?.sector !== undefined ? { sector: filter.sector } : {}),
+      ...(filter?.hasFacade ? { hasFacade: filter.hasFacade } : {}),
+      ...(filter?.search?.trim() ? { search: filter.search.trim() } : {}),
+      ...(filter?.limit !== undefined ? { limit: filter.limit } : {}),
+      ...(filter?.offset !== undefined ? { offset: filter.offset } : {})
+    };
+    const response = await this.client.get<
+      ApiResponse<DashboardUpdatedRecordsResponse>
+    >('/connections/dashboard/updated-records', {
+      params
+    });
     return response.data.data;
   }
 

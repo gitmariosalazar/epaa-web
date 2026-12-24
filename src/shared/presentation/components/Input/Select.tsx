@@ -9,6 +9,7 @@ import React, {
 } from 'react';
 import { createPortal } from 'react-dom';
 import { ChevronDown, ChevronUp } from 'lucide-react';
+import { usePortalContainer } from '@/shared/presentation/hooks/usePortalContainer';
 import '@/shared/presentation/styles/Input.css';
 import '@/shared/presentation/styles/Select.css';
 
@@ -91,6 +92,7 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(
   ) => {
     const [isOpen, setIsOpen] = useState(false);
     const [dropStyle, setDropStyle] = useState<React.CSSProperties>({});
+    const portalContainer = usePortalContainer();
     const triggerRef = useRef<HTMLDivElement>(null);
     const dropRef = useRef<HTMLDivElement>(null);
     const nativeRef = useRef<HTMLSelectElement>(null);
@@ -278,6 +280,7 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(
 
         {/* ── Portal dropdown ──────────────────────────────────────────── */}
         {isOpen &&
+          portalContainer &&
           createPortal(
             <div
               ref={dropRef}
@@ -300,7 +303,7 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(
                 </div>
               ))}
             </div>,
-            document.body
+            portalContainer
           )}
       </div>
     );

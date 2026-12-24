@@ -770,3 +770,45 @@
   color: #f1f5f9 !important;
   border: 1px solid rgba(255, 255, 255, 0.1) !important;
 }
+
+/* ==========================================================================
+   Google Maps Controls: Alineación óptima en la parte inferior derecha
+   y apertura hacia arriba (Dropup) del submenú de Map / Satellite
+   ========================================================================== */
+.map-view-container .gm-style .gm-style-mtc {
+  margin-bottom: 22px !important;
+  margin-right: 10px !important;
+  position: relative !important;
+  overflow: visible !important;
+}
+
+.map-view-container .gm-style .gm-style-mtc > div:not(:first-child),
+.map-view-container .gm-style .gm-style-mtc > div[style*='top'] {
+  top: auto !important;
+  bottom: 100% !important;
+  margin-bottom: 6px !important;
+  box-shadow: 0 -4px 14px rgba(0, 0, 0, 0.35) !important;
+  border-radius: 6px !important;
+  z-index: 1000 !important;
+}
+
+/* ==========================================================================
+   Container-Level Fullscreen: mantiene visibles mapa, leyendas, resumen y panel
+   ========================================================================== */
+.map-feature-container:fullscreen,
+.map-feature-container:-webkit-full-screen {
+  width: 100vw;
+  height: 100vh;
+  max-width: 100vw;
+  min-height: 100vh;
+  border-radius: 0;
+  border: none;
+  background: var(--bg-main, var(--background));
+}
+
+.map-view-container:fullscreen,
+.map-view-container:-webkit-full-screen {
+  width: 100vw;
+  height: 100vh;
+  border-radius: 0;
+}

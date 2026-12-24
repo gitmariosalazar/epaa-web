@@ -12,6 +12,16 @@
   border-radius: 6px;
 }
 
+.container:fullscreen,
+.container:-webkit-full-screen {
+  width: 100vw;
+  height: 100vh;
+  max-width: 100vw;
+  border-radius: 0;
+  border: none;
+  background-color: var(--background);
+}
+
 .header {
   padding: 0.25rem 0.5rem;
   background: var(--surface);

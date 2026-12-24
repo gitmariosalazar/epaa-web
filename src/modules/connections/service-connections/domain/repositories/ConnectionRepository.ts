@@ -6,14 +6,22 @@ import type {
   Rate
 } from '../models/Connection';
 import type {
+  AdvanceDashboardStatsFilter,
   DashboardAdvanceResponse,
+  DashboardUpdatedRecordsFilter,
+  DashboardUpdatedRecordsResponse,
   LiveMapConnectionResponse
 } from '../models/DashboardStats';
 import type { ChangeMeterRequest } from '../models/MeterChange';
 import type { UpdateConnectionBasicRequest } from '../models/UpdateConnectionBasic';
 
 export interface ConnectionRepository {
-  getAdvanceDashboardStats(): Promise<DashboardAdvanceResponse>;
+  getAdvanceDashboardStats(
+    filter?: AdvanceDashboardStatsFilter
+  ): Promise<DashboardAdvanceResponse>;
+  getDashboardUpdatedRecords(
+    filter?: DashboardUpdatedRecordsFilter
+  ): Promise<DashboardUpdatedRecordsResponse>;
 
   getLiveUpdateMapConnections(): Promise<LiveMapConnectionResponse[]>;
   getConnections(

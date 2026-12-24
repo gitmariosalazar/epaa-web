@@ -15,6 +15,8 @@ import {
   Satellite
 } from 'lucide-react';
 import { Button } from '@/shared/presentation/components/Button/Button';
+import { MapFullscreenButton } from '@/shared/presentation/components/MapOverlay/MapFullscreenButton';
+import { useFullscreenContainer } from '@/shared/presentation/hooks/useFullscreenContainer';
 import { useTheme } from '@/shared/presentation/context/ThemeContext';
 import { FALLBACK_CENTER_ANTONIO_ANTE } from '@/shared/utils/types/IGeolocationData';
 import type { GeoJsonFeature } from '../../../../domain/models/GeoJsonFeature';
@@ -198,6 +200,12 @@ export const AffectedConnectionsMapPanel: React.FC<
 }) => {
   const { theme } = useTheme();
   const mapId = import.meta.env.VITE_GOOGLE_MAPS_MAP_ID || 'DEMO_MAP_ID';
+  const {
+    containerRef: panelRef,
+    isFullscreen,
+    isSupported: isFullscreenSupported,
+    toggleFullscreen
+  } = useFullscreenContainer<HTMLElement>();
 
   const layers: LayersList = useMemo(
     () =>
@@ -232,6 +240,7 @@ export const AffectedConnectionsMapPanel: React.FC<
 
   return (
     <section
+      ref={panelRef}
       className={`${styles.panelColumn} ${styles.mapColumn}`}
       aria-label="Mapa de polígono completo y ubicación de acometidas"
     >
@@ -257,6 +266,12 @@ export const AffectedConnectionsMapPanel: React.FC<
           >
             Polígono completo
           </Button>
+          <MapFullscreenButton
+            isFullscreen={isFullscreen}
+            isSupported={isFullscreenSupported}
+            onToggle={toggleFullscreen}
+            variant="inline"
+          />
         </div>
       </header>
 

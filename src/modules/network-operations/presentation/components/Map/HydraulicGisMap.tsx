@@ -34,10 +34,13 @@ import { SelectedZoneMapCallout } from './SelectedZoneMapCallout';
 import { SelectedValveMapCallout } from './SelectedValveMapCallout';
 import './HydraulicGisMap.css';
 import { Button } from '@/shared/presentation/components/Button/Button';
+import { MapFullscreenButton } from '@/shared/presentation/components/MapOverlay/MapFullscreenButton';
+import { useFullscreenContainer } from '@/shared/presentation/hooks/useFullscreenContainer';
 
 export interface HydraulicGisMapProps {
   readonly mapInstanceId?: string;
   readonly isPreviewMode?: boolean;
+  readonly hideFloatingFullscreen?: boolean;
   readonly hydraulicMapData: HydraulicMapGeoJsonResponse | null;
   readonly facilityNodes: readonly GeoJsonFeature[];
   readonly dmaCoveragePolygons: readonly GeoJsonFeature[];
@@ -205,6 +208,7 @@ const QUICK_MODES: readonly {
 export const HydraulicGisMap: React.FC<HydraulicGisMapProps> = ({
   mapInstanceId,
   isPreviewMode = false,
+  hideFloatingFullscreen = false,
   hydraulicMapData,
   facilityNodes,
   dmaCoveragePolygons,
@@ -234,6 +238,12 @@ export const HydraulicGisMap: React.FC<HydraulicGisMapProps> = ({
   onOpenAllValves
 }) => {
   const { theme } = useTheme();
+  const {
+    containerRef: mapWrapperRef,
+    isFullscreen,
+    isSupported: isFullscreenSupported,
+    toggleFullscreen
+  } = useFullscreenContainer<HTMLDivElement>();
   const displayFlags = useMemo(
     () => HydraulicSimulationPolicy.resolveDisplayModeFlags(mapDisplayMode),
     [mapDisplayMode]
@@ -481,8 +491,11 @@ export const HydraulicGisMap: React.FC<HydraulicGisMapProps> = ({
     [selectedZoneFeature, simulationImpact.affectedZones]
   );
 
+  const showFloatingFullscreen = !isPreviewMode && !hideFloatingFullscreen;
+
   return (
     <div
+      ref={showFloatingFullscreen ? mapWrapperRef : undefined}
       style={{
         width: '100%',
         height: '100%',
@@ -507,8 +520,7 @@ export const HydraulicGisMap: React.FC<HydraulicGisMapProps> = ({
         streetViewControlOptions={{ position: ControlPosition.RIGHT_BOTTOM }}
         zoomControl={true}
         zoomControlOptions={{ position: ControlPosition.RIGHT_BOTTOM }}
-        fullscreenControl={!isPreviewMode}
-        fullscreenControlOptions={{ position: ControlPosition.RIGHT_BOTTOM }}
+        fullscreenControl={false}
       >
         <HydraulicGisCameraController
           selectedHydraulicFeature={selectedHydraulicFeature}
@@ -710,6 +722,16 @@ export const HydraulicGisMap: React.FC<HydraulicGisMapProps> = ({
             Restaurar Red
           </button>
         </div>
+      )}
+
+      {showFloatingFullscreen && (
+        <MapFullscreenButton
+          isFullscreen={isFullscreen}
+          isSupported={isFullscreenSupported}
+          onToggle={toggleFullscreen}
+          variant="floating"
+          position="top-right"
+        />
       )}
     </div>
   );

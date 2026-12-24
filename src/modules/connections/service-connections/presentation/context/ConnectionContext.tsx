@@ -13,6 +13,7 @@ import { FindConnectionsBySectorUseCase } from '../../application/usecases/FindC
 import { FindAllConnectionsByClientIdUseCase } from '../../application/usecases/FindAllConnectionsByClientIdUseCase';
 import { FindConnectionWithPropertyByCadastralKeyUseCase } from '../../application/usecases/FindConnectionWithPropertyByCadastralKeyUseCase';
 import { GetAdvanceDashboardStatsUseCase } from '../../application/usecases/getAdvanceDashboardStats.usecase';
+import { GetDashboardUpdatedRecordsUseCase } from '../../application/usecases/GetDashboardUpdatedRecordsUseCase';
 import { ConnectionRepositoryImpl } from '../../infrastructure/repositories/ConnectionRepositoryImpl';
 import { CreateCompanyUseCase } from '@/modules/customers/application/usecases/CreateCompanyUseCase';
 import { CreateCustomerUseCase } from '@/modules/customers/application/usecases/CreateCustomerUseCase';
@@ -26,6 +27,9 @@ import { FindConnectionAndPropertyByCadastralKeyOrCardIdUseCase } from '../../ap
 import { FindAllConnectionsWithPropertyUseCase } from '../../application/usecases/FindAllConnectionsWithPropertyUseCase';
 import { ChangeMeterUseCase } from '../../application/usecases/ChangeMeterUseCase';
 import { UpdateConnectionBasicUseCase } from '../../application/usecases/UpdateConnectionBasicUseCase';
+import { GetConnectionMapOverlayStateUseCase } from '../../application/usecases/GetConnectionMapOverlayStateUseCase';
+import { SaveConnectionMapOverlayStateUseCase } from '../../application/usecases/SaveConnectionMapOverlayStateUseCase';
+import { LocalStorageConnectionMapOverlayStateRepository } from '../../infrastructure/repositories/LocalStorageConnectionMapOverlayStateRepository';
 
 export interface ConnectionContextType {
   getConnectionsUseCase: GetConnectionsUseCase;
@@ -37,6 +41,7 @@ export interface ConnectionContextType {
   findAllConnectionsByClientIdUseCase: FindAllConnectionsByClientIdUseCase;
   findConnectionWithPropertyByCadastralKeyUseCase: FindConnectionWithPropertyByCadastralKeyUseCase;
   getAdvanceDashboardStatsUseCase: GetAdvanceDashboardStatsUseCase;
+  getDashboardUpdatedRecordsUseCase: GetDashboardUpdatedRecordsUseCase;
   getCustomerByIdentificationUseCase: GetCustomerByIdentificationUseCase;
   createCustomerUseCase: CreateCustomerUseCase;
   createCompanyUseCase: CreateCompanyUseCase;
@@ -47,6 +52,8 @@ export interface ConnectionContextType {
   findAllConnectionsWithPropertyUseCase: FindAllConnectionsWithPropertyUseCase;
   changeMeterUseCase: ChangeMeterUseCase;
   updateConnectionBasicUseCase: UpdateConnectionBasicUseCase;
+  getConnectionMapOverlayStateUseCase: GetConnectionMapOverlayStateUseCase;
+  saveConnectionMapOverlayStateUseCase: SaveConnectionMapOverlayStateUseCase;
 }
 
 export const ConnectionContext = createContext<ConnectionContextType | null>(null);
@@ -60,6 +67,10 @@ export const ConnectionProvider: React.FC<{ children: ReactNode }> = ({
   );
   const customerRepository = useMemo(() => new CustomerRepositoryImpl(), []);
   const companyRepository = useMemo(() => new CompanyRepositoryImpl(), []);
+  const mapOverlayStateRepository = useMemo(
+    () => new LocalStorageConnectionMapOverlayStateRepository(),
+    []
+  );
 
   const value = useMemo<ConnectionContextType>(() => {
     return {
@@ -86,6 +97,9 @@ export const ConnectionProvider: React.FC<{ children: ReactNode }> = ({
       getAdvanceDashboardStatsUseCase: new GetAdvanceDashboardStatsUseCase(
         connectionRepository
       ),
+      getDashboardUpdatedRecordsUseCase: new GetDashboardUpdatedRecordsUseCase(
+        connectionRepository
+      ),
       getCustomerByIdentificationUseCase:
         new GetCustomerByIdentificationUseCase(customerRepository),
       createCustomerUseCase: new CreateCustomerUseCase(customerRepository),
@@ -103,9 +117,18 @@ export const ConnectionProvider: React.FC<{ children: ReactNode }> = ({
       changeMeterUseCase: new ChangeMeterUseCase(connectionRepository),
       updateConnectionBasicUseCase: new UpdateConnectionBasicUseCase(
         connectionRepository
-      )
+      ),
+      getConnectionMapOverlayStateUseCase:
+        new GetConnectionMapOverlayStateUseCase(mapOverlayStateRepository),
+      saveConnectionMapOverlayStateUseCase:
+        new SaveConnectionMapOverlayStateUseCase(mapOverlayStateRepository)
     };
-  }, [connectionRepository, customerRepository, companyRepository]);
+  }, [
+    connectionRepository,
+    customerRepository,
+    companyRepository,
+    mapOverlayStateRepository
+  ]);
 
   return (
     <ConnectionContext.Provider value={value}>

@@ -3,6 +3,7 @@ import { APIProvider } from '@vis.gl/react-google-maps';
 import { ConnectionMap } from './ConnectionMap.tsx';
 import { ConnectionSidePanel } from './ConnectionSidePanel.tsx';
 import { useConnectionsViewModel } from '../../hooks/useConnectionsViewModel.ts';
+import { useFullscreenContainer } from '@/shared/presentation/hooks/useFullscreenContainer';
 import './ConnectionMap.css';
 import { FALLBACK_CENTER_ANTONIO_ANTE } from '@/shared/utils/types/IGeolocationData.ts';
 
@@ -43,10 +44,16 @@ export const ConnectionMapFeature: React.FC<ConnectionMapFeatureProps> = ({
   const mapId = import.meta.env.VITE_GOOGLE_MAPS_MAP_ID || 'DEMO_MAP_ID';
 
   const [isSidebarCollapsed, setIsSidebarCollapsed] = React.useState(false);
+  const {
+    containerRef,
+    isFullscreen,
+    isSupported: isFullscreenSupported,
+    toggleFullscreen
+  } = useFullscreenContainer<HTMLDivElement>();
 
   return (
     <APIProvider apiKey={apiKey} libraries={['marker']}>
-      <div className="map-feature-container">
+      <div ref={containerRef} className="map-feature-container">
         {/* Decoupled Professional Side Panel */}
         <ConnectionSidePanel
           connections={filteredConnections}
@@ -72,6 +79,9 @@ export const ConnectionMapFeature: React.FC<ConnectionMapFeatureProps> = ({
             onCameraChange={(center, zoom) => {
               latestCameraRef.current = { center, zoom };
             }}
+            isFullscreen={isFullscreen}
+            isFullscreenSupported={isFullscreenSupported}
+            onToggleFullscreen={toggleFullscreen}
           />
         </div>
       </div>
